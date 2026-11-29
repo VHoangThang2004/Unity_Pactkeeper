@@ -110,9 +110,9 @@ public class StoryProgressManager : MonoBehaviour
     [SerializeField] private GameObject lockedStagePrefab;
     [SerializeField] private Vector2[]  stagePositions = new Vector2[]
     {
-        new Vector2(-300f, -150f),
-        new Vector2(10f, -10f),
-        new Vector2(310f, 130f)
+        new Vector2(-410f, -145f),
+        new Vector2(-85f, -5f),
+        new Vector2(235f, 125f)
     };
 
     [Header("Status Colors (Popup)")]
@@ -127,7 +127,10 @@ public class StoryProgressManager : MonoBehaviour
     private int  _maxCompletedChapterId = -1;
     private bool _isStartingMatch = false;
     private readonly List<GameObject> _popupSpawnedSceneItems = new();
+    private readonly List<StoryStageNode> _spawnedStageNodes = new();
     private ChapterDisplayData _openChapter;
+    private int _selectedStageChapterId = -1;
+    private int _selectedStageSceneId = -1;
 
     public bool HasPopupPanel => popupPanel != null;
 
@@ -597,11 +600,55 @@ public class StoryProgressManager : MonoBehaviour
         if (_openChapter?.config?.scenes == null || _isStartingMatch)
             return;
 
+        if (_selectedStageChapterId == _openChapter.chapterId && _selectedStageSceneId >= 0)
+        {
+            OnSceneSelectedFromDropdown(_selectedStageChapterId, _selectedStageSceneId);
+            return;
+        }
+
         SceneConfigDto target = FindPlayTarget(_openChapter);
         if (target == null)
             return;
 
         OnSceneSelectedFromDropdown(_openChapter.chapterId, target.sceneId);
+    }
+
+    void OnStageNodeClicked(int chapterId, int sceneId)
+    {
+        if (_isStartingMatch) return;
+
+        // Clicking an already-selected stage node a second time launches it directly;
+        // clicking a different stage node selects & highlights it for the PLAY button.
+        if (_selectedStageChapterId == chapterId && _selectedStageSceneId == sceneId)
+        {
+            OnSceneSelectedFromDropdown(chapterId, sceneId);
+            return;
+        }
+
+        SelectStageNode(chapterId, sceneId);
+    }
+
+    void SelectStageNode(int chapterId, int sceneId)
+    {
+        _selectedStageChapterId = chapterId;
+        _selectedStageSceneId = sceneId;
+
+        string selectedName = null;
+        for (int i = 0; i < _spawnedStageNodes.Count; i++)
+        {
+            var node = _spawnedStageNodes[i];
+            if (node == null) continue;
+            bool isSelected = node.ChapterId == chapterId && node.SceneId == sceneId;
+            node.SetSelected(isSelected);
+            if (isSelected)
+                selectedName = node.SceneName;
+        }
+
+        if (popupCurrentSceneLabel != null && !string.IsNullOrEmpty(selectedName))
+            popupCurrentSceneLabel.text = $"Selected: {selectedName}";
+
+        if (playButton != null)
+            playButton.interactable = true;
     }
 
     SceneConfigDto FindPlayTarget(ChapterDisplayData data)
@@ -714,11 +761,15 @@ public class StoryProgressManager : MonoBehaviour
                 sceneName,
                 isLast,
                 state != StageState.Locked,
-                (chId, scId) => OnSceneSelectedFromDropdown(chId, scId));
+                OnStageNodeClicked);
+            _spawnedStageNodes.Add(stage);
         }
 
-        if (playButton != null)
-            playButton.interactable = FindPlayTarget(data) != null;
+        SceneConfigDto defaultTarget = FindPlayTarget(data);
+        if (defaultTarget != null)
+            SelectStageNode(data.chapterId, defaultTarget.sceneId);
+        else if (playButton != null)
+            playButton.interactable = false;
     }
 
     void ClearPopupScenes()
@@ -728,6 +779,9 @@ public class StoryProgressManager : MonoBehaviour
             if (go != null) Destroy(go);
         }
         _popupSpawnedSceneItems.Clear();
+        _spawnedStageNodes.Clear();
+        _selectedStageChapterId = -1;
+        _selectedStageSceneId = -1;
     }
 
     private void BuildPopupInteractiveSceneList(ChapterDisplayData data)

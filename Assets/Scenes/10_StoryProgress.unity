@@ -299,7 +299,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 392.55176, y: 251.77985}
+  m_AnchoredPosition: {x: 515, y: 272}
   m_SizeDelta: {x: 80.4189, y: 31.5597}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &189713288
@@ -781,9 +781,9 @@ MonoBehaviour:
   incompleteStagePrefab: {fileID: 4197890343252486623, guid: d75feea345705a746b174fcf2b6a936f, type: 3}
   lockedStagePrefab: {fileID: 8596839398787401528, guid: fc017711ce151684b86d66fb2d9e29a7, type: 3}
   stagePositions:
-  - {x: -300, y: -150}
-  - {x: 10, y: -10}
-  - {x: 310, y: 130}
+  - {x: -410, y: -145}
+  - {x: -85, y: -5}
+  - {x: 235, y: 125}
 --- !u!4 &336501541
 Transform:
   m_ObjectHideFlags: 0
@@ -1563,8 +1563,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -2.1233, y: 5.864}
-  m_SizeDelta: {x: 998.8377, y: 605.51}
+  m_AnchoredPosition: {x: 0, y: 4}
+  m_SizeDelta: {x: 1240, y: 650}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &954106819
 MonoBehaviour:
@@ -2488,8 +2488,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.0015106, y: 0.00057983}
-  m_SizeDelta: {x: 1082.9, y: 716.36}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 1340, y: 765}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1385377856
 MonoBehaviour:
@@ -2505,7 +2505,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 0.9803922, b: 0.9803922, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -2638,8 +2638,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 4.4507, y: 25}
-  m_SizeDelta: {x: 896.42, y: 50}
+  m_AnchoredPosition: {x: 0, y: 195}
+  m_SizeDelta: {x: 900, y: 44}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1400226170
 MonoBehaviour:
@@ -2655,7 +2655,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -3827,8 +3827,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 1.6548, y: 227}
-  m_SizeDelta: {x: 494.6904, y: 50}
+  m_AnchoredPosition: {x: 0, y: 252}
+  m_SizeDelta: {x: 720, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2096937287
 MonoBehaviour:
@@ -3844,7 +3844,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -3965,7 +3965,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0.0015268, y: -246.28278}
+  m_AnchoredPosition: {x: 0, y: -262}
   m_SizeDelta: {x: 160, y: 50.7142}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2115512566
