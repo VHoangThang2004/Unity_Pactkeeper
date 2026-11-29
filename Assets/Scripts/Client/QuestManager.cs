@@ -48,6 +48,8 @@ public class QuestManager : MonoBehaviour
     public class RewardRuleDto
     {
         public string               id;
+        public string               title;
+        public string               description;
         public string               actionType;
         public RewardConditionDto[] conditions;
         public string               accumulateField;
@@ -229,6 +231,18 @@ public class QuestManager : MonoBehaviour
         return n;
     }
 
+    public string GetQuestTitle(RewardRuleDto rule)
+    {
+        if (rule != null && !string.IsNullOrWhiteSpace(rule.title))
+            return rule.title;
+
+        if (rule != null && !string.IsNullOrWhiteSpace(rule.description))
+            return rule.description;
+
+        int num = rule != null ? GetQuestNumber(rule.id) : 0;
+        return num > 0 ? $"Quest #{num}" : "Quest";
+    }
+
     // ── Data loading ──────────────────────────────────────────────────────────
 
     IEnumerator LoadQuestsCoroutine()
@@ -332,10 +346,9 @@ public class QuestManager : MonoBehaviour
         var rule     = data.rule;
         var progress = data.progress;
 
-        // ── Quest name: "Quest #3" ────────────────────────────────────────────
-        int num = GetQuestNumber(rule.id);
+        // ── Quest name ────────────────────────────────────────────────────────
         if (detailQuestNameText != null)
-            detailQuestNameText.text = num > 0 ? $"Quest #{num}" : "Quest";
+            detailQuestNameText.text = GetQuestTitle(rule);
 
         // ── Action type subtitle: "Match Won" ─────────────────────────────────
         if (detailActionTypeText != null)
@@ -343,11 +356,15 @@ public class QuestManager : MonoBehaviour
 
         // ── Description — human-readable quest objective ──────────────────────
         if (detailDescriptionText != null)
-            detailDescriptionText.text = BuildDescription(rule);
+        {
+            detailDescriptionText.text = !string.IsNullOrWhiteSpace(rule.description)
+                ? rule.description
+                : BuildDescription(rule);
+        }
 
-        // ── Progress ──────────────────────────────────────────────────────────
-        int current = progress?.currentCount ?? 0;
-        int target  = rule.targetCount;
+        // ── Progress (clamped so current never exceeds target) ────────────────
+        int target  = Mathf.Max(rule.targetCount, 1);
+        int current = Mathf.Min(progress?.currentCount ?? 0, target);
 
         if (detailProgressText != null)
             detailProgressText.text = $"Progress: {current} / {target}";
@@ -355,7 +372,7 @@ public class QuestManager : MonoBehaviour
         if (detailProgressBar != null)
         {
             detailProgressBar.minValue = 0;
-            detailProgressBar.maxValue = Mathf.Max(target, 1);
+            detailProgressBar.maxValue = target;
             detailProgressBar.value    = current;
         }
 

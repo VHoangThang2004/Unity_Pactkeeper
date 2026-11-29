@@ -688,6 +688,7 @@ public class PlotSequencer : MonoBehaviour
         {
             if (textBoxPanel != null)
             {
+                ApplyDefaultBottomTextBoxLayout();
                 textBoxPanel.SetActive(true);
                 if (dialogueText != null)
                     dialogueText.text = node.text;
@@ -722,8 +723,14 @@ public class PlotSequencer : MonoBehaviour
                 PositionTargetHighlight(target);
             }
         }
+        else
+        {
+            ApplyDefaultBottomTextBoxLayout();
+        }
 
         textBoxPanel.SetActive(true);
+        if (target != null)
+            PositionTargetHighlight(target);
         dialogueText.text = node.text;
 
         _waitingForInput = true;
@@ -1655,23 +1662,40 @@ public class PlotSequencer : MonoBehaviour
 
     void PositionTextBoxAwayFrom(RectTransform targetRect)
     {
-        var textRect = textBoxPanel.GetComponent<RectTransform>();
-        float screenMid = Screen.height / 2f;
-
-        // Target below center → textbox above center, and vice versa
-        if (targetRect.position.y < screenMid)
-            textRect.anchoredPosition = new Vector2(textRect.anchoredPosition.x, Mathf.Abs(textRect.anchoredPosition.y));
-        else
-            textRect.anchoredPosition = new Vector2(textRect.anchoredPosition.x, -Mathf.Abs(textRect.anchoredPosition.y));
+        if (targetRect == null) return;
+        PositionTextBoxAwayFrom(targetRect.position.y);
     }
+
     void PositionTextBoxAwayFrom(float targetScreenY)
     {
+        if (textBoxPanel == null) return;
         var textRect = textBoxPanel.GetComponent<RectTransform>();
+        if (textRect == null) return;
+
         float screenMid = Screen.height / 2f;
-        if (targetScreenY < screenMid)
-            textRect.anchoredPosition = new Vector2(textRect.anchoredPosition.x, Mathf.Abs(textRect.anchoredPosition.y));
+        bool placeAtTop = targetScreenY < screenMid;
+
+        // When placed at the top, shift slightly left and narrow width so it clears Skip Scene / Exit to Map at top-right.
+        // When placed at the bottom, raise Y slightly and shift slightly right so it clears the Unit Info panel at bottom-left.
+        if (placeAtTop)
+        {
+            textRect.sizeDelta = new Vector2(-620f, 280f);
+            textRect.anchoredPosition = new Vector2(-70f, 265f);
+        }
         else
-            textRect.anchoredPosition = new Vector2(textRect.anchoredPosition.x, -Mathf.Abs(textRect.anchoredPosition.y));
+        {
+            textRect.sizeDelta = new Vector2(-560f, 285f);
+            textRect.anchoredPosition = new Vector2(45f, -268f);
+        }
+    }
+
+    private void ApplyDefaultBottomTextBoxLayout()
+    {
+        if (textBoxPanel == null) return;
+        var textRect = textBoxPanel.GetComponent<RectTransform>();
+        if (textRect == null) return;
+        textRect.sizeDelta = new Vector2(-560f, 285f);
+        textRect.anchoredPosition = new Vector2(45f, -268f);
     }
 
     void HideAll()

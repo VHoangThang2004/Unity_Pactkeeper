@@ -385,6 +385,42 @@ public class ClientVisualController : MonoBehaviour
     //CommandLogs display
     //_______________________________________________________
     private string[] prevLogs = new string[0];
+    private readonly Dictionary<int, string> _unitNameCache = new Dictionary<int, string>();
+
+    private string ResolveUnitDisplayName(int uId)
+    {
+        if (session?.units != null)
+        {
+            for (int i = 0; i < session.units.Count; i++)
+            {
+                if (session.units[i].UId == uId)
+                {
+                    string liveName = scene?.unitPrefabRegistry != null
+                        ? scene.unitPrefabRegistry.GetName(uId)
+                        : null;
+                    if (!string.IsNullOrEmpty(liveName))
+                    {
+                        _unitNameCache[uId] = liveName;
+                        return liveName;
+                    }
+                }
+            }
+        }
+
+        if (_unitNameCache.TryGetValue(uId, out string cachedName) && !string.IsNullOrEmpty(cachedName))
+            return cachedName;
+
+        string registryName = scene?.unitPrefabRegistry != null
+            ? scene.unitPrefabRegistry.GetName(uId)
+            : null;
+        if (!string.IsNullOrEmpty(registryName))
+        {
+            _unitNameCache[uId] = registryName;
+            return registryName;
+        }
+
+        return $"Unit {uId}";
+    }
 
     private void ProcessAura(TimelineData timeline)
     {
@@ -486,6 +522,16 @@ public class ClientVisualController : MonoBehaviour
     {
         int myTeam = session.GetMyTeam();
 
+        if (session?.units != null && scene?.unitPrefabRegistry != null)
+        {
+            foreach (var unit in session.units)
+            {
+                string name = scene.unitPrefabRegistry.GetName(unit.UId);
+                if (!string.IsNullOrEmpty(name))
+                    _unitNameCache[unit.UId] = name;
+            }
+        }
+
         for (int i = 0; i < scene.CommandLogs.Length; i++)
         {
             if (i < timeline.timelinelog.Length)
@@ -496,11 +542,16 @@ public class ClientVisualController : MonoBehaviour
                     log = log.Replace($"Team {myTeam} —", "[Your team]");
                     log = log.Replace($"Team {1 - myTeam} —", "[Enemy team]");
                 }
-                foreach (var unit in session.units)
-                {
-                    string name = scene.unitPrefabRegistry.GetName(unit.UId);
-                    log = log.Replace($"Unit {unit.UId}", name);
-                }
+
+                // Replace all "Unit {uId}" tokens using live units first, then _unitNameCache / registry
+                // so defeated units removed from session.units never fall back to raw "Unit 3".
+                log = System.Text.RegularExpressions.Regex.Replace(
+                    log,
+                    @"\bUnit (\d+)\b",
+                    m => int.TryParse(m.Groups[1].Value, out int parsedUId)
+                        ? ResolveUnitDisplayName(parsedUId)
+                        : m.Value);
+
                 scene.CommandLogs[i].text = log;
             }
             else
@@ -580,7 +631,20 @@ public class ClientVisualController : MonoBehaviour
     // UI Loop — data only, dumb updates every tick
     // -------------------------------------------------------
 
-    public void StartUILoop() => StartCoroutine(UILoop());
+    public void StartUILoop()
+    {
+        _unitNameCache.Clear();
+        if (session?.units != null && scene?.unitPrefabRegistry != null)
+        {
+            foreach (var unit in session.units)
+            {
+                string name = scene.unitPrefabRegistry.GetName(unit.UId);
+                if (!string.IsNullOrEmpty(name))
+                    _unitNameCache[unit.UId] = name;
+            }
+        }
+        StartCoroutine(UILoop());
+    }
 
     private bool turnFlip = false;
 

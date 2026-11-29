@@ -29,6 +29,8 @@ public class BattleTutorialStarter : MonoBehaviour
     [SerializeField] private StoryWinOverlayUI winOverlayPrefab;
     [Tooltip("Prefab UI Canvas for the Defeat overlay (Assets/Prefabs/UI/StoryDefeatOverlay.prefab).")]
     [SerializeField] private StoryDefeatOverlayUI defeatOverlayPrefab;
+    [Tooltip("Prefab UI Canvas for the live in-battle Objective panel (Assets/Prefabs/UI/StoryObjectivePanel.prefab).")]
+    [SerializeField] private StoryObjectiveUI objectivePanelPrefab;
     [Tooltip("Optional custom stage clear condition summary shown on StoryWinOverlay / StoryDefeatOverlay. Leave empty to auto-generate.")]
     [SerializeField] private string stageClearConditionText;
     [Tooltip("Max ally deaths allowed on this stage (-1 = no special cap, 1 = C1_S3/C3_S2, 2 = C4_S1). Leave -99 to auto-detect.")]
@@ -46,6 +48,7 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private GameObject _resultOverlayRoot;
     private GameObject _winOverlayRoot;
+    private StoryObjectiveUI _objectiveUI;
     private TutorialReplayUIController _replayUI;
 
     void Start()
@@ -89,6 +92,8 @@ public class BattleTutorialStarter : MonoBehaviour
             Destroy(_resultOverlayRoot);
         if (_winOverlayRoot != null)
             Destroy(_winOverlayRoot);
+        if (_objectiveUI != null)
+            Destroy(_objectiveUI.gameObject);
     }
 
     private bool HasAnyPlotNodes()
@@ -316,14 +321,19 @@ public class BattleTutorialStarter : MonoBehaviour
         if (_hasPlotSteps && sequencer != null)
             sequencer.SetBlockerOnly(true);
 
-        bool forceCleanReset = true;
         bool waitForReset = false;
         int tokenBeforeReset = controller?.session != null ? controller.session.CurrentToken : -1;
 
         if (_sceneId >= 1 && controller != null && controller.bridge != null)
         {
             waitForReset = IsClientSnapshotDirtyForScene(_chapterId, _sceneId);
-            controller.bridge.AdvanceTutorialPhaseServerRpc(_sceneId, forceCleanReset);
+            if (waitForReset)
+            {
+                // Only force a board reset on the server when the current snapshot is actually dirty
+                // (e.g. seamless overlay swap on an existing server). On a freshly spawned server (such as C4_S1),
+                // skipping redundant AdvanceTutorialPhaseServerRpc prevents a second snapshot reload / loading flash.
+                controller.bridge.AdvanceTutorialPhaseServerRpc(_sceneId, true);
+            }
         }
 
         StartCoroutine(WaitForCountingInstantThenStart(waitForReset, tokenBeforeReset, _chapterId, _sceneId));
@@ -400,11 +410,17 @@ public class BattleTutorialStarter : MonoBehaviour
         if (waitForReset)
         {
             Debug.Log($"[BattleTutorialStarter] Waiting for server phase reset snapshot (token > {tokenBeforeReset})...");
+            if (controller?.Scene?.loadingScreen != null)
+                controller.Scene.loadingScreen.Show("Loading...");
+
             yield return new WaitUntil(() =>
                 controller != null &&
                 controller.session != null &&
                 controller.session.CurrentToken > tokenBeforeReset &&
                 controller.session.SyncState == SyncStateValue.Idle);
+
+            if (controller?.Scene?.loadingScreen != null)
+                controller.Scene.loadingScreen.Hide();
         }
 
         yield return new WaitUntil(() =>
@@ -418,6 +434,8 @@ public class BattleTutorialStarter : MonoBehaviour
 
         if (_replayUI != null)
             _replayUI.NotifySceneReady();
+
+        EnsureObjectivePanelShown();
 
         if (!_hasPlotSteps || sequencer == null)
         {
@@ -473,6 +491,8 @@ public class BattleTutorialStarter : MonoBehaviour
         TutorialContext.HasBattleEnded = true;
         if (_replayUI != null)
             _replayUI.Hide();
+        if (_objectiveUI != null)
+            _objectiveUI.Hide();
 
         if (sequencer != null)
             sequencer.StopAllCoroutines();
@@ -595,6 +615,8 @@ public class BattleTutorialStarter : MonoBehaviour
     {
         if (_replayUI != null)
             _replayUI.Hide();
+        if (_objectiveUI != null)
+            _objectiveUI.Hide();
 
         if (controller != null && controller.Scene != null && controller.Scene.loadingScreen != null)
             controller.Scene.loadingScreen.Hide();
@@ -642,6 +664,8 @@ public class BattleTutorialStarter : MonoBehaviour
     {
         if (_replayUI != null)
             _replayUI.Hide();
+        if (_objectiveUI != null)
+            _objectiveUI.Hide();
 
         if (controller != null && controller.Scene != null && controller.Scene.loadingScreen != null)
             controller.Scene.loadingScreen.Hide();
@@ -669,6 +693,20 @@ public class BattleTutorialStarter : MonoBehaviour
         }
 
         Debug.LogError("[BattleTutorialStarter] defeatOverlayPrefab is not assigned! Assign StoryDefeatOverlay.prefab in Inspector.");
+    }
+
+    private void EnsureObjectivePanelShown()
+    {
+        int ch = _chapterId >= 0 ? _chapterId : ResolveChapterId();
+        int sc = _sceneId > 0 ? _sceneId : ResolveSceneId();
+        if (ch < 1 || objectivePanelPrefab == null)
+            return;
+
+        if (_objectiveUI == null)
+            _objectiveUI = Instantiate(objectivePanelPrefab);
+
+        _objectiveUI.Configure(controller, ch, sc, ResolveMaxAllyDeathsAllowed());
+        _objectiveUI.Show();
     }
 
     private int ResolveMaxInstants()

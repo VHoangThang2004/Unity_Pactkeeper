@@ -30,18 +30,18 @@ public class QuestItem : MonoBehaviour
         data    = questData;
         manager = questManager;
 
-        // Quest name: "Quest #3" using the order number assigned by QuestManager
+        // Quest name: use rule title/description from API, falling back to "Quest #N" only if empty
         if (questNameText != null)
         {
-            int num = questManager.GetQuestNumber(questData.rule.id);
-            questNameText.text = num > 0 ? $"Quest #{num}" : "Quest";
+            questNameText.text = questManager.GetQuestTitle(questData.rule);
         }
 
-        // Progress "currentCount / targetCount"
+        // Progress "currentCount / targetCount" (clamped so current never exceeds target)
         if (progressText != null)
         {
-            int current = questData.progress?.currentCount ?? 0;
-            progressText.text = $"{current} / {questData.rule.targetCount}";
+            int target  = Mathf.Max(questData.rule.targetCount, 1);
+            int current = Mathf.Min(questData.progress?.currentCount ?? 0, target);
+            progressText.text = $"{current} / {target}";
         }
 
         // Status colour on the name label

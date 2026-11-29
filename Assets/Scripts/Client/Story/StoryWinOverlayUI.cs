@@ -72,6 +72,7 @@ public class StoryWinOverlayUI : MonoBehaviour
                 : $"Allies Fallen: {unitsLost}";
 
             statsText.text = $"{instantPart}   |   {fallenPart}";
+            statsText.color = new Color32(0x3B, 0x23, 0x14, 0xFF);
         }
 
         if (continueButton != null)
