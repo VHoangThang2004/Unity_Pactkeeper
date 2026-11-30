@@ -22,6 +22,13 @@ public class MatchResultManager : MonoBehaviour
     [SerializeField] private float slideDistance = 700f;
     [SerializeField] private float slideDuration = 0.45f;
 
+    [Header("Music (phát 1 lần, không loop)")]
+    [SerializeField] private AudioClip victoryMusic;
+    [SerializeField] private AudioClip defeatMusic;
+
+    AudioSource musicSource;
+    bool musicPlayed;
+
     // Readable by UI scripts after OnResultLoaded fires
     public bool ResultLoaded { get; private set; }
     public bool IsWinner { get; private set; }
@@ -129,6 +136,7 @@ public class MatchResultManager : MonoBehaviour
             || (string.IsNullOrEmpty(ForfeitPlayerId) && !IsWinner));
         bool showVictory = IsForfeit ? !iForfeited : IsWinner;
         ApplyWinLoseImage(showVictory);
+        PlayResultMusic(showVictory);
 
         if (resultText != null)
         {
@@ -150,6 +158,28 @@ public class MatchResultManager : MonoBehaviour
         }
 
         OnResultLoaded();
+    }
+
+    void PlayResultMusic(bool victory)
+    {
+        if (musicPlayed)
+            return;
+
+        AudioClip clip = victory ? victoryMusic : defeatMusic;
+        if (clip == null)
+            return;
+        musicPlayed = true;
+
+        if (musicSource == null)
+        {
+            musicSource = gameObject.AddComponent<AudioSource>();
+            musicSource.playOnAwake = false;
+            musicSource.spatialBlend = 0f;
+            AudioManager.RouteToMusic(musicSource);
+        }
+        musicSource.loop = false;
+        musicSource.clip = clip;
+        musicSource.Play();
     }
 
     void ApplyWinLoseImage(bool isWinner)

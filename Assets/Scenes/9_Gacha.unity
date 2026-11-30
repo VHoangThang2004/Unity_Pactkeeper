@@ -729,6 +729,9 @@ MonoBehaviour:
   zoomDuration: 0.55
   flashFadeDuration: 0.35
   thudClip: {fileID: 0}
+  fallClip: {fileID: 8300000, guid: 75cbecbf005c08e4ea636020f2e3a412, type: 3}
+  openClip: {fileID: 8300000, guid: dd758b371a4c62c48a858ae111b40549, type: 3}
+  resultClip: {fileID: 8300000, guid: 62536a4d3caded540bcd2eeebb2286a6, type: 3}
 --- !u!1 &147172035
 GameObject:
   m_ObjectHideFlags: 0

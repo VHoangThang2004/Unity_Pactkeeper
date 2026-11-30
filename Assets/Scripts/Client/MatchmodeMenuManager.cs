@@ -1,16 +1,36 @@
 using System;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
 /// Match mode selection popup — hiện khi player bấm BATTLE.
-/// Hover nhấc thẻ. Bấm thẻ lần đầu chỉ chọn và hiện nút tương ứng.
+/// Hover nhích thẻ xuống. Bấm thẻ lần đầu chỉ chọn và hiện nút tương ứng.
 /// Bấm lại thẻ đó, hoặc bấm nút Random / Ranked / Invite, mới vào trận.
 /// </summary>
 public class MatchmodeMenuManager : MonoBehaviour
 {
     enum Mode { None, Random, Ranked, Invite }
+
+    struct CardState
+    {
+        public RectTransform rect;
+        public Graphic graphic;
+        public Button button;
+        public UnityAction clickAction;
+        public float restY;
+        public Vector4 basePadding;
+    }
+
+    sealed class CardHoverRelay : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        public Action onEnter;
+        public Action onExit;
+
+        public void OnPointerEnter(PointerEventData eventData) => onEnter?.Invoke();
+        public void OnPointerExit(PointerEventData eventData) => onExit?.Invoke();
+    }
 
     [Header("Panels")]
     [SerializeField] private GameObject rootPanel;
@@ -27,30 +47,73 @@ public class MatchmodeMenuManager : MonoBehaviour
     [SerializeField] private RectTransform randomCard;
     [SerializeField] private RectTransform rankedCard;
     [SerializeField] private RectTransform inviteCard;
-    [SerializeField] private Image randomFrameImage;
+    [SerializeField] private Image randomGlowingFrame;
     [SerializeField] private Image rankedFrameImage;
-    [SerializeField] private Image inviteFrameImage;
-    [SerializeField] private Sprite randomSelectedFrame;
     [SerializeField] private Sprite rankedSelectedFrame;
-    [SerializeField] private Sprite inviteSelectedFrame;
+    [SerializeField] private Image inviteGlowingFrame;
     [SerializeField] private float hoverLift = 28f;
 
-    [Header("References (để trống nếu cùng GameObject)")]
+    [Header("References (để trống nếu tự tìm trong scene)")]
     [SerializeField] private MatchmakingManager matchmakingManager;
     [SerializeField] private FriendTabManager   friendTabManager;
 
+    readonly CardState[] cards = new CardState[3];
     Mode selected;
     GameObject outsideClick;
-    Sprite randomNormalFrame;
     Sprite rankedNormalFrame;
-    Sprite inviteNormalFrame;
+    bool initialized;
+    bool opening;
 
     void Awake()
     {
+        InitializeIfNeeded();
+        if (!opening)
+            HidePanel();
+    }
+
+#if UNITY_EDITOR
+    void OnValidate()
+    {
+        if (Application.isPlaying || !gameObject.scene.IsValid())
+            return;
+
         if (matchmakingManager == null)
             matchmakingManager = GetComponent<MatchmakingManager>();
+        if (matchmakingManager == null)
+            matchmakingManager = FindAnyObjectByType<MatchmakingManager>();
+
+        if (friendTabManager == null)
+            friendTabManager = GetComponent<FriendTabManager>();
         if (friendTabManager == null)
             friendTabManager = FindAnyObjectByType<FriendTabManager>();
+
+        if (randomGlowingFrame == null && randomCard != null)
+            randomGlowingFrame = FindChildImage(randomCard, "GlowingFrame");
+        if (inviteGlowingFrame == null && inviteCard != null)
+            inviteGlowingFrame = FindChildImage(inviteCard, "GlowingFrame");
+    }
+#endif
+
+    void InitializeIfNeeded()
+    {
+        if (initialized)
+            return;
+        initialized = true;
+
+        if (matchmakingManager == null)
+            matchmakingManager = GetComponent<MatchmakingManager>();
+        if (matchmakingManager == null)
+            matchmakingManager = FindAnyObjectByType<MatchmakingManager>();
+
+        if (friendTabManager == null)
+            friendTabManager = GetComponent<FriendTabManager>();
+        if (friendTabManager == null)
+            friendTabManager = FindAnyObjectByType<FriendTabManager>();
+
+        if (randomGlowingFrame == null && randomCard != null)
+            randomGlowingFrame = FindChildImage(randomCard, "GlowingFrame");
+        if (inviteGlowingFrame == null && inviteCard != null)
+            inviteGlowingFrame = FindChildImage(inviteCard, "GlowingFrame");
 
         if (randomButton    != null) randomButton.onClick.AddListener(OnRandomClicked);
         if (rankedButton    != null) rankedButton.onClick.AddListener(OnRankedClicked);
@@ -58,16 +121,13 @@ public class MatchmodeMenuManager : MonoBehaviour
         if (inviteButton    != null) inviteButton.onClick.AddListener(OnInviteClicked);
         if (closeButton     != null) closeButton.onClick.AddListener(Close);
 
-        randomNormalFrame = randomFrameImage != null ? randomFrameImage.sprite : null;
         rankedNormalFrame = rankedFrameImage != null ? rankedFrameImage.sprite : null;
-        inviteNormalFrame = inviteFrameImage != null ? inviteFrameImage.sprite : null;
 
-        BindCard(randomCard, Mode.Random);
-        BindCard(rankedCard, Mode.Ranked);
-        BindCard(inviteCard, Mode.Invite);
+        BindCard(0, randomCard, Mode.Random);
+        BindCard(1, rankedCard, Mode.Ranked);
+        BindCard(2, inviteCard, Mode.Invite);
         EnsureOutsideClick();
         ClearSelection();
-        HidePanel();
     }
 
     void OnDestroy()
@@ -77,10 +137,23 @@ public class MatchmodeMenuManager : MonoBehaviour
         if (challengeButton != null) challengeButton.onClick.RemoveListener(OnChallengeClicked);
         if (inviteButton    != null) inviteButton.onClick.RemoveListener(OnInviteClicked);
         if (closeButton     != null) closeButton.onClick.RemoveListener(Close);
+
+        for (int i = 0; i < cards.Length; i++)
+        {
+            if (cards[i].button != null && cards[i].clickAction != null)
+                cards[i].button.onClick.RemoveListener(cards[i].clickAction);
+        }
     }
 
     public void Open()
     {
+        opening = true;
+        if (rootPanel != null && !rootPanel.activeSelf)
+            rootPanel.SetActive(true);
+        InitializeIfNeeded();
+        opening = false;
+
+        ResetCardPositions();
         ClearSelection();
         this.OpenPanel(rootPanel);
         SetOutsideClick(true);
@@ -89,6 +162,7 @@ public class MatchmodeMenuManager : MonoBehaviour
     public void Close()
     {
         SetOutsideClick(false);
+        ResetCardPositions();
         ClearSelection();
         this.ClosePanel(rootPanel);
     }
@@ -96,13 +170,32 @@ public class MatchmodeMenuManager : MonoBehaviour
     void HidePanel()
     {
         SetOutsideClick(false);
+        ResetCardPositions();
         this.HidePanelImmediate(rootPanel);
     }
 
-    void BindCard(RectTransform card, Mode mode)
+    static Image FindChildImage(RectTransform parent, string childName)
+    {
+        Transform child = parent.Find(childName);
+        if (child != null)
+            return child.GetComponent<Image>();
+
+        foreach (Image img in parent.GetComponentsInChildren<Image>(true))
+        {
+            if (img.gameObject != parent.gameObject && img.gameObject.name == childName)
+                return img;
+        }
+        return null;
+    }
+
+    void BindCard(int index, RectTransform card, Mode mode)
     {
         if (card == null)
             return;
+
+        Graphic cardGraphic = card.GetComponent<Graphic>();
+        if (cardGraphic != null)
+            cardGraphic.raycastTarget = true;
 
         foreach (Graphic graphic in card.GetComponentsInChildren<Graphic>(true))
         {
@@ -110,32 +203,65 @@ public class MatchmodeMenuManager : MonoBehaviour
                 graphic.raycastTarget = false;
         }
 
-        float restY = card.anchoredPosition.y;
-        EventTrigger trigger = card.GetComponent<EventTrigger>();
-        if (trigger == null)
-            trigger = card.gameObject.AddComponent<EventTrigger>();
-        trigger.triggers.Clear();
+        EventTrigger legacyTrigger = card.GetComponent<EventTrigger>();
+        if (legacyTrigger != null)
+        {
+            legacyTrigger.triggers.Clear();
+            legacyTrigger.enabled = false;
+        }
 
-        AddTrigger(trigger, EventTriggerType.PointerEnter, () =>
+        Button cardButton = card.GetComponent<Button>();
+        if (cardButton == null)
         {
-            Vector2 position = card.anchoredPosition;
-            position.y = restY + hoverLift;
-            card.anchoredPosition = position;
-        });
-        AddTrigger(trigger, EventTriggerType.PointerExit, () =>
+            cardButton = card.gameObject.AddComponent<Button>();
+            cardButton.transition = Selectable.Transition.None;
+            cardButton.targetGraphic = cardGraphic;
+        }
+
+        UnityAction clickAction = () => OnCardClicked(mode);
+        cardButton.onClick.AddListener(clickAction);
+
+        cards[index] = new CardState
         {
-            Vector2 position = card.anchoredPosition;
-            position.y = restY;
-            card.anchoredPosition = position;
-        });
-        AddTrigger(trigger, EventTriggerType.PointerClick, () => OnCardClicked(mode));
+            rect = card,
+            graphic = cardGraphic,
+            button = cardButton,
+            clickAction = clickAction,
+            restY = card.anchoredPosition.y,
+            basePadding = cardGraphic != null ? cardGraphic.raycastPadding : Vector4.zero
+        };
+
+        CardHoverRelay hover = card.GetComponent<CardHoverRelay>();
+        if (hover == null)
+            hover = card.gameObject.AddComponent<CardHoverRelay>();
+
+        hover.onEnter = () => SetCardHovered(index, true);
+        hover.onExit  = () => SetCardHovered(index, false);
     }
 
-    static void AddTrigger(EventTrigger trigger, EventTriggerType type, Action action)
+    void SetCardHovered(int index, bool hovered)
     {
-        var entry = new EventTrigger.Entry { eventID = type };
-        entry.callback.AddListener(_ => action());
-        trigger.triggers.Add(entry);
+        CardState state = cards[index];
+        if (state.rect == null)
+            return;
+
+        float offset = Mathf.Abs(hoverLift);
+        Vector2 position = state.rect.anchoredPosition;
+        position.y = hovered ? state.restY - offset : state.restY;
+        state.rect.anchoredPosition = position;
+
+        if (state.graphic != null)
+        {
+            state.graphic.raycastPadding = hovered
+                ? new Vector4(state.basePadding.x, state.basePadding.y, state.basePadding.z, state.basePadding.w - offset)
+                : state.basePadding;
+        }
+    }
+
+    void ResetCardPositions()
+    {
+        for (int i = 0; i < cards.Length; i++)
+            SetCardHovered(i, false);
     }
 
     void OnCardClicked(Mode mode)
@@ -179,16 +305,27 @@ public class MatchmodeMenuManager : MonoBehaviour
 
     void ApplyFrames()
     {
-        SetFrame(randomFrameImage, randomNormalFrame, randomSelectedFrame, selected == Mode.Random);
-        SetFrame(rankedFrameImage, rankedNormalFrame, rankedSelectedFrame, selected == Mode.Ranked);
-        SetFrame(inviteFrameImage, inviteNormalFrame, inviteSelectedFrame, selected == Mode.Invite);
+        SetGlowingFrame(randomGlowingFrame, selected == Mode.Random);
+        SetSpriteFrame(rankedFrameImage, rankedNormalFrame, rankedSelectedFrame, selected == Mode.Ranked);
+        SetGlowingFrame(inviteGlowingFrame, selected == Mode.Invite);
     }
 
-    static void SetFrame(Image image, Sprite normal, Sprite selectedSprite, bool selected)
+    static void SetGlowingFrame(Image glowingFrame, bool isSelected)
+    {
+        if (glowingFrame == null)
+            return;
+
+        glowingFrame.raycastTarget = false;
+        glowingFrame.enabled = isSelected;
+        if (glowingFrame.gameObject.activeSelf != isSelected)
+            glowingFrame.gameObject.SetActive(isSelected);
+    }
+
+    static void SetSpriteFrame(Image image, Sprite normal, Sprite selectedSprite, bool isSelected)
     {
         if (image == null)
             return;
-        if (selected && selectedSprite != null)
+        if (isSelected && selectedSprite != null)
             image.sprite = selectedSprite;
         else if (normal != null)
             image.sprite = normal;
@@ -196,6 +333,21 @@ public class MatchmodeMenuManager : MonoBehaviour
 
     void EnsureOutsideClick()
     {
+        if (rootPanel != null)
+        {
+            // Các nền trong suốt của rootPanel / innerPanel không được chặn click,
+            // nếu không lớp "bấm ra ngoài" phía sau sẽ không nhận được click.
+            Graphic rootGraphic = rootPanel.GetComponent<Graphic>();
+            if (rootGraphic != null)
+                rootGraphic.raycastTarget = false;
+        }
+        if (innerPanel != null)
+        {
+            Graphic innerGraphic = innerPanel.GetComponent<Graphic>();
+            if (innerGraphic != null)
+                innerGraphic.raycastTarget = false;
+        }
+
         if (outsideClick != null || rootPanel == null)
             return;
 
@@ -222,7 +374,21 @@ public class MatchmodeMenuManager : MonoBehaviour
         group.alpha = 0f;
         group.blocksRaycasts = false;
         group.interactable = false;
-        outsideClick.transform.SetSiblingIndex(rootPanel.transform.GetSiblingIndex());
+        PlaceOutsideClickBehindPanel();
+    }
+
+    // Luôn đặt lớp bấm-ra-ngoài NGAY SAU LƯNG rootPanel (không bao giờ đè lên trên).
+    void PlaceOutsideClickBehindPanel()
+    {
+        if (outsideClick == null || rootPanel == null)
+            return;
+
+        int rootIndex = rootPanel.transform.GetSiblingIndex();
+        int outIndex = outsideClick.transform.GetSiblingIndex();
+        if (outIndex > rootIndex)
+            outsideClick.transform.SetSiblingIndex(rootIndex);
+        else if (outIndex < rootIndex - 1)
+            outsideClick.transform.SetSiblingIndex(rootIndex - 1);
     }
 
     void SetOutsideClick(bool open)
@@ -230,7 +396,7 @@ public class MatchmodeMenuManager : MonoBehaviour
         if (outsideClick == null || rootPanel == null)
             return;
 
-        outsideClick.transform.SetSiblingIndex(rootPanel.transform.GetSiblingIndex());
+        PlaceOutsideClickBehindPanel();
         CanvasGroup group = outsideClick.GetComponent<CanvasGroup>();
         if (group == null)
             return;

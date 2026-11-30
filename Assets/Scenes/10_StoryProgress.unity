@@ -766,13 +766,10 @@ MonoBehaviour:
   popupSceneListText: {fileID: 191905347}
   popupSceneDropdownContainer: {fileID: 105141883}
   sceneDropdownItemPrefab: {fileID: 1000010000000000001, guid: f1000000d1514d61ae3f660000000101, type: 3}
-  popupColorCompleted: {r: 0.18, g: 0.72, b: 0.35, a: 1}
-  popupColorInProgress: {r: 0.93, g: 0.65, b: 0.1, a: 1}
-  popupColorNotStarted: {r: 0.65, g: 0.65, b: 0.65, a: 1}
   popupBackground: {fileID: 954106819}
   chapterBackgrounds:
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: -254884684, guid: 28f26e04cec6db44752fd226dcbdec82, type: 3}
+  - {fileID: -1213465248593768083, guid: 263a4a4a6ad7da7498ca43f47973c613, type: 3}
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
@@ -784,6 +781,9 @@ MonoBehaviour:
   - {x: -410, y: -145}
   - {x: -85, y: -5}
   - {x: 235, y: 125}
+  popupColorCompleted: {r: 0.18, g: 0.72, b: 0.35, a: 1}
+  popupColorInProgress: {r: 0.93, g: 0.65, b: 0.1, a: 1}
+  popupColorNotStarted: {r: 0.65, g: 0.65, b: 0.65, a: 1}
 --- !u!4 &336501541
 Transform:
   m_ObjectHideFlags: 0

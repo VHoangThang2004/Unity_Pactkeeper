@@ -1,0 +1,643 @@
+fileFormatVersion: 2
+guid: 6e19062932146574c8c769d095bdc6ae
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2901460130605004931
+    second: Panel_quest_0
+  - first:
+      213: -9191554063174576866
+    second: Panel_quest_1
+  - first:
+      213: 3662882178768423588
+    second: Panel_quest_2
+  - first:
+      213: -512366755518960326
+    second: Panel_quest_3
+  - first:
+      213: 6843959214935206975
+    second: Panel_quest_4
+  - first:
+      213: 1372143315605954463
+    second: Panel_quest_5
+  - first:
+      213: 3303288011176723561
+    second: Panel_quest_6
+  - first:
+      213: 7864893257350514081
+    second: Panel_quest_7
+  - first:
+      213: 1806296725420903518
+    second: Panel_quest_8
+  - first:
+      213: 5234749115865172418
+    second: Panel_quest_9
+  - first:
+      213: 2329552249420739824
+    second: Panel_quest_10
+  - first:
+      213: 7751999614117794455
+    second: Panel_quest_11
+  - first:
+      213: -1893347852936434627
+    second: Panel_quest_12
+  - first:
+      213: 1049404926945468571
+    second: Panel_quest_13
+  - first:
+      213: 4405185467398658051
+    second: Panel_quest_14
+  - first:
+      213: -6124316500703304485
+    second: Panel_quest_15
+  - first:
+      213: -2215687237380494703
+    second: Panel_quest_16
+  - first:
+      213: 1618473146946226458
+    second: Panel_quest_17
+  - first:
+      213: -8623232444225638021
+    second: Panel_quest_18
+  - first:
+      213: 7520704861093289684
+    second: Panel_quest_19
+  - first:
+      213: -4137975644990927637
+    second: Panel_quest_20
+  - first:
+      213: 1141743031419933541
+    second: Panel_quest_21
+  - first:
+      213: -7677623287650599703
+    second: Panel_quest_22
+  - first:
+      213: 110012737634269592
+    second: Panel_quest_23
+  - first:
+      213: 5221208015210294663
+    second: Panel_quest_24
+  - first:
+      213: -5915763859606405268
+    second: Panel_quest_25
+  - first:
+      213: -1297454254463352383
+    second: Panel_quest_26
+  - first:
+      213: -4696713732529224282
+    second: Panel_quest_27
+  - first:
+      213: 8013872530430989213
+    second: Panel_quest_28
+  - first:
+      213: -1530497811279002665
+    second: Panel_quest_29
+  - first:
+      213: -2899232324492105302
+    second: Panel_quest_30
+  - first:
+      213: 3105372552302638971
+    second: Panel_quest_31
+  - first:
+      213: 4104346328885888442
+    second: Panel_quest_32
+  - first:
+      213: -8453342904339342304
+    second: Panel_quest_33
+  - first:
+      213: 4268990697209146907
+    second: Panel_quest_34
+  - first:
+      213: -3372657059818566203
+    second: Panel_quest_35
+  - first:
+      213: 4497841231230449554
+    second: Panel_quest_36
+  - first:
+      213: -1014421875858565917
+    second: Panel_quest_37
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Panel_quest_1
+      rect:
+        serializedVersion: 2
+        x: 25
+        y: 230
+        width: 313
+        height: 116
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e155eaa474a017080800000000000000
+      internalID: -9191554063174576866
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_3
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 242
+        width: 88
+        height: 103
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3da2968625b3e8f0800000000000000
+      internalID: -512366755518960326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_4
+      rect:
+        serializedVersion: 2
+        x: 472
+        y: 242
+        width: 90
+        height: 104
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3c697725a0aafe50800000000000000
+      internalID: 6843959214935206975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_7
+      rect:
+        serializedVersion: 2
+        x: 589
+        y: 263
+        width: 56
+        height: 51
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a50eb06fb6b52d60800000000000000
+      internalID: 7864893257350514081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_9
+      rect:
+        serializedVersion: 2
+        x: 42
+        y: 171
+        width: 93
+        height: 37
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c90f63069095a840800000000000000
+      internalID: 5234749115865172418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_10
+      rect:
+        serializedVersion: 2
+        x: 140
+        y: 171
+        width: 93
+        height: 37
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f47f68ad6b345020800000000000000
+      internalID: 2329552249420739824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_11
+      rect:
+        serializedVersion: 2
+        x: 238
+        y: 171
+        width: 93
+        height: 37
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 792d472c392a49b60800000000000000
+      internalID: 7751999614117794455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_12
+      rect:
+        serializedVersion: 2
+        x: 336
+        y: 171
+        width: 93
+        height: 37
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3ca97db82a79b5e0800000000000000
+      internalID: -1893347852936434627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_15
+      rect:
+        serializedVersion: 2
+        x: 475
+        y: 173
+        width: 32
+        height: 33
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd42483379e020ba0800000000000000
+      internalID: -6124316500703304485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_17
+      rect:
+        serializedVersion: 2
+        x: 549
+        y: 171
+        width: 87
+        height: 35
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a190d3a80c8f57610800000000000000
+      internalID: 1618473146946226458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_19
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 112
+        width: 254
+        height: 37
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ded40a8939ee5860800000000000000
+      internalID: 7520704861093289684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_22
+      rect:
+        serializedVersion: 2
+        x: 326
+        y: 25
+        width: 19
+        height: 127
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ecb1543c4a937590800000000000000
+      internalID: -7677623287650599703
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_26
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 116
+        width: 145
+        height: 15
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c18462da348efde0800000000000000
+      internalID: -1297454254463352383
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_27
+      rect:
+        serializedVersion: 2
+        x: 46
+        y: 61
+        width: 255
+        height: 41
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a585e89ebbe1deb0800000000000000
+      internalID: -4696713732529224282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_31
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 89
+        width: 145
+        height: 15
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b773f3322ef781b20800000000000000
+      internalID: 3105372552302638971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_35
+      rect:
+        serializedVersion: 2
+        x: 590
+        y: 90
+        width: 35
+        height: 33
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5cd0d40f54ae131d0800000000000000
+      internalID: -3372657059818566203
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Panel_quest_37
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 74
+        width: 145
+        height: 15
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e49015bdac0ce1f0800000000000000
+      internalID: -1014421875858565917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 96dbe8c141b172646931581c3f2102af
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Panel_quest_0: 2901460130605004931
+      Panel_quest_1: -9191554063174576866
+      Panel_quest_10: 2329552249420739824
+      Panel_quest_11: 7751999614117794455
+      Panel_quest_12: -1893347852936434627
+      Panel_quest_13: 1049404926945468571
+      Panel_quest_14: 4405185467398658051
+      Panel_quest_15: -6124316500703304485
+      Panel_quest_16: -2215687237380494703
+      Panel_quest_17: 1618473146946226458
+      Panel_quest_18: -8623232444225638021
+      Panel_quest_19: 7520704861093289684
+      Panel_quest_2: 3662882178768423588
+      Panel_quest_20: -4137975644990927637
+      Panel_quest_21: 1141743031419933541
+      Panel_quest_22: -7677623287650599703
+      Panel_quest_23: 110012737634269592
+      Panel_quest_24: 5221208015210294663
+      Panel_quest_25: -5915763859606405268
+      Panel_quest_26: -1297454254463352383
+      Panel_quest_27: -4696713732529224282
+      Panel_quest_28: 8013872530430989213
+      Panel_quest_29: -1530497811279002665
+      Panel_quest_3: -512366755518960326
+      Panel_quest_30: -2899232324492105302
+      Panel_quest_31: 3105372552302638971
+      Panel_quest_32: 4104346328885888442
+      Panel_quest_33: -8453342904339342304
+      Panel_quest_34: 4268990697209146907
+      Panel_quest_35: -3372657059818566203
+      Panel_quest_36: 4497841231230449554
+      Panel_quest_37: -1014421875858565917
+      Panel_quest_4: 6843959214935206975
+      Panel_quest_5: 1372143315605954463
+      Panel_quest_6: 3303288011176723561
+      Panel_quest_7: 7864893257350514081
+      Panel_quest_8: 1806296725420903518
+      Panel_quest_9: 5234749115865172418
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1532,6 +1532,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::LoginPanelController
   topUpButton: {fileID: 1057810831}
   topUpUrl: https://pactkeeper-web.vercel.app/
+  loginMusic: {fileID: 8300000, guid: c426869d491894741b8d7b38dc6dfc6d, type: 3}
 --- !u!1 &811734448
 GameObject:
   m_ObjectHideFlags: 0

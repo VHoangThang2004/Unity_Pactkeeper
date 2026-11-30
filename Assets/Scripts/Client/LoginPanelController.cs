@@ -14,7 +14,17 @@ public class LoginPanelController : MonoBehaviour
     [Tooltip("URL trang top up đã deploy — chỉnh sửa trực tiếp trong Inspector.")]
     [SerializeField] private string topUpUrl = "https://your-topup-site.vercel.app";
 
+    [Header("Music")]
+    [Tooltip("Nhạc nền màn Login (loop, đi qua AudioManager nên chịu ảnh hưởng của Setting âm lượng).")]
+    [SerializeField] private AudioClip loginMusic;
+
     // ── Lifecycle ─────────────────────────────────────────────────────────────
+
+    void Start()
+    {
+        if (AudioManager.Instance != null && loginMusic != null)
+            AudioManager.Instance.PlayBGM(loginMusic);
+    }
 
     void Awake()
     {

@@ -4,49 +4,48 @@ using TMPro;
 
 /// <summary>
 /// Represents a single quest entry in the left-panel list of QuestManager.
-/// Pattern mirrors NotificationItem / InventoryItem.
+///
+/// Background image có 4 trạng thái (gán sprite qua Inspector):
+///   Normal          — quest thường, chưa chọn
+///   Selected        — quest đang được chọn
+///   CompletedUnclaimed — đã hoàn thành, chưa nhận thưởng
+///   Claimed         — đã nhận thưởng
 /// </summary>
 public class QuestItem : MonoBehaviour
 {
     [Header("UI Elements")]
     [SerializeField] private TMP_Text questNameText;
-    [SerializeField] private TMP_Text progressText;       // e.g. "2 / 5"
-    [SerializeField] private Image statusIcon;            // optional dot/badge
-    [SerializeField] private Image selectedBackground;
+    [SerializeField] private TMP_Text progressText;
+    [SerializeField] private Image    backgroundImage;  // đổi sprite theo trạng thái
 
-    [Header("Status Colors")]
-    [SerializeField] private Color colorInProgress  = new Color(0.9f, 0.9f, 0.9f);   // white-ish
-    [SerializeField] private Color colorCompleted   = new Color(0.95f, 0.25f, 0.25f); // bright red — completed, not yet claimed
-    [SerializeField] private Color colorClaimed     = new Color(0.2f, 0.85f, 0.2f);   // bright green — claimed
+    [Header("Background Sprites (4 trạng thái)")]
+    [SerializeField] private Sprite spriteNormal;           // quest thường
+    [SerializeField] private Sprite spriteSelected;         // đang được chọn
+    [SerializeField] private Sprite spriteCompletedUnclaimed; // xong chưa nhận
+    [SerializeField] private Sprite spriteClaimed;          // đã nhận thưởng
 
-    // ── Runtime data ──────────────────────────────────────────────────────────
-    private QuestManager.QuestDisplayData data;
-    private QuestManager manager;
+    // ── Runtime ───────────────────────────────────────────────────────────────
+
+    private QuestManager.QuestDisplayData _data;
+    private QuestManager                  _manager;
+    private bool                          _isSelected;
 
     // ── Setup ─────────────────────────────────────────────────────────────────
 
     public void Setup(QuestManager.QuestDisplayData questData, QuestManager questManager)
     {
-        data    = questData;
-        manager = questManager;
+        _data    = questData;
+        _manager = questManager;
 
-        // Quest name: use rule title/description from API, falling back to "Quest #N" only if empty
         if (questNameText != null)
-        {
             questNameText.text = questManager.GetQuestTitle(questData.rule);
-        }
 
-        // Progress "currentCount / targetCount" (clamped so current never exceeds target)
         if (progressText != null)
         {
             int target  = Mathf.Max(questData.rule.targetCount, 1);
             int current = Mathf.Min(questData.progress?.currentCount ?? 0, target);
             progressText.text = $"{current} / {target}";
         }
-
-        // Status colour on the name label
-        if (questNameText != null)
-            questNameText.color = GetStatusColor(questData);
 
         SetSelected(false);
     }
@@ -55,25 +54,43 @@ public class QuestItem : MonoBehaviour
 
     public void OnClick()
     {
-        if (data == null || manager == null) return;
-        manager.OnQuestSelected(this, data);
+        if (_data == null || _manager == null) return;
+        _manager.OnQuestSelected(this, _data);
     }
 
-    // ── Selection highlight ───────────────────────────────────────────────────
+    // ── Selection ─────────────────────────────────────────────────────────────
 
     public void SetSelected(bool isSelected)
     {
-        if (selectedBackground != null)
-            selectedBackground.gameObject.SetActive(isSelected);
+        _isSelected = isSelected;
+        RefreshBackground();
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    Color GetStatusColor(QuestManager.QuestDisplayData questData)
+    void RefreshBackground()
     {
-        if (questData.progress == null)              return colorInProgress;
-        if (questData.progress.isReceived)           return colorClaimed;
-        if (questData.progress.isCompleted)          return colorCompleted;
-        return colorInProgress;
+        if (backgroundImage == null) return;
+
+        Sprite s;
+
+        if (_isSelected)
+        {
+            s = spriteSelected;
+        }
+        else if (_data?.progress == null || !_data.progress.isCompleted)
+        {
+            s = spriteNormal;
+        }
+        else if (_data.progress.isReceived)
+        {
+            s = spriteClaimed;
+        }
+        else
+        {
+            s = spriteCompletedUnclaimed;
+        }
+
+        backgroundImage.sprite = s;
     }
 }

@@ -31,6 +31,11 @@ public class GachaChestAnimator : MonoBehaviour
     [SerializeField] private float flashFadeDuration = 0.35f;
     [SerializeField] private AudioClip thudClip;
 
+    [Header("SFX (tự co giãn theo thời lượng animation)")]
+    [SerializeField] private AudioClip fallClip;    // rương rơi  → fallDuration
+    [SerializeField] private AudioClip openClip;    // mở rương   → openDuration
+    [SerializeField] private AudioClip resultClip;  // hiện kết quả → zoomDuration + flashFadeDuration
+
     Vector2 chestRest;
     Vector3 chestRestScale = Vector3.one;
     bool built;
@@ -76,6 +81,7 @@ public class GachaChestAnimator : MonoBehaviour
         if (chestPivot != null)
             chestPivot.anchoredPosition = start;
 
+        PlaySfx(fallClip, fallDuration);
         float elapsed = 0f;
         while (elapsed < fallDuration)
         {
@@ -93,10 +99,12 @@ public class GachaChestAnimator : MonoBehaviour
         yield return LandShake();
 
         yield return Rattle();
+        PlaySfx(openClip, openDuration);
         yield return PlayOpenFrames(maxTier);
         if (openHold > 0f)
             yield return new WaitForSeconds(openHold);
 
+        PlaySfx(resultClip, zoomDuration + flashFadeDuration);
         elapsed = 0f;
         Vector3 fromScale = chestRestScale;
         Vector3 toScale = chestRestScale * 6f;
@@ -132,6 +140,30 @@ public class GachaChestAnimator : MonoBehaviour
         SetFlash(0f, false);
     }
 
+    AudioSource sfxSource;
+
+    // Phát clip và co giãn (pitch) để độ dài âm thanh khớp targetDuration của animation.
+    void PlaySfx(AudioClip clip, float targetDuration)
+    {
+        if (clip == null)
+            return;
+
+        if (sfxSource == null)
+        {
+            sfxSource = gameObject.AddComponent<AudioSource>();
+            sfxSource.playOnAwake = false;
+            sfxSource.loop = false;
+            sfxSource.spatialBlend = 0f;
+            AudioManager.RouteToSfx(sfxSource);
+        }
+
+        float pitch = targetDuration > 0.05f ? clip.length / targetDuration : 1f;
+        sfxSource.Stop();
+        sfxSource.clip = clip;
+        sfxSource.pitch = Mathf.Clamp(pitch, 0.5f, 2.5f);
+        sfxSource.Play();
+    }
+
     AudioSource thudSource;
 
     void PlayThud()
@@ -141,6 +173,7 @@ public class GachaChestAnimator : MonoBehaviour
             thudSource = gameObject.AddComponent<AudioSource>();
             thudSource.playOnAwake = false;
             thudSource.spatialBlend = 0f;
+            AudioManager.RouteToSfx(thudSource);
         }
         thudSource.PlayOneShot(thudClip);
     }

@@ -159,6 +159,8 @@ MonoBehaviour:
   defeatBackground: {fileID: 3154572032268045140, guid: 05b480accc20397478983511b1b67c0f, type: 3}
   slideDistance: 700
   slideDuration: 0.45
+  victoryMusic: {fileID: 8300000, guid: 8f8b81836fa230043a318c7257588faf, type: 3}
+  defeatMusic: {fileID: 8300000, guid: f3d8741ed45df8e4c8fea212a8353242, type: 3}
 --- !u!4 &306380139
 Transform:
   m_ObjectHideFlags: 0

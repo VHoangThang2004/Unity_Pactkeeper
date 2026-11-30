@@ -126,6 +126,7 @@ MonoBehaviour:
   winLoseImage: {fileID: 1237644889382955752}
   slideDistance: 700
   slideDuration: 0.45
+  defeatClip: {fileID: 8300000, guid: 8cce2fd2bbc593749865c32c89ba7b66, type: 3}
 --- !u!1 &8100000101
 GameObject:
   m_ObjectHideFlags: 0

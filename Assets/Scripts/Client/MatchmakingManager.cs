@@ -30,6 +30,7 @@ public class MatchmakingManager : MonoBehaviour
     [SerializeField] private Sprite[] unitRandomSprites;
 
     private bool isInQueue = false;
+    private bool isJoiningQueue = false;
     private Coroutine pollingCoroutine;
     private Coroutine introRoutine;
     private Vector2 blueRest;
@@ -51,6 +52,10 @@ public class MatchmakingManager : MonoBehaviour
             statusText.text = Loc.Get(LocTables.MainMenu, LocKeys.Matchmaking.NotLoggedIn);
             return;
         }
+        if (isJoiningQueue || isInQueue)
+            return;
+        if (string.IsNullOrEmpty(mode))
+            mode = "pvp";
         StartCoroutine(JoinQueue(mode));
     }
 
@@ -66,6 +71,7 @@ public class MatchmakingManager : MonoBehaviour
 
     IEnumerator JoinQueue(string mode = "pvp")
     {
+        isJoiningQueue = true;
         statusText.text = Loc.Get(LocTables.MainMenu, LocKeys.Matchmaking.JoiningQueue);
 
         string bodyJson = $"{{\"mode\":\"{mode}\"}}";
@@ -78,6 +84,7 @@ public class MatchmakingManager : MonoBehaviour
         config.SetHeaders(request, PlayerSession.Token);
 
         yield return request.SendWebRequest();
+        isJoiningQueue = false;
 
         if (request.responseCode == 409)
         {

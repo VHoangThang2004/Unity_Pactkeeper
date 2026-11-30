@@ -25,7 +25,28 @@ public class StoryWinOverlayUI : MonoBehaviour
     [SerializeField] private float slideDistance = 700f;
     [SerializeField] private float slideDuration = 0.45f;
 
+    [Header("Audio (phát 1 lần khi mở, không loop)")]
+    [SerializeField] private AudioClip victoryClip;
+
     Coroutine entrance;
+    AudioSource audioSource;
+
+    void PlayClip()
+    {
+        if (victoryClip == null)
+            return;
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;
+            AudioManager.RouteToSfx(audioSource);
+        }
+        audioSource.loop = false;
+        audioSource.Stop();
+        audioSource.clip = victoryClip;
+        audioSource.Play();
+    }
 
     public void Show(
         string subtitle,
@@ -37,6 +58,7 @@ public class StoryWinOverlayUI : MonoBehaviour
         int maxAllyDeathsAllowed = -1)
     {
         gameObject.SetActive(true);
+        PlayClip();
         if (entrance != null)
             StopCoroutine(entrance);
         entrance = StartCoroutine(ResultEntrance.Play(resultContentPanel, winLoseImage, slideDistance, slideDuration));
