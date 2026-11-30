@@ -19,7 +19,7 @@ MonoBehaviour:
     text: 
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
-    delay: 2
+    delay: 0.25
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
@@ -40,7 +40,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 3
-    text: March the Paladin to (0, 1) to corner the ambusher in a diagonal crossfire within axe range.
+    text: March the Paladin to the highlighted tile to corner the ambusher in a diagonal crossfire within axe range.
     tutorialTargetId: 
     targetCell: {x: 0, y: 1}
     delay: 0
@@ -72,7 +72,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 3
-    text: Lock onto the ambusher at (1, 0) now trapped inside our kill zone.
+    text: Lock onto the highlighted ambusher now trapped inside our kill zone.
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
@@ -96,7 +96,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 7
-    text: Left-click the Paladin on the board at (0, 1) to view his combat readout.
+    text: Left-click the highlighted Paladin on the board to view his combat readout.
     tutorialTargetId: 
     targetCell: {x: 0, y: 1}
     delay: 0

@@ -25,6 +25,22 @@ public class EyesCanvasUI : MonoBehaviour
     [Header("Audio")]
     public AudioClip eyeSfx;
 
+    public bool IsPlaying { get; private set; }
+
+    public void StopAndHide()
+    {
+        StopAllCoroutines();
+        IsPlaying = false;
+        if (rootCanvasGroup != null)
+        {
+            rootCanvasGroup.alpha = 0f;
+            rootCanvasGroup.interactable = false;
+            rootCanvasGroup.blocksRaycasts = false;
+        }
+        if (panelRoot != null)
+            panelRoot.SetActive(false);
+    }
+
     public IEnumerator BackgroundFades(bool fadeIn)
     {
         if (rootCanvasGroup == null)
@@ -49,6 +65,7 @@ public class EyesCanvasUI : MonoBehaviour
 
     public IEnumerator PlayEyeSequence(bool leftEye, bool rightEye, bool animateLeft, bool animateRight, InstantStatus myInstantStatus = null, InstantStatus enemyInstantStatus = null)
     {
+        IsPlaying = true;
         Debug.Log($"[EyesCanvasUI] PlayEyeSequence called with leftEye={leftEye}, rightEye={rightEye}, animateLeft={animateLeft}, animateRight={animateRight}");
 
 
@@ -141,6 +158,7 @@ public class EyesCanvasUI : MonoBehaviour
         if (panelRoot != null)
             panelRoot.SetActive(false);
 
+        IsPlaying = false;
     }
 
 }

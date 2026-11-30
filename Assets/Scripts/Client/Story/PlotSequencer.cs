@@ -21,11 +21,17 @@ public class PlotSequencer : MonoBehaviour
     [SerializeField] private PlotConfig plot;
     public PlotConfig Plot => plot;
 
-    [Header("TextBox UI")]
+    [Header("Shared Tutorial Dialog Prefab")]
+    [SerializeField] private TutorialDialogBoxUI dialogBoxPrefab;
+
+    [Header("TextBox UI (Legacy Fallback)")]
     [SerializeField] private GameObject textBoxPanel;
     [SerializeField] private TMP_Text dialogueText;
     [SerializeField] private Button nextButton;
     [SerializeField] private Button skipButton;
+
+    private TutorialDialogBoxUI _dialogBox;
+    private const string DefaultDialogPrefabPath = "UI/TutorialDialogBox";
 
     [Header("GuidedClick UI")]
     [SerializeField] private GameObject blockerPanel;
@@ -45,8 +51,12 @@ public class PlotSequencer : MonoBehaviour
     [SerializeField] private bool allowSkip = true;
 
     private ClientMatchSession matchSession;
+    private ClientController _clientController;
+    private EyesCanvasUI _eyesCanvasUI;
+    private int _tokenAtLastDecision = -1;
+    private int _resolveCountAtLastDecision = -1;
 
-    public GameObject TextBoxPanel => textBoxPanel;
+    public GameObject TextBoxPanel => _dialogBox != null ? _dialogBox.DialogPanelObject : textBoxPanel;
 
     private int _currentIndex = 0;
     private bool _waitingForInput = false;
@@ -71,11 +81,118 @@ public class PlotSequencer : MonoBehaviour
 
     void Awake()
     {
+        EnsureDialogBox();
         EnsureTransparentPanels();
         EnsureHighlightSorting();
         EnsureHighlighterAnimation();
-        ApplyDefaultBottomTextBoxLayout();
+        if (_dialogBox == null)
+            ApplyDefaultBottomTextBoxLayout();
         HideAll();
+    }
+
+    private void EnsureDialogBox()
+    {
+        if (_dialogBox != null)
+            return;
+
+        TutorialDialogBoxUI prefab = dialogBoxPrefab != null
+            ? dialogBoxPrefab
+            : Resources.Load<TutorialDialogBoxUI>(DefaultDialogPrefabPath);
+
+        if (prefab == null)
+        {
+            Debug.LogWarning($"[PlotSequencer] Shared TutorialDialogBox prefab not found at Resources/{DefaultDialogPrefabPath}. Falling back to legacy textBoxPanel.");
+            return;
+        }
+
+        _dialogBox = Instantiate(prefab);
+        _dialogBox.name = "PlotSequencer_TutorialDialogBox";
+        if (gameObject.scene.IsValid())
+            SceneManager.MoveGameObjectToScene(_dialogBox.gameObject, gameObject.scene);
+
+        _dialogBox.SetSortingOrder(1005);
+        _dialogBox.Hide();
+
+        if (textBoxPanel != null)
+            textBoxPanel.SetActive(false);
+    }
+
+    private DialogPosition ResolveDialogPositionForScreenY(float targetScreenY)
+    {
+        float screenMid = Screen.height / 2f;
+        return targetScreenY < screenMid ? DialogPosition.Top : DialogPosition.Bottom;
+    }
+
+    private DialogPosition ResolveDialogPositionForTarget(TutorialTarget target)
+    {
+        if (target == null || target.RectTransform == null)
+            return DialogPosition.Bottom;
+
+        CalculateScreenRect(target, out Vector2 centerScreen, out _);
+        return ResolveDialogPositionForScreenY(centerScreen.y);
+    }
+
+    private bool IsDialogVisible()
+    {
+        if (_dialogBox != null)
+            return _dialogBox.IsVisible;
+        return textBoxPanel != null && textBoxPanel.activeSelf;
+    }
+
+    private void ShowDialog(string body, DialogPosition position = DialogPosition.Bottom, bool showContinueHint = false, string title = "Tutorial")
+    {
+        EnsureDialogBox();
+
+        if (_dialogBox != null)
+        {
+            if (textBoxPanel != null && textBoxPanel.activeSelf)
+                textBoxPanel.SetActive(false);
+
+            _dialogBox.SetOnPanelClick(null);
+            _dialogBox.Show(title, body, position, showContinueHint);
+            return;
+        }
+
+        if (textBoxPanel != null)
+        {
+            ApplyDefaultBottomTextBoxLayout();
+            textBoxPanel.SetActive(true);
+            if (dialogueText != null)
+                dialogueText.text = body ?? string.Empty;
+        }
+    }
+
+    private void BindDialogPanelClick(UnityEngine.Events.UnityAction onClick)
+    {
+        if (_dialogBox != null)
+        {
+            _dialogBox.SetOnPanelClick(onClick);
+            return;
+        }
+
+        if (textBoxPanel == null)
+            return;
+
+        var boxBtn = textBoxPanel.GetComponent<Button>();
+        if (boxBtn == null)
+        {
+            boxBtn = textBoxPanel.AddComponent<Button>();
+            boxBtn.transition = Selectable.Transition.None;
+        }
+        boxBtn.onClick.RemoveAllListeners();
+        if (onClick != null)
+            boxBtn.onClick.AddListener(onClick);
+    }
+
+    private void HideDialog()
+    {
+        if (_dialogBox != null)
+        {
+            _dialogBox.SetOnPanelClick(null);
+            _dialogBox.Hide();
+        }
+        if (textBoxPanel != null)
+            textBoxPanel.SetActive(false);
     }
 
     private void EnsureTransparentPanels()
@@ -145,6 +262,8 @@ public class PlotSequencer : MonoBehaviour
         PlotDirector.OnTrigger -= HandleTrigger;
         if (_highlighterGraph.IsValid())
             _highlighterGraph.Destroy();
+        if (_dialogBox != null)
+            Destroy(_dialogBox.gameObject);
     }
 
     private void EnsureHighlighterAnimation()
@@ -212,7 +331,8 @@ public class PlotSequencer : MonoBehaviour
 
     private void EnsureBattleReferences()
     {
-        if (gameCamera != null && interactionSystem != null && inputReader != null && matchSession != null)
+        if (gameCamera != null && interactionSystem != null && inputReader != null &&
+            matchSession != null && _clientController != null && _eyesCanvasUI != null)
             return;
 
         var clientScene = FindAnyObjectByType<ClientScene>();
@@ -221,16 +341,74 @@ public class PlotSequencer : MonoBehaviour
             if (gameCamera == null) gameCamera = clientScene.cam;
             if (interactionSystem == null) interactionSystem = clientScene.clientInteractionSystem;
             if (inputReader == null) inputReader = clientScene.input;
+            if (_eyesCanvasUI == null) _eyesCanvasUI = clientScene.eyesCanvasUI;
         }
         if (gameCamera == null) gameCamera = Camera.main;
         if (interactionSystem == null) interactionSystem = FindAnyObjectByType<ClientInteractionSystem>();
         if (inputReader == null) inputReader = FindAnyObjectByType<InputReader>();
         if (matchSession == null) matchSession = FindAnyObjectByType<ClientMatchSession>();
+        if (_clientController == null) _clientController = FindAnyObjectByType<ClientController>();
+        if (_eyesCanvasUI == null) _eyesCanvasUI = FindAnyObjectByType<EyesCanvasUI>();
+    }
+
+    private bool IsEyeSequencePlaying()
+    {
+        return _eyesCanvasUI != null && _eyesCanvasUI.IsPlaying;
+    }
+
+    private bool HasPendingSnapshots()
+    {
+        return _clientController != null && _clientController.HasPendingSnapshots;
+    }
+
+    private bool AreAllEnemiesDefeated()
+    {
+        if (matchSession == null) return false;
+        var enemyTeam = matchSession.GetEnemyTeamData();
+        if (enemyTeam == null) return false;
+        if (enemyTeam.unitIds == null || enemyTeam.unitIds.Count == 0) return true;
+
+        for (int i = 0; i < enemyTeam.unitIds.Count; i++)
+        {
+            var u = matchSession.GetUnitDataById(enemyTeam.unitIds[i]);
+            if (u != null && u.CurrentHP > 0)
+                return false;
+        }
+        return true;
+    }
+
+    private IEnumerator WaitForLoadingScreensHidden()
+    {
+        float waited = 0f;
+        while (waited < 12f)
+        {
+            bool anyLoading = SceneTransitionOverlay.IsVisible;
+            if (!anyLoading)
+            {
+                var loaders = FindObjectsByType<LoadingScreen>();
+                for (int i = 0; i < loaders.Length; i++)
+                {
+                    if (loaders[i] != null && loaders[i].IsVisible)
+                    {
+                        anyLoading = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!anyLoading)
+                break;
+
+            waited += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        yield return null;
     }
 
     /// <summary>
-    /// Waits until any pending Server RPC decision (Confirm / Wait), Snapshot Sync, ResolveReplay,
-    /// and LockedInputState have completely finished and Battle UI is refreshed.
+    /// Waits until any pending Server RPC decision (Confirm / Wait), Snapshot Sync, Eye sequence,
+    /// and ResolveReplay have completely finished and Battle UI is refreshed.
+    /// Compatible with Default-Locked input during guided tutorials.
     /// </summary>
     private IEnumerator WaitForBattleUIStable()
     {
@@ -238,33 +416,46 @@ public class PlotSequencer : MonoBehaviour
         if (matchSession == null || interactionSystem == null)
             yield break;
 
-        // 1. If the previous tutorial step just triggered a server decision (e.g., ConfirmButton or WaitButton),
-        // wait until the server responds with a snapshot (which stops decisionSpamRoutine and enters Syncing).
-        if (interactionSystem.decisionSpamRoutine != null)
+        // 1. If the previous tutorial step just triggered a server decision (ConfirmButton or WaitButton),
+        // wait until the server responds with a newer token / snapshot.
+        if (interactionSystem.decisionSpamRoutine != null || _tokenAtLastDecision >= 0)
         {
             float rpcWait = 0f;
-            while (interactionSystem.decisionSpamRoutine != null &&
-                   matchSession.SyncState == SyncStateValue.Idle &&
-                   rpcWait < 3.5f)
+            while (rpcWait < 4.0f)
             {
+                bool tokenAdvanced = _tokenAtLastDecision < 0 || matchSession.CurrentToken > _tokenAtLastDecision;
+                if (tokenAdvanced && interactionSystem.decisionSpamRoutine == null)
+                    break;
+                if (matchSession.SyncState != SyncStateValue.Idle || HasPendingSnapshots())
+                    break;
+
                 rpcWait += Time.deltaTime;
                 yield return null;
             }
             yield return null;
         }
 
-        // 2. Wait until snapshot sync, eye animation, effect resolve replay, LockedInputState,
-        // and any intervening Enemy turn (e.g. "[Enemy team] wait.") are all finished and it is Player's turn.
+        // 2. Wait until snapshot sync, eye animation, effect resolve replay, queued snapshots,
+        // and any intervening Enemy turn (e.g. "[Enemy team] wait.") are all finished and it is Player's turn
+        // with at least one ready unit (skipping intermediate PackResolve snapshots where LastDecision is default/empty).
         float syncWait = 0f;
         float stableTimer = 0f;
-        while (syncWait < 15f)
+        while (syncWait < 20f)
         {
+            bool unlockedCheck = !TutorialContext.IsGuidedBattleTutorial &&
+                                 (interactionSystem.stateMachine?.currentState is LockedInputState);
+            bool hasReadyOwnedUnits = matchSession.ownedReadyUnitIds != null &&
+                                      matchSession.ownedReadyUnitIds.Count > 0;
+
             bool busy = matchSession.SyncState != SyncStateValue.Idle ||
                         matchSession.IsSceneSyncing ||
+                        HasPendingSnapshots() ||
+                        IsEyeSequencePlaying() ||
                         interactionSystem.decisionSpamRoutine != null ||
-                        (interactionSystem.stateMachine?.currentState is LockedInputState) ||
+                        unlockedCheck ||
                         !matchSession.Timeline.isPaused ||
-                        !matchSession.IsMyTurn();
+                        !matchSession.IsMyTurn() ||
+                        !hasReadyOwnedUnits;
 
             if (!busy)
             {
@@ -281,9 +472,71 @@ public class PlotSequencer : MonoBehaviour
             yield return null;
         }
 
+        _tokenAtLastDecision = -1;
+
         // 3. Wait one frame and force canvas update so all layout groups and buttons settle.
         yield return null;
         Canvas.ForceUpdateCanvases();
+    }
+
+    /// <summary>
+    /// Guard executed right before showing the final CompleteAndExit dialog in a battle tutorial.
+    /// Keeps input locked until server combat resolution, queued snapshots, eye transitions,
+    /// and all client-side slash/death visuals have completely finished (plus a 0.4s beat).
+    /// </summary>
+    private IEnumerator WaitForFinalBattleResolution()
+    {
+        EnsureBattleReferences();
+        if (matchSession == null)
+            yield break;
+
+        if (blockerPanel != null)
+            blockerPanel.SetActive(true);
+        interactionSystem?.ForceLockedInputState();
+
+        bool expectsVictoryKill = plot != null && plot.chapterId == 0 && plot.sceneId == 3;
+        bool expectsCombatResolve = plot != null && plot.chapterId == 0 && (plot.sceneId == 2 || plot.sceneId == 3);
+        int resolveBaseline = _resolveCountAtLastDecision >= 0
+            ? _resolveCountAtLastDecision
+            : matchSession.CompletedResolveCount;
+
+        float maxWait = expectsVictoryKill ? 12f : (expectsCombatResolve ? 10f : 6f);
+        float elapsed = 0f;
+        float settleTimer = 0f;
+
+        while (elapsed < maxWait)
+        {
+            bool tokenAdvanced = _tokenAtLastDecision < 0 || matchSession.CurrentToken > _tokenAtLastDecision;
+            bool resolveDone = !expectsCombatResolve || matchSession.CompletedResolveCount > resolveBaseline;
+            bool victoryArrived = !expectsVictoryKill || TutorialContext.HasBattleEnded || AreAllEnemiesDefeated();
+
+            bool stillBusy =
+                !tokenAdvanced ||
+                !resolveDone ||
+                !victoryArrived ||
+                (interactionSystem != null && interactionSystem.decisionSpamRoutine != null) ||
+                matchSession.SyncState != SyncStateValue.Idle ||
+                matchSession.IsSceneSyncing ||
+                HasPendingSnapshots() ||
+                IsEyeSequencePlaying();
+
+            if (!stillBusy)
+            {
+                settleTimer += Time.unscaledDeltaTime;
+                if (settleTimer >= 0.4f)
+                    break;
+            }
+            else
+            {
+                settleTimer = 0f;
+            }
+
+            elapsed += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        _tokenAtLastDecision = -1;
+        _resolveCountAtLastDecision = -1;
     }
 
     private bool IsTargetVisibleAndReady(TutorialTarget target, string targetId)
@@ -425,6 +678,32 @@ public class PlotSequencer : MonoBehaviour
         LayoutRebuilder.ForceRebuildLayoutImmediate(target.RectTransform);
     }
 
+    private void EnsureWaitButtonReadyIfMyTurn(string targetId)
+    {
+        if (string.IsNullOrEmpty(targetId) ||
+            !(targetId == "WaitButton" || targetId.EndsWith("_WaitButton")))
+            return;
+
+        if (!TutorialContext.IsGuidedBattleTutorial)
+            return;
+
+        EnsureBattleReferences();
+        if (matchSession == null || interactionSystem == null)
+            return;
+
+        bool canShowWait =
+            matchSession.SyncState == SyncStateValue.Idle &&
+            !matchSession.IsSceneSyncing &&
+            !HasPendingSnapshots() &&
+            !IsEyeSequencePlaying() &&
+            interactionSystem.decisionSpamRoutine == null &&
+            matchSession.Timeline.isPaused &&
+            matchSession.IsMyTurn();
+
+        if (canShowWait && interactionSystem.stateMachine?.currentState is LockedInputState)
+            interactionSystem.ForceNoneStateForTutorial();
+    }
+
     private IEnumerator WaitForReadyTarget(string targetId, float timeout, Action<TutorialTarget> onFound)
     {
         if (string.IsNullOrEmpty(targetId))
@@ -439,6 +718,7 @@ public class PlotSequencer : MonoBehaviour
 
         while (waited < maxWait)
         {
+            EnsureWaitButtonReadyIfMyTurn(targetId);
             target = TutorialTargetRegistry.Get(targetId);
             if (IsTargetVisibleAndReady(target, targetId))
             {
@@ -452,6 +732,7 @@ public class PlotSequencer : MonoBehaviour
         }
 
         // Fallback if timeout expires: return registered target if any and rebuild layout
+        EnsureWaitButtonReadyIfMyTurn(targetId);
         target = TutorialTargetRegistry.Get(targetId);
         if (target != null)
             RebuildTargetLayout(target);
@@ -562,6 +843,8 @@ public class PlotSequencer : MonoBehaviour
         plot = config;
         _currentIndex = 0;
 
+        yield return StartCoroutine(WaitForLoadingScreensHidden());
+
         while (_currentIndex < plot.nodes.Count)
         {
             PlotNode node = plot.nodes[_currentIndex];
@@ -580,15 +863,13 @@ public class PlotSequencer : MonoBehaviour
                 continue;
             }
 
-            if (!node.isNonBlockingTip && !TutorialContext.IsFreePlayBattle)
+            if (!node.isNonBlockingTip && !TutorialContext.IsFreePlayBattle && blockerPanel != null)
                 blockerPanel.SetActive(true);
             bool skipDelay = (node.type == PlotNodeType.GuidedDrag) &&
                              (_currentIndex + 1 < plot.nodes.Count) &&
                              (plot.nodes[_currentIndex + 1].type == PlotNodeType.GuidedDrop);
             _currentIndex++;
-            if (!skipDelay && node.type == PlotNodeType.AutoAdvance && node.delay > 0f)
-                yield return new WaitForSeconds(node.delay);
-            else if (!skipDelay)
+            if (!skipDelay && node.type != PlotNodeType.AutoAdvance)
                 yield return new WaitForSeconds(0.15f);
         }
 
@@ -599,6 +880,8 @@ public class PlotSequencer : MonoBehaviour
 
     IEnumerator RunPlot()
     {
+        yield return StartCoroutine(WaitForLoadingScreensHidden());
+
         while (_currentIndex < plot.nodes.Count)
         {
             var node = plot.nodes[_currentIndex];
@@ -617,13 +900,13 @@ public class PlotSequencer : MonoBehaviour
                 continue;
             }
 
-            if (!node.isNonBlockingTip && !TutorialContext.IsFreePlayBattle)
+            if (!node.isNonBlockingTip && !TutorialContext.IsFreePlayBattle && blockerPanel != null)
                 blockerPanel.SetActive(true);
             bool skipDelay = (node.type == PlotNodeType.GuidedDrag) &&
                              (_currentIndex + 1 < plot.nodes.Count) &&
                              (plot.nodes[_currentIndex + 1].type == PlotNodeType.GuidedDrop);
             _currentIndex++;
-            if (!skipDelay)
+            if (!skipDelay && node.type != PlotNodeType.AutoAdvance)
                 yield return new WaitForSeconds(0.15f);
         }
 
@@ -632,7 +915,9 @@ public class PlotSequencer : MonoBehaviour
 
     IEnumerator RunNode(PlotNode node)
     {
-        bool skipStableWait = node.isNonBlockingTip || node.type == PlotNodeType.ReleaseToFreePlay;
+        bool skipStableWait = node.isNonBlockingTip ||
+                              node.type == PlotNodeType.ReleaseToFreePlay ||
+                              node.type == PlotNodeType.CompleteAndExit;
         if (!skipStableWait && (ContainsInteractiveBattleNodes(plot) || matchSession != null || FindAnyObjectByType<ClientMatchSession>() != null))
         {
             yield return StartCoroutine(WaitForBattleUIStable());
@@ -697,13 +982,8 @@ public class PlotSequencer : MonoBehaviour
 
         if (node.isNonBlockingTip)
         {
-            if (textBoxPanel != null)
-            {
-                ApplyDefaultBottomTextBoxLayout();
-                textBoxPanel.SetActive(true);
-                if (dialogueText != null)
-                    dialogueText.text = node.text;
-            }
+            if (!string.IsNullOrEmpty(node.text))
+                ShowDialog(node.text, DialogPosition.Bottom, showContinueHint: false);
             float tipDuration = node.delay > 0f ? node.delay : 4f;
             yield return new WaitForSeconds(tipDuration);
             HideAll();
@@ -729,21 +1009,15 @@ public class PlotSequencer : MonoBehaviour
                 Debug.LogError($"[PlotSequencer] TextNode: target '{node.tutorialTargetId}' " +
                                $"not found after {node.targetWaitTimeout}s.");
             }
-            else
-            {
-                PositionTargetHighlight(target);
-            }
-        }
-        else
-        {
-            ApplyDefaultBottomTextBoxLayout();
         }
 
-        textBoxPanel.SetActive(true);
-        NormalizeDialogueTextLayout();
+        DialogPosition initialPos = target != null
+            ? ResolveDialogPositionForTarget(target)
+            : DialogPosition.Bottom;
+
+        ShowDialog(node.text, initialPos, showContinueHint: true);
         if (target != null)
             PositionTargetHighlight(target);
-        dialogueText.text = node.text;
 
         _waitingForInput = true;
         if (nextButton != null)
@@ -758,14 +1032,7 @@ public class PlotSequencer : MonoBehaviour
             nextButton.onClick.AddListener(() => _waitingForInput = false);
         }
 
-        var boxBtn = textBoxPanel.GetComponent<Button>();
-        if (boxBtn == null)
-        {
-            boxBtn = textBoxPanel.AddComponent<Button>();
-            boxBtn.transition = Selectable.Transition.None;
-        }
-        boxBtn.onClick.RemoveAllListeners();
-        boxBtn.onClick.AddListener(() => _waitingForInput = false);
+        BindDialogPanelClick(() => _waitingForInput = false);
 
         // Always wait for the player to click the text box / screen to advance dialogue
         while (_waitingForInput)
@@ -783,9 +1050,18 @@ public class PlotSequencer : MonoBehaviour
 
     IEnumerator RunGuidedClick(PlotNode node)
     {
-        HideAll();
+        HideOverlaysKeepBlocker();
 
-        blockerPanel.SetActive(true);
+        if (blockerPanel != null)
+            blockerPanel.SetActive(true);
+
+        bool isWaitTarget = !string.IsNullOrEmpty(node.tutorialTargetId) &&
+                            (node.tutorialTargetId == "WaitButton" || node.tutorialTargetId.EndsWith("_WaitButton"));
+        bool isConfirmTarget = !string.IsNullOrEmpty(node.tutorialTargetId) &&
+                               (node.tutorialTargetId == "ConfirmButton" || node.tutorialTargetId.EndsWith("_ConfirmButton"));
+
+        if (isWaitTarget)
+            EnsureWaitButtonReadyIfMyTurn(node.tutorialTargetId);
 
         TutorialTarget target = null;
         yield return StartCoroutine(WaitForReadyTarget(node.tutorialTargetId, node.targetWaitTimeout, t => target = t));
@@ -798,36 +1074,86 @@ public class PlotSequencer : MonoBehaviour
         }
 
         if (!string.IsNullOrEmpty(node.text))
-        {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
-        }
+            ShowDialog(node.text, ResolveDialogPositionForTarget(target), showContinueHint: false);
 
         PositionButtonHighlight(target);
 
         var btn = tutorialButton.GetComponent<Button>();
         btn.onClick.RemoveAllListeners();
+        _waitingForInput = true;
 
         if (target.Button != null)
         {
             var persistent = target.Button.onClick;
-            btn.onClick.AddListener(() => persistent.Invoke());
+            btn.onClick.AddListener(() =>
+            {
+                if (isWaitTarget)
+                {
+                    EnsureWaitButtonReadyIfMyTurn(node.tutorialTargetId);
+                    if (matchSession != null &&
+                        (!matchSession.IsMyTurn() ||
+                         matchSession.SyncState != SyncStateValue.Idle ||
+                         matchSession.IsSceneSyncing ||
+                         HasPendingSnapshots() ||
+                         IsEyeSequencePlaying() ||
+                         interactionSystem?.stateMachine?.currentState is not NoneState))
+                    {
+                        return;
+                    }
+                }
+
+                if (isWaitTarget || isConfirmTarget)
+                {
+                    EnsureBattleReferences();
+                    if (matchSession != null)
+                    {
+                        _tokenAtLastDecision = matchSession.CurrentToken;
+                        _resolveCountAtLastDecision = matchSession.CompletedResolveCount;
+                    }
+                }
+                persistent.Invoke();
+                if (TutorialContext.IsGuidedBattleTutorial && (isWaitTarget || isConfirmTarget))
+                    interactionSystem?.ForceLockedInputState();
+                _waitingForInput = false;
+            });
         }
         else if (target.ExtendedButton != null)
         {
-            btn.onClick.AddListener(() => target.ExtendedButton.onLeftClick?.Invoke());
+            btn.onClick.AddListener(() =>
+            {
+                target.ExtendedButton.onLeftClick?.Invoke();
+                _waitingForInput = false;
+            });
         }
-
-        _waitingForInput = true;
-        btn.onClick.AddListener(() => _waitingForInput = false);
+        else
+        {
+            btn.onClick.AddListener(() => _waitingForInput = false);
+        }
 
         while (_waitingForInput)
         {
+            if (isWaitTarget)
+            {
+                EnsureWaitButtonReadyIfMyTurn(node.tutorialTargetId);
+                bool waitReady = target != null && target.gameObject.activeInHierarchy &&
+                                 (matchSession == null || (matchSession.IsMyTurn() && matchSession.SyncState == SyncStateValue.Idle && !IsEyeSequencePlaying()));
+                if (!waitReady)
+                {
+                    if (tutorialButton != null && tutorialButton.activeSelf) tutorialButton.SetActive(false);
+                    if (highlighter != null && highlighter.activeSelf) highlighter.SetActive(false);
+                    yield return null;
+                    continue;
+                }
+            }
+
             if (target != null) PositionButtonHighlight(target);
             yield return null;
         }
 
-        HideAll();
+        if (TutorialContext.IsGuidedBattleTutorial)
+            HideOverlaysKeepBlocker();
+        else
+            HideAll();
     }
 
     // -------------------------------------------------------
@@ -849,10 +1175,7 @@ public class PlotSequencer : MonoBehaviour
         }
 
         if (!string.IsNullOrEmpty(node.text))
-        {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
-        }
+            ShowDialog(node.text, ResolveDialogPositionForTarget(target), showContinueHint: false);
 
         PositionButtonHighlight(target);
         var btn = tutorialButton.GetComponent<Button>();
@@ -901,10 +1224,7 @@ public class PlotSequencer : MonoBehaviour
         }
 
         if (!string.IsNullOrEmpty(node.text))
-        {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
-        }
+            ShowDialog(node.text, ResolveDialogPositionForTarget(target), showContinueHint: false);
 
         PositionButtonHighlight(target);
         var btn = tutorialButton.GetComponent<Button>();
@@ -973,12 +1293,6 @@ public class PlotSequencer : MonoBehaviour
             interactionSystem.stateMachine.GoToUnitSelected(uId);
         }
 
-        if (!string.IsNullOrEmpty(node.text))
-        {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
-        }
-
         yield return null;
 
         // Convert cell (x,y) to world position then to screen position
@@ -999,10 +1313,7 @@ public class PlotSequencer : MonoBehaviour
         ShowHighlighter();
 
         if (!string.IsNullOrEmpty(node.text))
-        {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
-        }
+            ShowDialog(node.text, ResolveDialogPositionForScreenY(screenPos.y), showContinueHint: false);
 
         // Wait for player to click the cell
         // The highlight button acts as the click proxy
@@ -1048,7 +1359,7 @@ public class PlotSequencer : MonoBehaviour
             screenPos = cam.WorldToScreenPoint(worldPos);
             highlightRect.position = screenPos;
             highlighterRect.position = screenPos;
-            if (textBoxPanel.activeSelf)
+            if (IsDialogVisible())
                 PositionTextBoxAwayFrom(screenPos.y);
             yield return null;
         }
@@ -1069,12 +1380,6 @@ public class PlotSequencer : MonoBehaviour
         HideAll();
         blockerPanel.SetActive(true);
 
-        if (!string.IsNullOrEmpty(node.text))
-        {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
-        }
-
         yield return null;
 
         var cam = gameCamera != null ? gameCamera : Camera.main;
@@ -1091,10 +1396,7 @@ public class PlotSequencer : MonoBehaviour
         ShowHighlighter();
 
         if (!string.IsNullOrEmpty(node.text))
-        {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
-        }
+            ShowDialog(node.text, ResolveDialogPositionForScreenY(screenPos.y), showContinueHint: false);
 
         var btn = tutorialButton.GetComponent<Button>();
         btn.onClick.RemoveAllListeners();
@@ -1103,6 +1405,9 @@ public class PlotSequencer : MonoBehaviour
         {
             if (interactionSystem != null && interactionSystem.stateMachine != null)
             {
+                if (interactionSystem.stateMachine.currentState is LockedInputState)
+                    interactionSystem.ForceNoneStateForTutorial();
+
                 var targetCell = new Vector3Int(node.targetCell.x, node.targetCell.y, 0);
                 interactionSystem.stateMachine.OnTileHover(targetCell);
                 interactionSystem.HandleTileClick(targetCell);
@@ -1117,7 +1422,7 @@ public class PlotSequencer : MonoBehaviour
             screenPos = cam.WorldToScreenPoint(worldPos);
             highlightRect.position = screenPos;
             highlighterRect.position = screenPos;
-            if (textBoxPanel.activeSelf)
+            if (IsDialogVisible())
                 PositionTextBoxAwayFrom(screenPos.y);
             yield return null;
         }
@@ -1154,10 +1459,7 @@ public class PlotSequencer : MonoBehaviour
         _guidedDropCompleted = false;
 
         if (!string.IsNullOrEmpty(node.text))
-        {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
-        }
+            ShowDialog(node.text, ResolveDialogPositionForTarget(target), showContinueHint: false);
 
         PositionButtonHighlight(target);
 
@@ -1265,10 +1567,7 @@ public class PlotSequencer : MonoBehaviour
         }
 
         if (!string.IsNullOrEmpty(node.text))
-        {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
-        }
+            ShowDialog(node.text, ResolveDialogPositionForTarget(dropTarget), showContinueHint: false);
 
         PositionButtonHighlight(dropTarget);
 
@@ -1421,21 +1720,32 @@ public class PlotSequencer : MonoBehaviour
 
     IEnumerator RunCompleteAndExit(PlotNode node)
     {
-        HideAll();
+        HideOverlaysKeepBlocker();
 
-        blockerPanel.SetActive(true);
+        if (blockerPanel != null)
+            blockerPanel.SetActive(true);
 
-        if (!string.IsNullOrEmpty(node.text))
-        {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
-        }
+        if (ContainsInteractiveBattleNodes(plot) || matchSession != null)
+            yield return StartCoroutine(WaitForFinalBattleResolution());
 
         if (string.IsNullOrEmpty(node.tutorialTargetId))
         {
             // Case 1: node.text has content -> player must actively click Next (elevated above blocker) to confirm!
             if (!string.IsNullOrEmpty(node.text))
             {
+                ShowDialog(node.text, DialogPosition.Bottom, showContinueHint: true);
+
+                UnityEngine.Events.UnityAction completeAction = () =>
+                {
+                    if (!_waitingForInput) return;
+                    HideAll();
+                    _waitingForInput = false;
+                    _onComplete?.Invoke();
+                };
+
+                _waitingForInput = true;
+                BindDialogPanelClick(completeAction);
+
                 if (nextButton != null)
                 {
                     var nbImg = nextButton.GetComponent<Image>();
@@ -1452,22 +1762,16 @@ public class PlotSequencer : MonoBehaviour
                         nbCanvasGroup.blocksRaycasts = true;
                     }
 
-                    // Ensure nextButton Canvas is elevated above blockerPanel (sortingOrder 1000)
+                    // Ensure nextButton Canvas is elevated above blockerPanel (1000) and dialogBox (1005)
                     var nbCanvas = nextButton.GetComponent<Canvas>();
                     if (nbCanvas != null)
                     {
                         nbCanvas.overrideSorting = true;
-                        nbCanvas.sortingOrder = 1002;
+                        nbCanvas.sortingOrder = 1006;
                     }
 
-                    _waitingForInput = true;
                     nextButton.onClick.RemoveAllListeners();
-                    nextButton.onClick.AddListener(() =>
-                    {
-                        HideAll();
-                        _waitingForInput = false;
-                        _onComplete?.Invoke();
-                    });
+                    nextButton.onClick.AddListener(completeAction);
 
                     // Wait for player to actively click (NO auto-timeout cutoff!)
                     while (_waitingForInput)
@@ -1481,13 +1785,7 @@ public class PlotSequencer : MonoBehaviour
                     tutorialButton.SetActive(true);
                     var btn = tutorialButton.GetComponent<Button>();
                     btn.onClick.RemoveAllListeners();
-                    _waitingForInput = true;
-                    btn.onClick.AddListener(() =>
-                    {
-                        HideAll();
-                        _waitingForInput = false;
-                        _onComplete?.Invoke();
-                    });
+                    btn.onClick.AddListener(completeAction);
 
                     while (_waitingForInput)
                     {
@@ -1515,6 +1813,9 @@ public class PlotSequencer : MonoBehaviour
                                $"not found after {node.targetWaitTimeout}s.");
                 yield break;
             }
+
+            if (!string.IsNullOrEmpty(node.text))
+                ShowDialog(node.text, ResolveDialogPositionForTarget(target), showContinueHint: false);
 
             PositionButtonHighlight(target);
 
@@ -1547,8 +1848,25 @@ public class PlotSequencer : MonoBehaviour
 
     IEnumerator RunAutoAdvance(PlotNode node)
     {
+        if (TutorialContext.IsGuidedBattleTutorial)
+        {
+            HideOverlaysKeepBlocker();
+            if (blockerPanel != null)
+                blockerPanel.SetActive(true);
+            EnsureBattleReferences();
+            interactionSystem?.ForceLockedInputState();
+
+            // WaitForBattleUIStable already waited for snapshot/eye/turn completion;
+            // keep only a brief visual beat instead of multi-second dead pauses.
+            float briefDelay = Mathf.Clamp(node.delay, 0f, 0.35f);
+            if (briefDelay > 0f)
+                yield return new WaitForSeconds(briefDelay);
+            yield break;
+        }
+
         HideAll();
-        yield return new WaitForSeconds(node.delay);
+        if (node.delay > 0f)
+            yield return new WaitForSeconds(node.delay);
     }
 
     // -------------------------------------------------------
@@ -1559,16 +1877,25 @@ public class PlotSequencer : MonoBehaviour
     {
         HideAll();
 
-        if (!string.IsNullOrEmpty(node.text) && textBoxPanel != null && dialogueText != null)
+        if (!string.IsNullOrEmpty(node.text))
         {
-            textBoxPanel.SetActive(true);
-            dialogueText.text = node.text;
+            ShowDialog(node.text, DialogPosition.Bottom, showContinueHint: false);
             float showDuration = node.delay > 0f ? node.delay : 3.5f;
             yield return new WaitForSeconds(showDuration);
             HideAll();
         }
 
         TutorialContext.ReleaseToFreePlay();
+        EnsureBattleReferences();
+        if (blockerPanel != null)
+            blockerPanel.SetActive(false);
+        if (interactionSystem != null)
+        {
+            if (matchSession == null || matchSession.SyncState == SyncStateValue.Idle)
+                interactionSystem.ForceNoneState();
+            else
+                interactionSystem.PromiseUnlock();
+        }
         Debug.Log("[PlotSequencer] Tutorial released control to free tactical combat vs AI.");
         _onReleasedToFreePlay?.Invoke();
     }
@@ -1640,7 +1967,7 @@ public class PlotSequencer : MonoBehaviour
         ShowHighlighter();
 
         // Move textbox away from target if it's visible
-        if (textBoxPanel.activeSelf)
+        if (IsDialogVisible())
             PositionTextBoxAwayFrom(centerScreen.y);
     }
 
@@ -1673,7 +2000,7 @@ public class PlotSequencer : MonoBehaviour
         highlighterRect.pivot = new Vector2(0.5f, 0.5f);
         ShowHighlighter();
 
-        if (textBoxPanel.activeSelf)
+        if (IsDialogVisible())
             PositionTextBoxAwayFrom(centerScreen.y);
     }
 
@@ -1685,6 +2012,13 @@ public class PlotSequencer : MonoBehaviour
 
     void PositionTextBoxAwayFrom(float targetScreenY)
     {
+        if (_dialogBox != null)
+        {
+            if (_dialogBox.IsVisible)
+                _dialogBox.SetPosition(ResolveDialogPositionForScreenY(targetScreenY));
+            return;
+        }
+
         if (textBoxPanel == null) return;
         var textRect = textBoxPanel.GetComponent<RectTransform>();
         if (textRect == null) return;
@@ -1739,15 +2073,20 @@ public class PlotSequencer : MonoBehaviour
         dialogueText.color = Color.white;
     }
 
-    void HideAll()
+    void HideOverlaysKeepBlocker()
     {
         if (nextButton != null) nextButton.gameObject.SetActive(false);
         if (skipButton != null) skipButton.gameObject.SetActive(false);
-        if (textBoxPanel != null) textBoxPanel.SetActive(false);
-        if (blockerPanel != null) blockerPanel.SetActive(false);
+        HideDialog();
         if (tutorialButton != null) tutorialButton.SetActive(false);
         if (highlighter != null) highlighter.SetActive(false);
         if (_slideOverlayRoot != null) _slideOverlayRoot.SetActive(false);
+    }
+
+    void HideAll()
+    {
+        HideOverlaysKeepBlocker();
+        if (blockerPanel != null) blockerPanel.SetActive(false);
     }
 
     private void ShowSlideIfPresent(PlotNode node)
@@ -1821,8 +2160,11 @@ public class PlotSequencer : MonoBehaviour
         labelRt.anchoredPosition = Vector2.zero;
 
         _slidePlaceholderLabel = labelObj.GetComponent<TextMeshProUGUI>();
-        if (dialogueText != null && dialogueText.font != null)
-            _slidePlaceholderLabel.font = dialogueText.font;
+        TMP_FontAsset slideFont = (_dialogBox != null && _dialogBox.BodyText != null && _dialogBox.BodyText.font != null)
+            ? _dialogBox.BodyText.font
+            : (dialogueText != null ? dialogueText.font : null);
+        if (slideFont != null)
+            _slidePlaceholderLabel.font = slideFont;
         _slidePlaceholderLabel.fontSize = 26f;
         _slidePlaceholderLabel.alignment = TextAlignmentOptions.Center;
         _slidePlaceholderLabel.color = new Color(0.85f, 0.76f, 0.55f, 0.85f);

@@ -30,6 +30,8 @@ public class ClientInteractionSystem : MonoBehaviour
 
     void HandleClick()
     {
+        if (TutorialContext.IsGuidedBattleTutorial && !TutorialContext.AllowGuidedBoardInput)
+            return;
         if (scene.movableTilemap == null) return;
         if (IsPointerOverUI()) return;
         HandleTileClick(session.currentCellMouseOn);
@@ -69,7 +71,7 @@ public class ClientInteractionSystem : MonoBehaviour
             if (session.SyncState == SyncStateValue.Idle)
             {
                 unlockCoroutine = null;
-                if (stateMachine?.currentState is LockedInputState)
+                if (!TutorialContext.IsGuidedBattleTutorial && stateMachine?.currentState is LockedInputState)
                     stateMachine.GoToNone();
                 yield break;
             }
@@ -112,6 +114,14 @@ public class ClientInteractionSystem : MonoBehaviour
     public void HandleTileHover()
     {
         if (scene.movableTilemap == null) return;
+
+        if (TutorialContext.IsGuidedBattleTutorial && !TutorialContext.AllowGuidedBoardInput)
+        {
+            session.isOnCell = false;
+            if (scene.hoverHighlight != null && scene.hoverHighlight.activeSelf)
+                scene.hoverHighlight.SetActive(false);
+            return;
+        }
 
         Vector3 worldPos = scene.cam.ScreenToWorldPoint(scene.input.MouseScreenPosition);
         worldPos.z = 0;
@@ -173,6 +183,21 @@ public class ClientInteractionSystem : MonoBehaviour
 
 
     public void ForceNoneState()
+    {
+        if (unlockCoroutine != null)
+        {
+            StopCoroutine(unlockCoroutine);
+            unlockCoroutine = null;
+        }
+        if (TutorialContext.IsGuidedBattleTutorial)
+        {
+            stateMachine?.GoToLocked();
+            return;
+        }
+        stateMachine?.GoToNone();
+    }
+
+    public void ForceNoneStateForTutorial()
     {
         if (unlockCoroutine != null)
         {

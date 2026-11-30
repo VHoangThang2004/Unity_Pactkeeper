@@ -269,6 +269,7 @@ public class C0_S0 : MonoBehaviour
 
         // Mark that C0_S0 has already displayed the 4 intro slides so C0_S1 goes straight to gameplay
         PlotSequencer.HasShownChapter0IntroSlides = true;
+        SceneTransitionOverlay.Show("Loading...");
 
         StartCoroutine(StoryClient.CompleteAndAdvance(
             config, this,
@@ -281,6 +282,7 @@ public class C0_S0 : MonoBehaviour
             () =>
             {
                 Debug.LogWarning("[C0_S0] Story advance failed.");
+                SceneTransitionOverlay.Hide();
                 _isFinishing = false;
             },
             chapterId: 0,

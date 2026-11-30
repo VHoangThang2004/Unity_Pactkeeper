@@ -31,6 +31,7 @@ public class ClientMatchSession : MonoBehaviour
     // -------------------------------------------------------
     public int PendingToken = -1;
     public int CurrentToken = -1;
+    public int CompletedResolveCount { get; private set; } = 0;
 
     public bool ResistInteractionState() => SyncState != SyncStateValue.Idle;
     public bool MaintainInteractionState() => SyncState == SyncStateValue.Idle;
@@ -146,7 +147,10 @@ public class ClientMatchSession : MonoBehaviour
         LastResolve = default;
         CurrentToken = PendingToken;
         SyncState = SyncStateValue.Idle;
-        scene.clientInteractionSystem?.ForceNoneState();
+        if (TutorialContext.IsGuidedBattleTutorial)
+            scene.clientInteractionSystem?.ForceLockedInputState();
+        else
+            scene.clientInteractionSystem?.ForceNoneState();
         scene.visualController?.UpdateReadyUnitBar();
         scene.visualController?.UpdateVisualOnStateChange();
         scene.loadingScreen.Hide();
@@ -227,6 +231,7 @@ public class ClientMatchSession : MonoBehaviour
             SyncState = SyncStateValue.Resolving;
         }
         yield return new WaitForSeconds(0.15f); // small buffer to ensure all visuals are done before allowing interaction/syncing new packs
+        CompletedResolveCount++;
     }
 
     void ApplyPartialSnapshot(SessionSnapshotData partial)

@@ -28,55 +28,55 @@ MonoBehaviour:
     delay: 0.3
     targetWaitTimeout: 10
   - type: 1
-    text: "Step 1 (Select Skill Slot): Click this armament slot to view the skills and relics available for your warrior."
+    text: Click this weapon slot to view the armaments available for your warrior.
     tutorialTargetId: UC_SLOT
     targetCell: {x: 0, y: 0}
     delay: 0.4
     targetWaitTimeout: 10
   - type: 1
-    text: "Step 2 (Equip Skill): Select this option from the list to equip its skill onto your warrior."
+    text: Select this weapon from the list to equip it onto your warrior.
     tutorialTargetId: UC_OPT_AVAILABLE
     targetCell: {x: 0, y: 0}
     delay: 0.5
     targetWaitTimeout: 10
   - type: 1
-    text: "Step 3 (Swap Skill): Click the slot again to inspect the equipped skill's range and targeting pattern."
+    text: Click the weapon slot again to inspect the equipped armament and its attack range.
     tutorialTargetId: UC_SLOT
     targetCell: {x: 0, y: 0}
     delay: 0.4
     targetWaitTimeout: 10
   - type: 1
-    text: Press Change to compare options and switch to a different skill or upgraded relic!
+    text: Press Change to compare options and switch to an upgraded weapon!
     tutorialTargetId: UC_BTN_CHANGE
     targetCell: {x: 0, y: 0}
     delay: 0.4
     targetWaitTimeout: 10
   - type: 1
-    text: Select this second option to swap skills and adapt your warrior's combat stats!
+    text: Select this second weapon to swap armaments and boost your warrior's combat stats!
     tutorialTargetId: UC_OPT_AVAILABLE
     targetCell: {x: 0, y: 0}
     delay: 0.5
     targetWaitTimeout: 10
   - type: 1
-    text: "Step 4 (Unequip): Open the slot once more to learn how to unequip a skill or relic."
+    text: Open the weapon slot once more to learn how to unequip an armament.
     tutorialTargetId: UC_SLOT
     targetCell: {x: 0, y: 0}
     delay: 0.4
     targetWaitTimeout: 10
   - type: 1
-    text: Press Unequip to remove the current selection and free it up for other allies.
+    text: Press Unequip to remove the current weapon and free it up for other allies.
     tutorialTargetId: UC_BTN_UNEQUIP
     targetCell: {x: 0, y: 0}
     delay: 0.5
     targetWaitTimeout: 10
   - type: 1
-    text: "Step 5 (Re-Equip & Finish): Never march into battle with an empty slot! Click the slot to equip your skill back."
+    text: Never march into battle unarmed! Click the weapon slot to re-equip your armament.
     tutorialTargetId: UC_SLOT
     targetCell: {x: 0, y: 0}
     delay: 0.4
     targetWaitTimeout: 10
   - type: 1
-    text: Equip your armament back so your warrior enters battle at full strength!
+    text: Equip your weapon back so your warrior enters battle at full strength!
     tutorialTargetId: UC_OPT_AVAILABLE
     targetCell: {x: 0, y: 0}
     delay: 0.5

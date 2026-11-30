@@ -38,7 +38,21 @@ public class C0_S5_Manager : MonoBehaviour
         // Load 7_UnitList additively - player sees the real unit list underneath
         yield return SceneManager.LoadSceneAsync(additiveSceneName, LoadSceneMode.Additive);
 
-        // Wait a frame for all Awake/Start/OnEnable calls in 7_UnitList to complete
+        // Wait for UnitListManager to finish fetching roster & hiding its LoadingScreen
+        // so the first tutorial dialog never pops over the tavern loading screen.
+        UnitListManager ulm = null;
+        float wait = 0f;
+        while (wait < 12f)
+        {
+            if (ulm == null)
+                ulm = FindAnyObjectByType<UnitListManager>();
+            if (ulm != null && !ulm.IsBusy && (ulm.loadingScreen == null || !ulm.loadingScreen.IsVisible))
+                break;
+            wait += Time.unscaledDeltaTime;
+            yield return null;
+        }
+
+        SceneTransitionOverlay.Hide();
         yield return null;
         yield return null;
         replayUI.NotifySceneReady();

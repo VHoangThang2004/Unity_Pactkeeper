@@ -74,9 +74,9 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: Pull! is a Half-Instant skill - for 1 SP, it immediately drags a distant
+    text: Pull! is an Instant skill - for 1 SP, it immediately drags a distant
       foe 2 or 3 tiles away right beside your Druid and grants Catastrophe naturelle!
-      for her next attack!
+      while keeping her turn open!
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -94,7 +94,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm Pull! Watch the vines drag him onto (1, 0) as the Timeline advances!
+    text: Confirm Pull! Watch the vines drag him onto (1, 0) immediately!
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3

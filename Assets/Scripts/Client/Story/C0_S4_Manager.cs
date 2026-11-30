@@ -82,6 +82,7 @@ public class C0_S4_Manager : MonoBehaviour
             ucm.BindTutorialTargetsForC0S6();
         }
 
+        SceneTransitionOverlay.Hide();
         replayUI.NotifySceneReady();
 
         bool done = false;

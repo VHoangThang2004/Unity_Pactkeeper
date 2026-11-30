@@ -294,6 +294,7 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
     }
     private Queue<SnapshotPackage> snapshotQueue = new Queue<SnapshotPackage>();
     private SnapshotPackage? latestNonResolvePackage = null;
+    public bool HasPendingSnapshots => snapshotQueue.Count > 0 || latestNonResolvePackage.HasValue;
     public void OnSnapshotReceived(SessionSnapshotData snapshot, ResolveData resolve, SecretData secret, DecisionRequestData decision, int token)
     {
         var pkg = new SnapshotPackage

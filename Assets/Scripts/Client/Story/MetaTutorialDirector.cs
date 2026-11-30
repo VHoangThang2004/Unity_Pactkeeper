@@ -24,10 +24,7 @@ public class MetaTutorialDirector : MonoBehaviour
     private RectTransform _hudRoot;
     private RectTransform _highlightRing;
     private Image _highlightRingImage;
-    private RectTransform _dialogCard;
-    private TMP_Text _headerText;
-    private TMP_Text _bodyText;
-    private Button _skipButton;
+    private TutorialDialogBoxUI _dialogBox;
 
     private BackendConfig _cachedConfig;
     private Coroutine _sceneFlowRoutine;
@@ -92,8 +89,8 @@ public class MetaTutorialDirector : MonoBehaviour
 
     private void Update()
     {
-        // Dev / presentation emergency shortcut (F9) in addition to the on-screen Skip Tutorial button
-        if (_hudCanvas != null && _hudCanvas.gameObject.activeSelf &&
+        // Hidden dev / presentation emergency shortcut (F9)
+        if (((_hudCanvas != null && _hudCanvas.gameObject.activeSelf) || (_dialogBox != null && _dialogBox.IsVisible)) &&
             Keyboard.current != null && Keyboard.current.f9Key.wasPressedThisFrame)
         {
             OnClickSkipTutorial();
@@ -834,6 +831,24 @@ public class MetaTutorialDirector : MonoBehaviour
     // Spotlight, Target Elevation & Completion API
     // =====================================================================
 
+    private TutorialDialogBoxUI EnsureDialogBox()
+    {
+        if (_dialogBox != null)
+            return _dialogBox;
+
+        var prefab = Resources.Load<TutorialDialogBoxUI>("UI/TutorialDialogBox");
+        if (prefab == null)
+        {
+            Debug.LogError("[MetaTutorial] Missing prefab at Assets/Resources/UI/TutorialDialogBox.prefab");
+            return null;
+        }
+
+        _dialogBox = Instantiate(prefab, transform);
+        _dialogBox.SetSortingOrder(960);
+        _dialogBox.Hide();
+        return _dialogBox;
+    }
+
     private void RegisterAndSpotlight(
         GameObject targetGo,
         string registryKey,
@@ -845,8 +860,8 @@ public class MetaTutorialDirector : MonoBehaviour
             return;
 
         if (_elevatedTarget == targetGo &&
-            _hudCanvas != null && _hudCanvas.gameObject.activeSelf &&
-            _bodyText != null && _bodyText.text == message)
+            _dialogBox != null && _dialogBox.IsVisible &&
+            _dialogBox.BodyText != null && _dialogBox.BodyText.text == message)
         {
             return;
         }
@@ -869,14 +884,16 @@ public class MetaTutorialDirector : MonoBehaviour
         ElevateTarget(finalGo, protectUnitContainerClick);
 
         _hudCanvas.gameObject.SetActive(true);
-        if (_dialogCard != null)
-            _dialogCard.gameObject.SetActive(true);
-        if (_headerText != null)
-            _headerText.text = header;
-        if (_bodyText != null)
-            _bodyText.text = message;
 
+        DialogPosition dialogPos = DialogPosition.Bottom;
         var rect = finalGo.GetComponent<RectTransform>();
+        if (rect != null)
+            dialogPos = ResolveDialogPositionAwayFrom(rect);
+
+        var dialog = EnsureDialogBox();
+        if (dialog != null)
+            dialog.Show(header, message, dialogPos, showContinueHint: false);
+
         if (rect != null)
             UpdateHighlightAndDialogPlacement(rect);
     }
@@ -892,8 +909,8 @@ public class MetaTutorialDirector : MonoBehaviour
         }
         if (_highlightRing != null)
             _highlightRing.gameObject.SetActive(false);
-        if (_dialogCard != null)
-            _dialogCard.gameObject.SetActive(false);
+        if (_dialogBox != null)
+            _dialogBox.Hide();
     }
 
     private void ElevateTarget(GameObject targetGo, bool protectUnitContainerClick)
@@ -1010,6 +1027,8 @@ public class MetaTutorialDirector : MonoBehaviour
             _blockerCanvas.gameObject.SetActive(false);
         if (_hudCanvas != null)
             _hudCanvas.gameObject.SetActive(false);
+        if (_dialogBox != null)
+            _dialogBox.Hide();
     }
 
     private void OnClickSkipTutorial()
@@ -1043,8 +1062,33 @@ public class MetaTutorialDirector : MonoBehaviour
     }
 
     // =====================================================================
-    // Dynamic Dark-Fantasy Overlay UI Builder
+    // Spotlight Blocker & Prefab Dialog Placement
     // =====================================================================
+
+    private static DialogPosition ResolveDialogPositionAwayFrom(RectTransform targetRect)
+    {
+        if (targetRect == null)
+            return DialogPosition.Bottom;
+
+        Canvas sourceCanvas = targetRect.GetComponentInParent<Canvas>();
+        Camera uiCam = (sourceCanvas != null && sourceCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            ? sourceCanvas.worldCamera
+            : null;
+
+        Vector3[] corners = new Vector3[4];
+        targetRect.GetWorldCorners(corners);
+        float minY = float.MaxValue;
+        float maxY = float.MinValue;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 sp = RectTransformUtility.WorldToScreenPoint(uiCam, corners[i]);
+            if (sp.y < minY) minY = sp.y;
+            if (sp.y > maxY) maxY = sp.y;
+        }
+
+        float centerY = (minY + maxY) * 0.5f;
+        return centerY < (Screen.height * 0.5f) ? DialogPosition.Top : DialogPosition.Bottom;
+    }
 
     private void UpdateHighlightAndDialogPlacement(RectTransform targetRect)
     {
@@ -1086,12 +1130,10 @@ public class MetaTutorialDirector : MonoBehaviour
             }
         }
 
-        if (_dialogCard != null && _dialogCard.gameObject.activeSelf)
+        if (_dialogBox != null && _dialogBox.IsVisible)
         {
             bool targetInBottomHalf = centerScreen.y < (Screen.height * 0.5f);
-            _dialogCard.anchoredPosition = targetInBottomHalf
-                ? new Vector2(0f, 345f)
-                : new Vector2(0f, -345f);
+            _dialogBox.SetPosition(targetInBottomHalf ? DialogPosition.Top : DialogPosition.Bottom);
         }
     }
 
@@ -1120,21 +1162,19 @@ public class MetaTutorialDirector : MonoBehaviour
         _dimmerImage.color = DimmerVisibleColor;
         _dimmerImage.raycastTarget = true;
 
-        // 2. HUD Canvas (sortingOrder = 960) — Highlight Ring, Dialog Card, Skip Button
+        // 2. Spotlight Highlight Canvas (sortingOrder = 955; shared TutorialDialogBox prefab runs at 960)
         var hudGo = new GameObject("MetaTutorialHudCanvas");
         hudGo.transform.SetParent(transform, false);
         _hudCanvas = hudGo.AddComponent<Canvas>();
         _hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        _hudCanvas.sortingOrder = 960;
+        _hudCanvas.sortingOrder = 955;
 
         var hudScaler = hudGo.AddComponent<CanvasScaler>();
         hudScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         hudScaler.referenceResolution = new Vector2(1920f, 1080f);
         hudScaler.matchWidthOrHeight = 0.5f;
-        hudGo.AddComponent<GraphicRaycaster>();
         _hudRoot = hudGo.GetComponent<RectTransform>();
 
-        // Golden Spotlight Border Ring (4 thin edges so center is completely transparent)
         var ringGo = new GameObject("SpotlightFrame");
         ringGo.transform.SetParent(hudGo.transform, false);
         _highlightRing = ringGo.AddComponent<RectTransform>();
@@ -1147,86 +1187,5 @@ public class MetaTutorialDirector : MonoBehaviour
         var ringOutline = ringGo.AddComponent<Outline>();
         ringOutline.effectColor = new Color32(0xFF, 0xD2, 0x64, 0xFF);
         ringOutline.effectDistance = new Vector2(4f, -4f);
-
-        // Dark-Fantasy Dialog Card
-        var cardGo = new GameObject("TutorialDialogCard");
-        cardGo.transform.SetParent(hudGo.transform, false);
-        _dialogCard = cardGo.AddComponent<RectTransform>();
-        _dialogCard.anchorMin = new Vector2(0.5f, 0.5f);
-        _dialogCard.anchorMax = new Vector2(0.5f, 0.5f);
-        _dialogCard.pivot = new Vector2(0.5f, 0.5f);
-        _dialogCard.sizeDelta = new Vector2(980f, 165f);
-        _dialogCard.anchoredPosition = new Vector2(0f, -345f);
-
-        var cardBg = cardGo.AddComponent<Image>();
-        cardBg.color = new Color32(0x1B, 0x12, 0x0D, 0xF4);
-        cardBg.raycastTarget = false;
-        var cardOutline = cardGo.AddComponent<Outline>();
-        cardOutline.effectColor = new Color32(0xD8, 0xA8, 0x4E, 0xFF);
-        cardOutline.effectDistance = new Vector2(3f, -3f);
-
-        var headerGo = new GameObject("HeaderText");
-        headerGo.transform.SetParent(cardGo.transform, false);
-        var headerRect = headerGo.AddComponent<RectTransform>();
-        headerRect.anchorMin = new Vector2(0f, 1f);
-        headerRect.anchorMax = new Vector2(1f, 1f);
-        headerRect.pivot = new Vector2(0.5f, 1f);
-        headerRect.anchoredPosition = new Vector2(0f, -14f);
-        headerRect.sizeDelta = new Vector2(-56f, 32f);
-        _headerText = headerGo.AddComponent<TextMeshProUGUI>();
-        _headerText.fontSize = 20f;
-        _headerText.fontStyle = FontStyles.Bold;
-        _headerText.alignment = TextAlignmentOptions.Left;
-        _headerText.color = new Color32(0xE8, 0xBA, 0x5A, 0xFF);
-        _headerText.raycastTarget = false;
-
-        var bodyGo = new GameObject("BodyText");
-        bodyGo.transform.SetParent(cardGo.transform, false);
-        var bodyRect = bodyGo.AddComponent<RectTransform>();
-        bodyRect.anchorMin = new Vector2(0f, 0f);
-        bodyRect.anchorMax = new Vector2(1f, 1f);
-        bodyRect.offsetMin = new Vector2(28f, 16f);
-        bodyRect.offsetMax = new Vector2(-28f, -50f);
-        _bodyText = bodyGo.AddComponent<TextMeshProUGUI>();
-        _bodyText.fontSize = 25f;
-        _bodyText.alignment = TextAlignmentOptions.TopLeft;
-        _bodyText.textWrappingMode = TextWrappingModes.Normal;
-        _bodyText.color = new Color32(0xF5, 0xE8, 0xCE, 0xFF);
-        _bodyText.raycastTarget = false;
-
-        // Compact Skip Tutorial Button (Top-Right)
-        var skipGo = new GameObject("SkipTutorialButton");
-        skipGo.transform.SetParent(hudGo.transform, false);
-        var skipRect = skipGo.AddComponent<RectTransform>();
-        skipRect.anchorMin = new Vector2(1f, 1f);
-        skipRect.anchorMax = new Vector2(1f, 1f);
-        skipRect.pivot = new Vector2(1f, 1f);
-        skipRect.anchoredPosition = new Vector2(-24f, -20f);
-        skipRect.sizeDelta = new Vector2(168f, 44f);
-
-        var skipImg = skipGo.AddComponent<Image>();
-        skipImg.color = new Color32(0x2A, 0x1B, 0x14, 0xEB);
-        skipImg.raycastTarget = true;
-        var skipOutline = skipGo.AddComponent<Outline>();
-        skipOutline.effectColor = new Color32(0xC9, 0x9B, 0x49, 0xFF);
-        skipOutline.effectDistance = new Vector2(2f, -2f);
-
-        _skipButton = skipGo.AddComponent<Button>();
-        _skipButton.targetGraphic = skipImg;
-        _skipButton.onClick.AddListener(OnClickSkipTutorial);
-
-        var skipLabelGo = new GameObject("Label");
-        skipLabelGo.transform.SetParent(skipGo.transform, false);
-        var skipLabelRect = skipLabelGo.AddComponent<RectTransform>();
-        skipLabelRect.anchorMin = Vector2.zero;
-        skipLabelRect.anchorMax = Vector2.one;
-        skipLabelRect.sizeDelta = Vector2.zero;
-        var skipLabel = skipLabelGo.AddComponent<TextMeshProUGUI>();
-        skipLabel.text = "Skip Tutorial";
-        skipLabel.fontSize = 18f;
-        skipLabel.fontStyle = FontStyles.Bold;
-        skipLabel.alignment = TextAlignmentOptions.Center;
-        skipLabel.color = new Color32(0xF0, 0xDC, 0xB4, 0xFF);
-        skipLabel.raycastTarget = false;
     }
 }

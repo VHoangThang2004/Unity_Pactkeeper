@@ -29,7 +29,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: Unite every discipline you have forged - Half-Instant Pull! (awakening Catastrophe
+    text: Unite every discipline you have forged - Instant Pull! (awakening Catastrophe
       naturelle!), high-ground Ambush, Trinket reach, and Momentum - to shatter half
       his health in a single Instant!
     tutorialTargetId: 
@@ -61,9 +61,9 @@ MonoBehaviour:
     delay: 3
     targetWaitTimeout: 10
   - type: 1
-    text: He is snared at (1, 0)! Select your Assassin - now leading the Ready Bar
-      from (0, -1).
-    tutorialTargetId: Unit1
+    text: He is snared at (1, 0)! Because Pull! is Instant, your Druid stays ready
+      on the bar — select your Assassin next to open the high-ground Ambush.
+    tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
@@ -81,7 +81,7 @@ MonoBehaviour:
     targetWaitTimeout: 10
   - type: 1
     text: Select your Assassin at (1, 1) to prime a Critical Ambush.
-    tutorialTargetId: Unit1
+    tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
@@ -105,7 +105,7 @@ MonoBehaviour:
     targetWaitTimeout: 10
   - type: 1
     text: Now select your Warrior at (-2, -1) to bring the hammer down!
-    tutorialTargetId: Unit1
+    tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
@@ -129,7 +129,7 @@ MonoBehaviour:
     targetWaitTimeout: 10
   - type: 1
     text: Select your Warrior again to charge into melee range.
-    tutorialTargetId: Unit1
+    tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
@@ -147,7 +147,7 @@ MonoBehaviour:
     targetWaitTimeout: 10
   - type: 1
     text: Select your Warrior at (0, -1) to deliver the Pact's judgment!
-    tutorialTargetId: Unit1
+    tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
@@ -164,15 +164,15 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm! Let blade and axe execute the judgment together!
+    text: Confirm to queue your Warrior's cleave!
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3
     targetWaitTimeout: 10
   - type: 0
-    text: Halfway broken and surrounded, the Corrupt Tactician fights back with Steady
-      Aim and Piercing Shot — while your Druid holds Catastrophe naturelle! ready!
-      Finish him within 150 Instants with at most 1 ally lost.
+    text: Blade and axe are queued, and your Druid still stands ready with Catastrophe
+      naturelle! Unleash Thorns Attack! (or Wait) to close the Instant — defeat the
+      Corrupt Tactician within 150 Instants with at most 1 ally lost.
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0

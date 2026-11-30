@@ -287,6 +287,7 @@ public static class StoryClient
 
             PlayerSession.IsStoryReplay = false;
             TutorialContext.Reset();
+            SceneTransitionOverlay.Show("Loading...");
             string dest = Application.CanStreamedLevelBeLoaded("10_StoryProgress") ? "10_StoryProgress" : "3_MainMenu";
             SceneManager.LoadScene(dest);
             yield break;
@@ -349,6 +350,7 @@ public static class StoryClient
                 : (Application.CanStreamedLevelBeLoaded("10_StoryProgress") ? "10_StoryProgress" : "3_MainMenu");
             Debug.Log($"[StoryClient] Returning to story map / menu (ch={progress.chapterId}, sc={progress.sceneId}, " +
                       $"chDone={progress.isChapterCompleted}, scDone={progress.isCompleted}, autoResume={progress.autoResume}) -> loading {dest}.");
+            SceneTransitionOverlay.Show("Loading...");
             SceneManager.LoadScene(dest);
             return;
         }
@@ -358,6 +360,7 @@ public static class StoryClient
 
         if (progress.sceneType == "Battle")
         {
+            SceneTransitionOverlay.Show("Loading...");
             if (runner != null && config != null)
             {
                 Debug.Log($"[StoryClient] Next scene is Battle ({targetScene}) - requesting story match before transition...");
@@ -380,6 +383,7 @@ public static class StoryClient
         }
 
         Debug.Log($"[StoryClient] Seamless transition to next scene: {targetScene}");
+        SceneTransitionOverlay.Show("Loading...");
         SceneManager.LoadScene(targetScene);
     }
 

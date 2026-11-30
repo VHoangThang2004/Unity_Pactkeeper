@@ -19,10 +19,10 @@ MonoBehaviour:
     text: 
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
-    delay: 2
+    delay: 0.25
     targetWaitTimeout: 10
   - type: 0
-    text: The Paladin's cleave left the ambusher wounded at 3/4 HP, and our Assassin at (-2, 0) has banked SP for Limit Break! Let us bound twice onto the high row (1, 1) to trigger Ambush (2x damage) and finish him!
+    text: The Paladin's cleave left the ambusher wounded at 3/4 HP, and our Assassin has banked SP for Limit Break! Let us bound twice onto the high row above him to trigger Ambush (2x damage) and finish him!
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -34,7 +34,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Leap forward from (-2, 0) to (0, -1) to begin closing the gap.
+    text: Leap forward to the highlighted tile to begin closing the gap.
     tutorialTargetId: 
     targetCell: {x: 0, y: -1}
     delay: 0
@@ -70,7 +70,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target your Assassin at (0, -1).
+    text: Target your Assassin on the highlighted tile.
     tutorialTargetId: 
     targetCell: {x: 0, y: -1}
     delay: 0
@@ -88,7 +88,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Vault overhead to the high ground at (1, 1), directly above the target!
+    text: Vault overhead to the highlighted high ground directly above the target!
     tutorialTargetId: 
     targetCell: {x: 1, y: 1}
     delay: 0
@@ -100,7 +100,7 @@ MonoBehaviour:
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Assassin at (1, 1) to prepare the execution.
+    text: Select your Assassin on the high ground to prepare the execution.
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -125,7 +125,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Aim downward at the enemy on (1, 0) for Critical Ambush damage!
+    text: Aim downward at the highlighted enemy for Critical Ambush damage!
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
@@ -150,7 +150,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the enemy at (1, 0).
+    text: Target the highlighted enemy.
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0

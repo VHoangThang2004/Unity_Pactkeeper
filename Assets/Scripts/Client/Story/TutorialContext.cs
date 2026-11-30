@@ -14,6 +14,12 @@ public static class TutorialContext
     // True once the dedicated server has reported the outcome of the story match.
     public static bool HasBattleEnded { get; set; } = false;
 
+    // True while a scripted battle tutorial (PlotSequencer) owns player input (Default-Locked).
+    public static bool IsGuidedBattleTutorial => IsActive && !IsFreePlayBattle;
+
+    // True only when PlotSequencer explicitly allows direct board interaction for a step.
+    public static bool AllowGuidedBoardInput { get; set; } = false;
+
     // Optional: set by the story scene before loading additive subscene
     // if the tutorial needs to show fake data instead of real backend data.
     public static bool UseFakeData { get; set; } = false;
@@ -22,6 +28,7 @@ public static class TutorialContext
     {
         IsActive = false;
         IsFreePlayBattle = true;
+        AllowGuidedBoardInput = false;
     }
 
     public static void Reset()
@@ -29,6 +36,7 @@ public static class TutorialContext
         IsActive = false;
         IsFreePlayBattle = false;
         HasBattleEnded = false;
+        AllowGuidedBoardInput = false;
         UseFakeData = false;
     }
 }

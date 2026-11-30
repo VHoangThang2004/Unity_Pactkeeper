@@ -158,6 +158,8 @@ public class BattleTutorialStarter : MonoBehaviour
             controller = FindAnyObjectByType<ClientController>();
         }
 
+        SceneTransitionOverlay.Hide();
+
         if (controller == null)
         {
             Debug.LogError("[BattleTutorialStarter] ClientController could not be found even after additive load!");
@@ -441,6 +443,7 @@ public class BattleTutorialStarter : MonoBehaviour
         {
             Debug.Log("[BattleTutorialStarter] Challenge mode (no blocking plots) — entering free tactical combat.");
             TutorialContext.ReleaseToFreePlay();
+            controller?.Scene?.clientInteractionSystem?.ForceNoneState();
             yield break;
         }
 
@@ -571,10 +574,26 @@ public class BattleTutorialStarter : MonoBehaviour
         }
     }
 
+    private void StopBattleVisualsAndShowTransitionCurtain(string message = "Loading...")
+    {
+        if (controller != null && controller.Scene != null)
+        {
+            controller.Scene.eyesCanvasUI?.StopAndHide();
+            controller.Scene.visualController?.StopAllCoroutines();
+            if (controller.Scene.clientInteractionSystem != null)
+            {
+                controller.Scene.clientInteractionSystem.StopDecisionSpam();
+                controller.Scene.clientInteractionSystem.ForceLockedInputState();
+            }
+        }
+        SceneTransitionOverlay.Show(message);
+    }
+
     private void AdvanceAfterVictory()
     {
         if (_isTransitioning) return;
         _isTransitioning = true;
+        StopBattleVisualsAndShowTransitionCurtain("Loading...");
         StartCoroutine(AdvanceAfterVictoryRoutine());
     }
 
@@ -655,6 +674,7 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private void OnWinContinueClicked()
     {
+        StopBattleVisualsAndShowTransitionCurtain("Loading...");
         if (_winOverlayRoot != null)
             _winOverlayRoot.SetActive(false);
         AdvanceAfterVictory();
@@ -751,6 +771,7 @@ public class BattleTutorialStarter : MonoBehaviour
     {
         if (_isTransitioning) return;
         _isTransitioning = true;
+        StopBattleVisualsAndShowTransitionCurtain("Retrying stage...");
         StartCoroutine(RetryBattleRoutine());
     }
 
@@ -758,6 +779,7 @@ public class BattleTutorialStarter : MonoBehaviour
     {
         if (_isTransitioning) return;
         _isTransitioning = true;
+        StopBattleVisualsAndShowTransitionCurtain("Returning to map...");
         StartCoroutine(ExitToMapRoutine());
     }
 
