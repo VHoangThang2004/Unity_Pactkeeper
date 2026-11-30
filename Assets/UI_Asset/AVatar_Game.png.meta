@@ -1,0 +1,433 @@
+fileFormatVersion: 2
+guid: d61efe4736babfe478954b2ea3b17ba5
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5230780605254929122
+    second: AVatar_Game_0
+  - first:
+      213: 5201452176941000424
+    second: AVatar_Game_1
+  - first:
+      213: 2771041832395286480
+    second: AVatar_Game_2
+  - first:
+      213: -8811076697439590594
+    second: AVatar_Game_3
+  - first:
+      213: 5559136941255331774
+    second: AVatar_Game_4
+  - first:
+      213: 8557416129047029104
+    second: AVatar_Game_5
+  - first:
+      213: 4514503048206569935
+    second: AVatar_Game_6
+  - first:
+      213: 8508667624965804652
+    second: AVatar_Game_7
+  - first:
+      213: -5760601624521677151
+    second: AVatar_Game_8
+  - first:
+      213: 6087936661943074576
+    second: AVatar_Game_9
+  - first:
+      213: 4641477979182864601
+    second: AVatar_Game_10
+  - first:
+      213: -7696334318439820784
+    second: AVatar_Game_11
+  - first:
+      213: 644916379128098236
+    second: AVatar_Game_12
+  - first:
+      213: 701503159535538694
+    second: AVatar_Game_13
+  - first:
+      213: 1397188490373884003
+    second: AVatar_Game_14
+  - first:
+      213: 7564593212516639772
+    second: AVatar_Game_15
+  - first:
+      213: 6071493944349082188
+    second: AVatar_Game_16
+  - first:
+      213: 4377401954888971926
+    second: AVatar_Game_17
+  - first:
+      213: -8244133228945202572
+    second: AVatar_Game_18
+  - first:
+      213: 892654354548627809
+    second: AVatar_Game_19
+  - first:
+      213: 9170912949857348919
+    second: AVatar_Game_20
+  - first:
+      213: 8667406985468872864
+    second: AVatar_Game_21
+  - first:
+      213: -63774928650096681
+    second: AVatar_Game_22
+  - first:
+      213: 1428663716449665760
+    second: AVatar_Game_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: AVatar_Game_0
+      rect:
+        serializedVersion: 2
+        x: 18
+        y: 558
+        width: 301
+        height: 302
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ea09322f37779840800000000000000
+      internalID: 5230780605254929122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AVatar_Game_1
+      rect:
+        serializedVersion: 2
+        x: 323
+        y: 189
+        width: 293
+        height: 302
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8e620ca42354f2840800000000000000
+      internalID: 5201452176941000424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AVatar_Game_2
+      rect:
+        serializedVersion: 2
+        x: 622
+        y: 192
+        width: 293
+        height: 300
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0d72bad6dd7b47620800000000000000
+      internalID: 2771041832395286480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AVatar_Game_3
+      rect:
+        serializedVersion: 2
+        x: 920
+        y: 192
+        width: 295
+        height: 301
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3724604d64c8b580800000000000000
+      internalID: -8811076697439590594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AVatar_Game_4
+      rect:
+        serializedVersion: 2
+        x: 1219
+        y: 192
+        width: 295
+        height: 299
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebf86413895062d40800000000000000
+      internalID: 5559136941255331774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AVatar_Game_5
+      rect:
+        serializedVersion: 2
+        x: 19
+        y: 189
+        width: 298
+        height: 303
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 075eb0751ac02c670800000000000000
+      internalID: 8557416129047029104
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AVatar_Game_6
+      rect:
+        serializedVersion: 2
+        x: 1219
+        y: 559
+        width: 296
+        height: 299
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc155cd7a9cb6ae30800000000000000
+      internalID: 4514503048206569935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AVatar_Game_7
+      rect:
+        serializedVersion: 2
+        x: 922
+        y: 559
+        width: 292
+        height: 300
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6214f1cf1cd41670800000000000000
+      internalID: 8508667624965804652
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AVatar_Game_8
+      rect:
+        serializedVersion: 2
+        x: 621
+        y: 559
+        width: 294
+        height: 301
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a6e8dde75b3e00b0800000000000000
+      internalID: -5760601624521677151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: AVatar_Game_9
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 557
+        width: 291
+        height: 303
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01fb1368322bc7450800000000000000
+      internalID: 6087936661943074576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 671d9d3abb3f00f439a894b265b4d21a
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      AVatar_Game_0: 5230780605254929122
+      AVatar_Game_1: 5201452176941000424
+      AVatar_Game_10: 4641477979182864601
+      AVatar_Game_11: -7696334318439820784
+      AVatar_Game_12: 644916379128098236
+      AVatar_Game_13: 701503159535538694
+      AVatar_Game_14: 1397188490373884003
+      AVatar_Game_15: 7564593212516639772
+      AVatar_Game_16: 6071493944349082188
+      AVatar_Game_17: 4377401954888971926
+      AVatar_Game_18: -8244133228945202572
+      AVatar_Game_19: 892654354548627809
+      AVatar_Game_2: 2771041832395286480
+      AVatar_Game_20: 9170912949857348919
+      AVatar_Game_21: 8667406985468872864
+      AVatar_Game_22: -63774928650096681
+      AVatar_Game_23: 1428663716449665760
+      AVatar_Game_3: -8811076697439590594
+      AVatar_Game_4: 5559136941255331774
+      AVatar_Game_5: 8557416129047029104
+      AVatar_Game_6: 4514503048206569935
+      AVatar_Game_7: 8508667624965804652
+      AVatar_Game_8: -5760601624521677151
+      AVatar_Game_9: 6087936661943074576
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

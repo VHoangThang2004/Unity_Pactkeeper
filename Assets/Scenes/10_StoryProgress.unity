@@ -770,9 +770,9 @@ MonoBehaviour:
   chapterBackgrounds:
   - {fileID: -254884684, guid: 28f26e04cec6db44752fd226dcbdec82, type: 3}
   - {fileID: -1213465248593768083, guid: 263a4a4a6ad7da7498ca43f47973c613, type: 3}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: -2441490671989141786, guid: 78508158e4e046c43935e48feedd9f28, type: 3}
+  - {fileID: 2458715934904207109, guid: bf75b1fb9876fcb409eb481c7e16ba97, type: 3}
+  - {fileID: 3490543913602238098, guid: 204983675e234ed4080596146b9f7b0a, type: 3}
   playButton: {fileID: 2115512566}
   completedStagePrefab: {fileID: 1718858767707189262, guid: 14804551c77344743ab6f31b0a9aaa0b, type: 3}
   incompleteStagePrefab: {fileID: 4197890343252486623, guid: d75feea345705a746b174fcf2b6a936f, type: 3}
@@ -1099,7 +1099,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &460457519
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2621,7 +2621,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1400226169
 RectTransform:
   m_ObjectHideFlags: 0

@@ -18,6 +18,8 @@ public class PlayerProfileResponse
     public int rankTier;
     public int rankWins;
     public int rankLosses;
+    public int avatarId;
+    public string signature;
     public OwnedUnitDto[] ownedUnits;
     public OwnedWeaponDto[] ownedWeapons;
     public OwnedTrinketDto[] ownedTrinkets;

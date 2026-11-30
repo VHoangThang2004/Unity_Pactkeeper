@@ -454,10 +454,10 @@ TextureImporter:
       name: Sprite_Quest_no1_16
       rect:
         serializedVersion: 2
-        x: 1064
-        y: 800
-        width: 205
-        height: 117
+        x: 1181
+        y: 812
+        width: 83
+        height: 93
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -476,10 +476,10 @@ TextureImporter:
       name: Sprite_Quest_no1_17
       rect:
         serializedVersion: 2
-        x: 1277
-        y: 769
-        width: 244
-        height: 159
+        x: 1400
+        y: 810
+        width: 93
+        height: 99
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1048,10 +1048,10 @@ TextureImporter:
       name: Sprite_Quest_no1_64
       rect:
         serializedVersion: 2
-        x: 1184
-        y: 197
-        width: 333
-        height: 157
+        x: 1200
+        y: 243
+        width: 90
+        height: 98
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -1260,6 +1260,50 @@ TextureImporter:
       bones: []
       spriteID: 0605aac948b4d744bacd150598ade6db
       internalID: 292567139786207962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sprite_Quest_no1_13
+      rect:
+        serializedVersion: 2
+        x: 1299
+        y: 243
+        width: 90
+        height: 98
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6158a172cff08904ea14ccafc3b08507
+      internalID: -5054248394784919319
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Sprite_Quest_no1_14
+      rect:
+        serializedVersion: 2
+        x: 1399
+        y: 243
+        width: 88
+        height: 98
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 77962223d60ad624d82b84d4aa18664f
+      internalID: 9156393438741362790
       vertices: []
       indices: 
       edges: []

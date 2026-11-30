@@ -483,6 +483,9 @@ public class FriendTabManager : MonoBehaviour
         if (nameText  != null) nameText.text  = friend.username;
         if (levelText != null) levelText.text = $"Lv.{friend.level}";
 
+        SetSignature(itemObj, friend.signature);
+        SetAvatar(itemObj, friend.avatarId);
+
         var statusDot = itemObj.transform.Find("StatusDot")?.GetComponent<Image>();
         var statusLabel = itemObj.transform.Find("StatusText")?.GetComponent<TMP_Text>();
 
@@ -564,6 +567,9 @@ public class FriendTabManager : MonoBehaviour
 
         if (nameText  != null) nameText.text  = req.senderUsername;
         if (levelText != null) levelText.text = $"Lv.{req.senderLevel}";
+
+        SetSignature(itemObj, req.signature);
+        SetAvatar(itemObj, req.avatarId);
 
         var acceptBtn = itemObj.transform.Find("AcceptButton")?.GetComponent<Button>();
         if (acceptBtn != null)
@@ -699,6 +705,9 @@ public class FriendTabManager : MonoBehaviour
 
         if (nameText != null) nameText.text = player.username;
         if (levelText != null) levelText.text = $"Lv.{player.level}";
+
+        SetSignature(itemObj, player.signature);
+        SetAvatar(itemObj, player.avatarId);
 
         var statusDot = itemObj.transform.Find("StatusDot")?.GetComponent<Image>();
         var statusLabel = itemObj.transform.Find("StatusText")?.GetComponent<TMP_Text>();
@@ -939,6 +948,9 @@ public class FriendTabManager : MonoBehaviour
             Debug.Log("[FriendTabManager] Friend request accepted!");
             StartCoroutine(FetchFriendsList());
             StartCoroutine(FetchPendingRequestsList());
+            var dots = FindAnyObjectByType<NotificationDotManager>();
+            if (dots != null)
+                dots.RefreshFriend();
         }
         else
         {
@@ -960,6 +972,9 @@ public class FriendTabManager : MonoBehaviour
         {
             Debug.Log("[FriendTabManager] Friend request declined.");
             StartCoroutine(FetchPendingRequestsList());
+            var dots = FindAnyObjectByType<NotificationDotManager>();
+            if (dots != null)
+                dots.RefreshFriend();
         }
         else
         {
@@ -1140,6 +1155,8 @@ public class FriendTabManager : MonoBehaviour
         public int level;
         public bool isOnline;
         public string status; // "idle", "in_match", "offline"
+        public string signature;
+        public int avatarId;
     }
 
     [Serializable]
@@ -1161,6 +1178,9 @@ public class FriendTabManager : MonoBehaviour
         public string senderPlayerId;
         public string senderUsername;
         public int senderLevel;
+        public string createdAt;
+        public string signature;
+        public int avatarId;
     }
 
     [Serializable]
@@ -1178,5 +1198,38 @@ public class FriendTabManager : MonoBehaviour
         public string relationship; // "none", "friend", "pending_sent", "pending_received"
         public bool isOnline;
         public string status;
+        public string signature;
+        public int avatarId;
+    }
+
+    static void SetSignature(GameObject itemObj, string signature)
+    {
+        var signatureText = FindNamed<TMP_Text>(itemObj.transform, "SignatureText");
+        if (signatureText != null)
+            signatureText.text = signature ?? string.Empty;
+    }
+
+    static void SetAvatar(GameObject itemObj, int avatarId)
+    {
+        if (avatarId <= 0)
+            return;
+
+        var avatar = FindNamed<Image>(itemObj.transform, "Avatar");
+        if (avatar == null)
+            return;
+
+        var sprite = ProfileTabManager.ResolveAvatar(avatarId);
+        if (sprite != null)
+            avatar.sprite = sprite;
+    }
+
+    static T FindNamed<T>(Transform root, string name) where T : Component
+    {
+        foreach (var component in root.GetComponentsInChildren<T>(true))
+        {
+            if (string.Equals(component.gameObject.name, name, StringComparison.Ordinal))
+                return component;
+        }
+        return null;
     }
 }

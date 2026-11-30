@@ -117,7 +117,13 @@ public class MainMenuManager : MonoBehaviour
             }));
 
         // ── 3. Normal main menu ────────────────────────────────────────────
-        if (stayOnMenu) loadingScreen?.SetActive(false);
+        if (stayOnMenu)
+        {
+            loadingScreen?.SetActive(false);
+            var questTrack = GetComponent<QuestTrackPresenter>();
+            if (questTrack != null)
+                questTrack.ApplyPendingNavigation(this);
+        }
     }
 
     // -------------------------------------------------------
@@ -247,6 +253,9 @@ public class MainMenuManager : MonoBehaviour
 
         if (usernameText != null)
             usernameText.text = profile.username;
+
+        if (profileTab != null)
+            profileTab.ApplySavedAvatar(profile.avatarId);
     }
 
     // -------------------------------------------------------
@@ -266,7 +275,6 @@ public class MainMenuManager : MonoBehaviour
     public void OpenMailBoxTab()
     {
         mailboxManager?.Open();
-        notificationDotManager?.ClearMailboxDot();
     }
 
     public void CloseMailBoxTab()
@@ -286,7 +294,6 @@ public class MainMenuManager : MonoBehaviour
     public void OpenShopTab()
     {
         shopTabManager?.Open();
-        notificationDotManager?.ClearShopDot();
     }
 
     public void CloseShopTab()
@@ -307,7 +314,6 @@ public class MainMenuManager : MonoBehaviour
     public void OpenFriendTab()
     {
         friendTabManager?.Open();
-        notificationDotManager?.ClearFriendDot();
     }
 
     public void CloseFriendTab()

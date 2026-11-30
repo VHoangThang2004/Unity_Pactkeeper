@@ -1,12 +1,12 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
-using System.Text;
-using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
+using System.Globalization;
+using System.Text;
+using TMPro;
 
 /// <summary>
 /// Manages the Top-Up panel in MainMenu.
@@ -27,6 +27,9 @@ public class TopUpManager : MonoBehaviour
     [Header("Backend")]
     [SerializeField] private BackendConfig backendConfig;
 
+    [Header("Config")]
+    [SerializeField] private BackendConfig config;
+
     [Header("Web Portal")]
     [Tooltip("Base URL of the deployed Vercel top-up web app (no trailing slash needed).")]
     [SerializeField] private string topUpWebUrl = "https://pactkeeper-web.vercel.app";
@@ -37,27 +40,26 @@ public class TopUpManager : MonoBehaviour
     [Tooltip("Fallback package IDs used only if catalog fetch fails.")]
     [SerializeField] private string[] packageIds;
 
+    [System.Serializable]
+    class TopUpPackDto
+    {
+        public string id;
+        public string name;
+        public int priceVnd;
+        public int gemsAmount;
+        public bool isAvailable;
+    }
+
     private const float OrderCooldownSeconds = 1.5f;
     private const string ResultDialogPrefabPath = "UI/TutorialDialogBox";
-
-    private readonly List<TopUpPackDto> _boundPacks = new List<TopUpPackDto>();
-    private TMP_Text _mainMenuGemsText;
-    private TutorialDialogBoxUI _resultDialog;
-    private bool _isFetchingPacks = false;
-    private bool _isCreatingOrder = false;
-    private bool _pendingBalanceRefresh = false;
-    private long _pendingOrderCode = 0;
-    private string _pendingPackName = null;
-    private int _pendingPackGems = 0;
-    private int _gemsBeforeOrder = -1;
-    private float _nextOrderAllowedTime = 0f;
-    private Coroutine _fetchPacksRoutine;
-    private Coroutine _refreshBalanceRoutine;
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
 
     void Awake()
     {
+        if (backendConfig == null)
+            backendConfig = config;
+
         if (closeButton != null)
             closeButton.onClick.AddListener(Close);
 
@@ -74,6 +76,9 @@ public class TopUpManager : MonoBehaviour
 
         HidePanel();
     }
+
+    private readonly List<TopUpPackDto> _boundPacks = new List<TopUpPackDto>();
+    private TMP_Text _mainMenuGemsText;
 
     void OnDestroy()
     {
@@ -92,6 +97,62 @@ public class TopUpManager : MonoBehaviour
         if (_resultDialog != null)
             Destroy(_resultDialog.gameObject);
     }
+
+    public void Open()
+    {
+        RefreshGemBalanceFromMainMenu();
+        this.OpenPanel(panel);
+
+        if (_fetchPacksRoutine != null)
+            StopCoroutine(_fetchPacksRoutine);
+        _fetchPacksRoutine = StartCoroutine(FetchAndBindPacksRoutine());
+    }
+
+    public void Close()
+    {
+        this.ClosePanel(panel);
+    }
+    private TutorialDialogBoxUI _resultDialog;
+    private bool _isFetchingPacks = false;
+
+    /// <summary>
+    /// Initiates Direct Checkout for the clicked package slot via POST /api/payment/create-order
+    /// and opens the returned PayOS checkoutUrl in the browser.
+    /// </summary>
+    public void OpenWebPortal(int packageIndex)
+    {
+        if (_isFetchingPacks || _isCreatingOrder || Time.unscaledTime < _nextOrderAllowedTime)
+            return;
+
+        string packId = ResolvePackId(packageIndex);
+        if (string.IsNullOrEmpty(packId))
+        {
+            Debug.LogWarning($"[TopUpManager] No packId available for slot index {packageIndex}.");
+            return;
+        }
+
+        if (backendConfig == null || !PlayerSession.IsLoggedIn)
+        {
+            Debug.LogWarning("[TopUpManager] Cannot create payment order: missing BackendConfig or login session.");
+            return;
+        }
+
+        TopUpPackDto selectedPack = (packageIndex >= 0 && packageIndex < _boundPacks.Count)
+            ? _boundPacks[packageIndex]
+            : null;
+
+        StartCoroutine(CreateOrderAndOpenCheckoutRoutine(packId, selectedPack));
+    }
+    private bool _isCreatingOrder = false;
+
+    private bool _pendingBalanceRefresh = false;
+    private long _pendingOrderCode = 0;
+    private string _pendingPackName = null;
+    private int _pendingPackGems = 0;
+    private int _gemsBeforeOrder = -1;
+    private float _nextOrderAllowedTime = 0f;
+    private Coroutine _fetchPacksRoutine;
+    private Coroutine _refreshBalanceRoutine;
 
     void OnApplicationFocus(bool hasFocus)
     {
@@ -123,21 +184,6 @@ public class TopUpManager : MonoBehaviour
             _mainMenuGemsText = mainMenuGemsText;
     }
 
-    public void Open()
-    {
-        RefreshGemBalanceFromMainMenu();
-        this.OpenPanel(panel);
-
-        if (_fetchPacksRoutine != null)
-            StopCoroutine(_fetchPacksRoutine);
-        _fetchPacksRoutine = StartCoroutine(FetchAndBindPacksRoutine());
-    }
-
-    public void Close()
-    {
-        this.ClosePanel(panel);
-    }
-
     /// <summary>
     /// Opens the public top-up web portal without any JWT or package query params.
     /// Called by the "TopUp Web URL" button.
@@ -159,33 +205,9 @@ public class TopUpManager : MonoBehaviour
         OpenUrl($"{baseUrl}/profile/topup");
     }
 
-    /// <summary>
-    /// Initiates Direct Checkout for the clicked package slot via POST /api/payment/create-order
-    /// and opens the returned PayOS checkoutUrl in the browser.
-    /// </summary>
-    public void OpenWebPortal(int packageIndex)
+    private void HidePanel()
     {
-        if (_isFetchingPacks || _isCreatingOrder || Time.unscaledTime < _nextOrderAllowedTime)
-            return;
-
-        string packId = ResolvePackId(packageIndex);
-        if (string.IsNullOrEmpty(packId))
-        {
-            Debug.LogWarning($"[TopUpManager] No packId available for slot index {packageIndex}.");
-            return;
-        }
-
-        if (backendConfig == null || !PlayerSession.IsLoggedIn)
-        {
-            Debug.LogWarning("[TopUpManager] Cannot create payment order: missing BackendConfig or login session.");
-            return;
-        }
-
-        TopUpPackDto selectedPack = (packageIndex >= 0 && packageIndex < _boundPacks.Count)
-            ? _boundPacks[packageIndex]
-            : null;
-
-        StartCoroutine(CreateOrderAndOpenCheckoutRoutine(packId, selectedPack));
+        this.HidePanelImmediate(panel);
     }
 
     // ── Dynamic Pack Binding (GET /api/topuppack) ────────────────────────────
@@ -296,10 +318,10 @@ public class TopUpManager : MonoBehaviour
         }
 
         if (amountText != null)
-            amountText.text = FormatGemsAmount(pack.gemsAmount);
+            amountText.text = pack.gemsAmount.ToString();
 
         if (priceText != null)
-            priceText.text = FormatVndPrice(pack.priceVnd);
+            priceText.text = $"{pack.priceVnd}VND";
     }
 
     // ── Direct Checkout (POST /api/payment/create-order) ─────────────────────
@@ -616,23 +638,17 @@ public class TopUpManager : MonoBehaviour
         if (queryIdx >= 0)
             trimmed = trimmed.Substring(0, queryIdx);
 
+        trimmed = trimmed.TrimEnd('/');
+        const string topUpPage = "/profile/topup";
+        if (trimmed.EndsWith(topUpPage, StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed.Substring(0, trimmed.Length - topUpPage.Length);
+
         return trimmed.TrimEnd('/');
     }
 
     private static string FormatGemsAmount(int gems)
     {
         return gems.ToString("#,0", CultureInfo.InvariantCulture);
-    }
-
-    private static string FormatVndPrice(int priceVnd)
-    {
-        string grouped = priceVnd.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.');
-        return $"{grouped} VND";
-    }
-
-    private void HidePanel()
-    {
-        this.HidePanelImmediate(panel);
     }
 
     private static void OpenUrl(string url)
@@ -649,16 +665,6 @@ public class TopUpManager : MonoBehaviour
     private class TopUpPackListWrapper
     {
         public TopUpPackDto[] items = null;
-    }
-
-    [Serializable]
-    private class TopUpPackDto
-    {
-        public string id = null;
-        public string name = null;
-        public int gemsAmount = 0;
-        public int priceVnd = 0;
-        public bool isAvailable = false;
     }
 
     [Serializable]

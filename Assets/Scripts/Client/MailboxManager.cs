@@ -232,7 +232,12 @@ public class MailboxManager : MonoBehaviour
         if (request.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError($"[Mailbox] MarkAsRead failed: {request.error}");
+            yield break;
         }
+
+        var dots = FindAnyObjectByType<NotificationDotManager>();
+        if (dots != null)
+            dots.RefreshMailbox();
     }
 
     public void ReadAll()
@@ -262,6 +267,10 @@ public class MailboxManager : MonoBehaviour
 
         foreach (var item in spawnedItems)
             item.ApplyReadVisual();
+
+        var dots = FindAnyObjectByType<NotificationDotManager>();
+        if (dots != null)
+            dots.RefreshMailbox();
     }
 
     void HidePanel()

@@ -133,6 +133,8 @@ public class QuestManager : MonoBehaviour
     [SerializeField] private TMP_Text detailStatusText;
     [SerializeField] private Button   claimButton;
     [SerializeField] private TMP_Text claimButtonText;
+    [SerializeField] private Button   trackButton;
+    [SerializeField] private Button   goButton;
 
     // ── Runtime ───────────────────────────────────────────────────────────────
 
@@ -152,6 +154,9 @@ public class QuestManager : MonoBehaviour
         if (closeButton != null) closeButton.onClick.AddListener(OnCloseClick);
         if (backButton  != null) backButton.onClick.AddListener(OnBackClick);
         if (claimButton != null) claimButton.onClick.AddListener(OnClickClaim);
+        if (trackButton != null) trackButton.onClick.AddListener(OnClickTrack);
+        if (goButton != null) goButton.onClick.AddListener(OnClickGo);
+        EnsureTrackLabel();
 
         if (filterAllButton      != null) filterAllButton.onClick.AddListener(() => SetFilter("All"));
         if (filterMatchButton    != null) filterMatchButton.onClick.AddListener(() => SetFilter("MatchResult"));
@@ -199,6 +204,8 @@ public class QuestManager : MonoBehaviour
         if (closeButton != null) closeButton.onClick.RemoveListener(OnCloseClick);
         if (backButton  != null) backButton.onClick.RemoveListener(OnBackClick);
         if (claimButton != null) claimButton.onClick.RemoveListener(OnClickClaim);
+        if (trackButton != null) trackButton.onClick.RemoveListener(OnClickTrack);
+        if (goButton != null) goButton.onClick.RemoveListener(OnClickGo);
 
         if (filterAllButton      != null) filterAllButton.onClick.RemoveAllListeners();
         if (filterMatchButton    != null) filterMatchButton.onClick.RemoveAllListeners();
@@ -375,9 +382,9 @@ public class QuestManager : MonoBehaviour
             allQuests.Add(new QuestDisplayData { rule = rule, progress = progress });
         }
 
-        // Set All tab selected on first load
         UpdateTabSprites();
         RenderList();
+        RefreshEntryDots();
     }
 
     void RenderList()
@@ -440,18 +447,138 @@ public class QuestManager : MonoBehaviour
         }
 
         if (detailStatusText != null) detailStatusText.text = GetStatusLabel(progress);
-        RefreshClaimButton(progress);
+        RefreshQuestActions(data);
     }
 
-    void RefreshClaimButton(RewardProgressDto progress)
+    void RefreshQuestActions(QuestDisplayData data)
     {
-        if (claimButton == null) return;
-        bool canClaim = progress != null && progress.isCompleted && !progress.isReceived;
-        claimButton.interactable = canClaim;
-        if (claimButtonText != null)
-            claimButtonText.text = progress == null || !progress.isCompleted ? "Not Completed"
-                                 : progress.isReceived                       ? "Claimed"
-                                 :                                             "Claim Reward";
+        var progress = data?.progress;
+        bool completed = progress != null && progress.isCompleted;
+        bool claimed = progress != null && progress.isReceived;
+
+        if (trackButton != null) trackButton.gameObject.SetActive(!completed);
+        if (goButton != null) goButton.gameObject.SetActive(!completed);
+        if (claimButton != null) claimButton.gameObject.SetActive(completed);
+
+        if (completed)
+        {
+            if (claimButton != null) claimButton.interactable = !claimed;
+            if (claimButtonText != null)
+            {
+                RememberTextColor(claimButtonText, ref _claimTextColor, ref _claimTextColorSaved);
+                claimButtonText.text = claimed ? "Claimed" : "Claim";
+                claimButtonText.color = claimed ? DoneTextColor : _claimTextColor;
+            }
+            return;
+        }
+
+        var label = trackButton != null ? trackButton.GetComponentInChildren<TMP_Text>(true) : null;
+        if (label != null)
+        {
+            RememberTextColor(label, ref _trackTextColor, ref _trackTextColorSaved);
+            bool tracking = QuestTrackPresenter.IsTracking(data?.rule?.id);
+            label.text = tracking ? "Untrack" : "Track";
+            label.color = tracking ? DoneTextColor : _trackTextColor;
+        }
+    }
+
+    static readonly Color DoneTextColor = new Color(0.25f, 0.8f, 0.3f, 1f);
+    Color _claimTextColor;
+    Color _trackTextColor;
+    bool _claimTextColorSaved;
+    bool _trackTextColorSaved;
+
+    static void RememberTextColor(TMP_Text label, ref Color saved, ref bool savedFlag)
+    {
+        if (savedFlag)
+            return;
+        saved = label.color;
+        savedFlag = true;
+    }
+
+    void OnClickTrack()
+    {
+        if (selectedData?.rule == null || string.IsNullOrEmpty(selectedData.rule.id))
+            return;
+        if (selectedData.progress != null && selectedData.progress.isCompleted)
+            return;
+
+        if (QuestTrackPresenter.IsTracking(selectedData.rule.id))
+            QuestTrackPresenter.Forget();
+        else
+        {
+            string body = !string.IsNullOrWhiteSpace(selectedData.rule.description)
+                ? selectedData.rule.description
+                : GetQuestTitle(selectedData.rule);
+            QuestTrackPresenter.Remember(selectedData.rule.id, selectedData.rule.actionType, body);
+        }
+
+        RefreshQuestActions(selectedData);
+    }
+
+    void OnClickGo()
+    {
+        if (selectedData?.rule == null)
+            return;
+
+        QuestTrackPresenter.Go(selectedData.rule.actionType, sceneConfig, null);
+    }
+
+    void EnsureTrackLabel()
+    {
+        if (trackButton == null || trackButton.GetComponentInChildren<TMP_Text>(true) != null)
+            return;
+
+        var labelObject = new GameObject("Text", typeof(RectTransform));
+        labelObject.transform.SetParent(trackButton.transform, false);
+        var rect = labelObject.GetComponent<RectTransform>();
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        var label = labelObject.AddComponent<TextMeshProUGUI>();
+        label.font = TMP_Settings.defaultFontAsset;
+        label.fontSize = 18;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = Color.white;
+        label.raycastTarget = false;
+        label.text = "Track";
+    }
+
+    void RefreshEntryDots()
+    {
+        SetEntryDot(entryStoryButton, HasClaimable("StoryProgress"));
+        SetEntryDot(entryGachaButton, HasClaimable("GachaPull"));
+        SetEntryDot(entryMatchButton, HasClaimable("MatchResult"));
+        SetEntryDot(entryPurchaseButton, HasClaimable("Purchase"));
+    }
+
+    bool HasClaimable(string actionType)
+    {
+        foreach (var quest in allQuests)
+        {
+            if (quest.rule == null || quest.rule.actionType != actionType || quest.progress == null)
+                continue;
+            if (quest.progress.isCompleted && !quest.progress.isReceived)
+                return true;
+        }
+
+        return false;
+    }
+
+    static void SetEntryDot(Button button, bool show)
+    {
+        if (button == null)
+            return;
+
+        foreach (Transform child in button.transform)
+        {
+            if (!child.name.StartsWith("NotificationDot"))
+                continue;
+            if (child.gameObject.activeSelf != show)
+                child.gameObject.SetActive(show);
+        }
     }
 
     // ── Claim ─────────────────────────────────────────────────────────────────
@@ -483,6 +610,7 @@ public class QuestManager : MonoBehaviour
         data.progress.isReceived = true;
         ShowDetail(data);
         RenderList();
+        RefreshEntryDots();
     }
 
     // ── Reward visuals ────────────────────────────────────────────────────────
@@ -625,6 +753,9 @@ public class QuestManager : MonoBehaviour
     {
         if (detailPanel      != null) detailPanel.SetActive(false);
         if (detailEmptyState != null) detailEmptyState.SetActive(true);
+        if (trackButton != null) trackButton.gameObject.SetActive(false);
+        if (goButton != null) goButton.gameObject.SetActive(false);
+        if (claimButton != null) claimButton.gameObject.SetActive(false);
     }
     void ClearList()      { foreach (Transform t in questListContainer) Destroy(t.gameObject); }
     void ShowEmptyState() { if (emptyStatePanel != null) emptyStatePanel.SetActive(true); }

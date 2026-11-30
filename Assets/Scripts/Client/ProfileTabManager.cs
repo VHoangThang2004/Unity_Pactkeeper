@@ -38,6 +38,8 @@ public class ProfileTabManager : MonoBehaviour
     [Header("Signature (optional — BE not yet implemented)")]
     [SerializeField] private TMP_InputField signatureInputField;
     [SerializeField] private Button         editProfileButton;
+    [SerializeField] private GameObject     changeAvatarPanel;
+    [SerializeField] private Image          menuProfileImage;
 
     // ── Collection counts ─────────────────────────────────────────────────────
 
@@ -73,14 +75,31 @@ public class ProfileTabManager : MonoBehaviour
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
+    Sprite _defaultProfileSprite;
+    Sprite _defaultMenuSprite;
+    Image[] _avatarOptions = System.Array.Empty<Image>();
+    int _currentAvatarId;
+    int _loadSerial;
+    int _avatarEpoch;
+    string _savedSignature = string.Empty;
+
     void Awake()
     {
         if (closeButton != null)
             closeButton.onClick.AddListener(Close);
+        if (editProfileButton != null)
+            editProfileButton.onClick.AddListener(OnEditProfileClicked);
+        if (signatureInputField != null)
+            signatureInputField.onEndEdit.AddListener(OnSignatureEnded);
 
-        // editProfileButton — placeholder, wire khi BE implement
-        // if (editProfileButton != null)
-        //     editProfileButton.onClick.AddListener(OnEditProfileClicked);
+        if (avatarImage != null)
+            _defaultProfileSprite = avatarImage.sprite;
+        if (menuProfileImage != null)
+            _defaultMenuSprite = menuProfileImage.sprite;
+
+        CollectAvatarOptions();
+        if (changeAvatarPanel != null)
+            changeAvatarPanel.SetActive(false);
 
         HidePanel();
         ClearStatus();
@@ -90,6 +109,19 @@ public class ProfileTabManager : MonoBehaviour
     {
         if (closeButton != null)
             closeButton.onClick.RemoveListener(Close);
+        if (editProfileButton != null)
+            editProfileButton.onClick.RemoveListener(OnEditProfileClicked);
+        if (signatureInputField != null)
+            signatureInputField.onEndEdit.RemoveListener(OnSignatureEnded);
+
+        for (int i = 0; i < _avatarOptions.Length; i++)
+        {
+            if (_avatarOptions[i] == null)
+                continue;
+            var button = _avatarOptions[i].GetComponent<Button>();
+            if (button != null)
+                button.onClick.RemoveAllListeners();
+        }
     }
 
     // ── Public API ────────────────────────────────────────────────────────────
@@ -103,7 +135,14 @@ public class ProfileTabManager : MonoBehaviour
 
     public void Close()
     {
+        if (changeAvatarPanel != null)
+            changeAvatarPanel.SetActive(false);
         this.ClosePanel(panel);
+    }
+
+    public void ApplySavedAvatar(int avatarId)
+    {
+        ApplyAvatar(avatarId);
     }
 
     // ── Data loading ──────────────────────────────────────────────────────────
@@ -112,14 +151,18 @@ public class ProfileTabManager : MonoBehaviour
     {
         if (config == null) { SetStatus("Failed to load profile"); yield break; }
 
+        int serial = ++_loadSerial;
+        int avatarEpoch = _avatarEpoch;
         SetStatus("Loading...");
 
         PlayerProfileResponse profile = null;
         yield return StartCoroutine(FetchProfile(p => profile = p));
 
+        if (serial != _loadSerial)
+            yield break;
         if (profile == null) { SetStatus("Failed to load profile"); yield break; }
 
-        BindProfile(profile);
+        BindProfile(profile, avatarEpoch == _avatarEpoch);
 
         List<int> formationUIds = new();
         yield return StartCoroutine(FetchFormation(formationUIds));
@@ -180,7 +223,7 @@ public class ProfileTabManager : MonoBehaviour
 
     // ── Bind ──────────────────────────────────────────────────────────────────
 
-    void BindProfile(PlayerProfileResponse profile)
+    void BindProfile(PlayerProfileResponse profile, bool applyAvatar)
     {
         // Username
         if (usernameText != null)
@@ -244,9 +287,12 @@ public class ProfileTabManager : MonoBehaviour
         if (winrateText != null)
             winrateText.text = $"{winratePct}%";
 
-        // Signature — placeholder, populate when BE adds the field
-        // if (signatureInputField != null)
-        //     signatureInputField.text = profile.signature ?? string.Empty;
+        if (applyAvatar)
+            ApplyAvatar(profile.avatarId);
+
+        _savedSignature = profile.signature ?? string.Empty;
+        if (signatureInputField != null && !signatureInputField.isFocused)
+            signatureInputField.SetTextWithoutNotify(_savedSignature);
     }
 
     void BindStory(StoryProgressData progress)
@@ -368,6 +414,148 @@ public class ProfileTabManager : MonoBehaviour
         // Lấy 10 chữ số cuối (mod 10^10)
         ulong uid = hash % 10_000_000_000UL;
         return uid.ToString("D10"); // luôn đủ 10 chữ số, thêm leading zero nếu thiếu
+    }
+
+    void OnEditProfileClicked()
+    {
+        if (changeAvatarPanel == null)
+            return;
+        changeAvatarPanel.SetActive(!changeAvatarPanel.activeSelf);
+    }
+
+    public Sprite GetAvatarSprite(int avatarId)
+    {
+        if (_avatarOptions.Length == 0)
+            CollectAvatarOptions();
+        if (avatarId <= 0 || avatarId > _avatarOptions.Length || _avatarOptions[avatarId - 1] == null)
+            return null;
+        return _avatarOptions[avatarId - 1].sprite;
+    }
+
+    public static Sprite ResolveAvatar(int avatarId)
+    {
+        var managers = FindObjectsByType<ProfileTabManager>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (managers == null || managers.Length == 0)
+            return null;
+        return managers[0].GetAvatarSprite(avatarId);
+    }
+
+    void CollectAvatarOptions()
+    {
+        if (_avatarOptions.Length > 0 || changeAvatarPanel == null)
+            return;
+
+        var images = new List<Image>();
+        var root = changeAvatarPanel.transform;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            var child = root.GetChild(i);
+            var image = child.GetComponent<Image>();
+            var button = child.GetComponent<Button>();
+            if (image == null || button == null)
+                continue;
+
+            int avatarId = images.Count + 1;
+            button.onClick.AddListener(() => OnAvatarPicked(avatarId));
+            images.Add(image);
+        }
+
+        _avatarOptions = images.ToArray();
+    }
+
+    void OnAvatarPicked(int avatarId)
+    {
+        _avatarEpoch++;
+        int previous = _currentAvatarId;
+        ApplyAvatar(avatarId);
+        if (changeAvatarPanel != null)
+            changeAvatarPanel.SetActive(false);
+        StartCoroutine(SaveAvatar(avatarId, previous));
+    }
+
+    void OnSignatureEnded(string text)
+    {
+        text ??= string.Empty;
+        if (text == _savedSignature)
+            return;
+        StartCoroutine(SaveSignature(text));
+    }
+
+    IEnumerator SaveAvatar(int avatarId, int previous)
+    {
+        if (config == null)
+            yield break;
+
+        using var request = Patch($"{config.backendUrl}/api/playerprofile/avatar", $"{{\"avatarId\":{avatarId}}}");
+        config.SetHeaders(request, PlayerSession.Token);
+        yield return request.SendWebRequest();
+
+        if (request.responseCode >= 200 && request.responseCode < 300)
+            yield break;
+
+        Debug.LogError($"[ProfileTab] Save avatar failed ({request.responseCode}): {request.error}");
+        if (_currentAvatarId == avatarId)
+            ApplyAvatar(previous);
+    }
+
+    IEnumerator SaveSignature(string text)
+    {
+        if (config == null)
+            yield break;
+
+        string json = JsonUtility.ToJson(new SignatureBody { signature = text });
+        using var request = Patch($"{config.backendUrl}/api/playerprofile/signature", json);
+        config.SetHeaders(request, PlayerSession.Token);
+        yield return request.SendWebRequest();
+
+        if (request.responseCode >= 200 && request.responseCode < 300)
+        {
+            _savedSignature = text;
+            yield break;
+        }
+
+        Debug.LogError($"[ProfileTab] Save signature failed ({request.responseCode}): {request.error}");
+        if (signatureInputField != null && !signatureInputField.isFocused)
+            signatureInputField.SetTextWithoutNotify(_savedSignature);
+    }
+
+    static UnityWebRequest Patch(string url, string json)
+    {
+        var request = UnityWebRequest.Put(url, json);
+        request.method = "PATCH";
+        request.downloadHandler = new DownloadHandlerBuffer();
+        request.SetRequestHeader("Content-Type", "application/json");
+        return request;
+    }
+
+    [System.Serializable]
+    class SignatureBody
+    {
+        public string signature;
+    }
+
+    void ApplyAvatar(int avatarId)
+    {
+        _currentAvatarId = avatarId;
+        Sprite chosen = null;
+        if (avatarId > 0 && avatarId <= _avatarOptions.Length)
+            chosen = _avatarOptions[avatarId - 1] != null ? _avatarOptions[avatarId - 1].sprite : null;
+
+        SetAvatarImage(avatarImage, chosen, _defaultProfileSprite);
+        SetAvatarImage(menuProfileImage, chosen, _defaultMenuSprite);
+    }
+
+    static void SetAvatarImage(Image image, Sprite chosen, Sprite fallback)
+    {
+        if (image == null)
+            return;
+
+        var sprite = chosen != null ? chosen : fallback;
+        if (sprite == null)
+            return;
+
+        image.sprite = sprite;
+        image.enabled = true;
     }
 
     void HidePanel()     { this.HidePanelImmediate(panel); }

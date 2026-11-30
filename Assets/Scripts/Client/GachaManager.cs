@@ -498,8 +498,7 @@ public class GachaManager : MonoBehaviour
             units.Add(item);
         }
 
-        GameObject prefab = unitGachaPrefab != null ? unitGachaPrefab : unitContainerPrefab;
-        if (prefab == null)
+        if (unitContainerPrefab == null)
             return;
 
         foreach (BannerItemDto item in units)
@@ -507,14 +506,29 @@ public class GachaManager : MonoBehaviour
             if (limited && !item.isFeatured)
                 continue;
 
-            GameObject cardGo = Instantiate(prefab, previewContainer);
-            UnitGachaPrefab card = cardGo.GetComponent<UnitGachaPrefab>();
-            if (card != null)
+            int unitId = item.reward.definitionId;
+            GameObject cardGo = Instantiate(unitContainerPrefab, previewContainer);
+            UnitContainer container = cardGo.GetComponent<UnitContainer>();
+            if (container != null)
             {
-                card.Setup(
+                Sprite fullFrame = null;
+                Sprite halfFrame = null;
+                PreviewUnitDto definition = FindPreviewUnit(unitId);
+                if (classLibrary != null && definition != null && definition.classIds != null)
+                {
+                    if (definition.classIds.Length > 0)
+                        fullFrame = classLibrary.GetFullFrame(definition.classIds[0]);
+                    if (definition.classIds.Length > 1)
+                        halfFrame = classLibrary.GetHalfFrame(definition.classIds[1]);
+                }
+
+                container.Setup(
+                    "preview",
+                    unitId,
                     GetRewardIcon(item.reward),
                     GetRewardName(item.reward),
-                    UnitGachaPrefab.TierFromRewardType(item.reward.type),
+                    fullFrame,
+                    halfFrame,
                     false);
             }
 
@@ -523,12 +537,24 @@ public class GachaManager : MonoBehaviour
                 button = cardGo.GetComponentInChildren<Button>();
             if (button == null)
                 button = cardGo.AddComponent<Button>();
-            int unitId = item.reward.definitionId;
-            button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => ShowUnitDetail(unitId));
         }
 
         StartCoroutine(ResetPreviewScroll());
+    }
+
+    PreviewUnitDto FindPreviewUnit(int unitId)
+    {
+        if (unitCatalog == null)
+            return null;
+
+        foreach (PreviewUnitDto unit in unitCatalog)
+        {
+            if (unit != null && unit.uId == unitId)
+                return unit;
+        }
+
+        return null;
     }
 
     IEnumerator ResetPreviewScroll()
