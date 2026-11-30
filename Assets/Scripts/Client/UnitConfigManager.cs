@@ -363,6 +363,28 @@ public class UnitConfigManager : MonoBehaviour
         ShowUniquePassive();
 
         OnClickCloseAll();
+        BindTutorialTargetsForC0S6();
+    }
+
+    public SlotConfig GetPrimaryTutorialSlot()
+    {
+        if (AvailableWeapons != null && AvailableWeapons.Count >= 2 && weaponSlot != null)
+            return weaponSlot;
+        if (trinketSlot != null)
+            return trinketSlot;
+        return weaponSlot;
+    }
+
+    public void BindTutorialTargetsForC0S6()
+    {
+        if (movementSkillSlot != null) movementSkillSlot.SetPrimaryTutorialSlot(false);
+        if (classSkillSlot != null) classSkillSlot.SetPrimaryTutorialSlot(false);
+        if (weaponSlot != null) weaponSlot.SetPrimaryTutorialSlot(false);
+        if (trinketSlot != null) trinketSlot.SetPrimaryTutorialSlot(false);
+
+        SlotConfig targetSlot = GetPrimaryTutorialSlot();
+        if (targetSlot != null)
+            targetSlot.SetPrimaryTutorialSlot(true);
     }
 
     // Fills PassivePanel: icon, name, skill description + each effect's description
@@ -400,24 +422,31 @@ public class UnitConfigManager : MonoBehaviour
 
     public IEnumerator PatchMovementSkill(int skillId)
     {
+        IsBusy = true;
         yield return PatchRequest("movement-skill",
             JsonUtility.ToJson(new UpdateSkillDto { skillId = skillId }));
         CurrentUnit.equippedMovementSkillId = skillId;
         CurrentUnitDataWithUnlockedClass.equippedMovementSkillId = skillId;
         movementSkillSlot?.Refresh();
+        BindTutorialTargetsForC0S6();
+        IsBusy = false;
     }
 
     public IEnumerator PatchClassSkill(int skillId)
     {
+        IsBusy = true;
         yield return PatchRequest("class-skill",
             JsonUtility.ToJson(new UpdateSkillDto { skillId = skillId }));
         CurrentUnit.equippedClassSkillId = skillId;
         CurrentUnitDataWithUnlockedClass.equippedClassSkillId = skillId;
         classSkillSlot?.Refresh();
+        BindTutorialTargetsForC0S6();
+        IsBusy = false;
     }
 
     public IEnumerator PatchWeapon(string ownedWeaponId)
     {
+        IsBusy = true;
         yield return PatchRequest("weapon",
             JsonUtility.ToJson(new UpdateWeaponDto { ownedWeaponId = ownedWeaponId }));
         yield return FullInitSequence(null);
@@ -425,6 +454,7 @@ public class UnitConfigManager : MonoBehaviour
 
     public IEnumerator PatchTrinket(string ownedTrinketId)
     {
+        IsBusy = true;
         yield return PatchRequest("trinket",
             JsonUtility.ToJson(new UpdateTrinketDto { ownedTrinketId = ownedTrinketId }));
         yield return FullInitSequence(null);

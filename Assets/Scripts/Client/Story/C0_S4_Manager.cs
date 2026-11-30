@@ -41,11 +41,54 @@ public class C0_S4_Manager : MonoBehaviour
         yield return SceneManager.LoadSceneAsync("8_UnitConfig", LoadSceneMode.Additive);
         yield return null;
         yield return null;
+
+        // Wait for UnitConfigManager to finish loading unit & equipment data
+        UnitConfigManager ucm = null;
+        float wait = 0f;
+        while (wait < 12f)
+        {
+            if (ucm == null)
+                ucm = FindAnyObjectByType<UnitConfigManager>();
+            if (ucm != null && !ucm.IsBusy && ucm.CurrentUnit != null)
+                break;
+            wait += Time.deltaTime;
+            yield return null;
+        }
+
+        // Ensure the primary tutorial slot starts empty so Node 3 (UC_SLOT) always opens SelectOptionsPanel first,
+        // while also ensuring MovementSkill & ClassSkill are equipped so the unit is combat-ready.
+        if (ucm != null && ucm.CurrentUnit != null)
+        {
+            if (ucm.CurrentUnit.equippedMovementSkillId == -1 &&
+                ucm.AvailableMovementSkills != null && ucm.AvailableMovementSkills.Count > 0)
+            {
+                yield return StartCoroutine(ucm.PatchMovementSkill(ucm.AvailableMovementSkills[0].skillId));
+            }
+
+            if (ucm.CurrentUnit.equippedClassSkillId == -1 &&
+                ucm.AvailableClassSkills != null && ucm.AvailableClassSkills.Count > 0)
+            {
+                yield return StartCoroutine(ucm.PatchClassSkill(ucm.AvailableClassSkills[0].skillId));
+            }
+
+            SlotConfig tutorialSlot = ucm.GetPrimaryTutorialSlot();
+            if (tutorialSlot != null && tutorialSlot.HasEquippedItem())
+            {
+                if (tutorialSlot.Type == SlotConfig.SlotType.Weapon)
+                    yield return StartCoroutine(ucm.PatchWeapon(string.Empty));
+                else if (tutorialSlot.Type == SlotConfig.SlotType.Trinket)
+                    yield return StartCoroutine(ucm.PatchTrinket(string.Empty));
+            }
+            ucm.BindTutorialTargetsForC0S6();
+        }
+
         replayUI.NotifySceneReady();
 
         bool done = false;
         sequencer.StartPlot(() => done = true);
         yield return new WaitUntil(() => done);
+
+        PlayerSession.OnboardingStage = "Completed";
 
         int chapter = sequencer != null && sequencer.Plot != null ? sequencer.Plot.chapterId : 0;
         int scene = sequencer != null && sequencer.Plot != null ? sequencer.Plot.sceneId : 6;

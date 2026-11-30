@@ -36,6 +36,145 @@ public class SlotConfig : MonoBehaviour
 
     private UnitConfigManager manager;
     private SlotType slotType;
+    private bool _isPrimaryTutorialSlot;
+    private readonly System.Collections.Generic.List<OptionItem> _spawnedOptions = new();
+
+    public SlotType Type => slotType;
+    public GameObject DescriptionPanel => descriptionPanel;
+    public GameObject SelectOptionsPanel => selectOptionsPanel;
+    public Transform OptionsContainer => optionsContainer;
+
+    public bool HasEquippedItem()
+    {
+        if (manager?.CurrentUnit == null || manager.CurrentUnitDataWithUnlockedClass == null)
+            return false;
+
+        return slotType switch
+        {
+            SlotType.MovementSkill => manager.CurrentUnitDataWithUnlockedClass.equippedMovementSkillId != -1,
+            SlotType.ClassSkill => manager.CurrentUnitDataWithUnlockedClass.equippedClassSkillId != -1,
+            SlotType.Weapon => !string.IsNullOrEmpty(manager.CurrentUnitDataWithUnlockedClass.equippedOwnedWeaponId) &&
+                               manager.CurrentUnit.equippedWeapon != null &&
+                               manager.CurrentUnit.equippedWeapon.definitionId > 0,
+            SlotType.Trinket => !string.IsNullOrEmpty(manager.CurrentUnitDataWithUnlockedClass.equippedOwnedTrinketId) &&
+                                manager.CurrentUnit.equippedTrinket != null &&
+                                manager.CurrentUnit.equippedTrinket.definitionId > 0,
+            _ => false
+        };
+    }
+
+    public void SetPrimaryTutorialSlot(bool isPrimary)
+    {
+        _isPrimaryTutorialSlot = isPrimary;
+        if (_isPrimaryTutorialSlot)
+        {
+            BindSlotActionTutorialTargets();
+            BindOptionTutorialTargets();
+        }
+    }
+
+    private void BindSlotActionTutorialTargets()
+    {
+        Button slotBtn = FindButtonCallingMethod("OnClickSlot");
+        if (slotBtn != null)
+            AttachTutorialTarget(slotBtn.gameObject, "UC_SLOT", slotType == SlotType.Weapon ? "WSLOT" : "TSLOT");
+
+        Button changeBtn = FindButtonCallingMethod("OnClickChange");
+        if (changeBtn != null)
+            AttachTutorialTarget(changeBtn.gameObject, "UC_BTN_CHANGE");
+
+        Button unequipBtn = FindButtonCallingMethod("OnClickUnequip");
+        if (unequipBtn != null)
+            AttachTutorialTarget(unequipBtn.gameObject, "UC_BTN_UNEQUIP");
+    }
+
+    private void BindOptionTutorialTargets()
+    {
+        if (!_isPrimaryTutorialSlot)
+            return;
+
+        OptionItem firstAvailable = null;
+        OptionItem secondAvailable = null;
+        OptionItem unequipItem = null;
+
+        for (int i = 0; i < _spawnedOptions.Count; i++)
+        {
+            var opt = _spawnedOptions[i];
+            if (opt == null) continue;
+
+            if (opt.IsUnequipOption)
+            {
+                unequipItem = opt;
+                continue;
+            }
+
+            if (!opt.IsCurrentlyEquipped)
+            {
+                if (firstAvailable == null)
+                    firstAvailable = opt;
+                else if (secondAvailable == null)
+                    secondAvailable = opt;
+            }
+        }
+
+        if (firstAvailable != null)
+        {
+            GameObject targetGo = firstAvailable.EquipButton != null ? firstAvailable.EquipButton.gameObject : firstAvailable.gameObject;
+            if (secondAvailable != null)
+            {
+                AttachTutorialTarget(targetGo, "UC_OPT_AVAILABLE", "UC_OPT_1");
+                GameObject targetGo2 = secondAvailable.EquipButton != null ? secondAvailable.EquipButton.gameObject : secondAvailable.gameObject;
+                AttachTutorialTarget(targetGo2, "UC_OPT_2");
+            }
+            else
+            {
+                AttachTutorialTarget(targetGo, "UC_OPT_AVAILABLE", "UC_OPT_1", "UC_OPT_2");
+            }
+        }
+
+        if (unequipItem != null)
+        {
+            GameObject unequipGo = unequipItem.EquipButton != null ? unequipItem.EquipButton.gameObject : unequipItem.gameObject;
+            AttachTutorialTarget(unequipGo, "UC_OPT_UNEQUIP");
+        }
+    }
+
+    private Button FindButtonCallingMethod(string methodName)
+    {
+        var allButtons = FindObjectsByType<Button>(FindObjectsInactive.Include);
+        foreach (var btn in allButtons)
+        {
+            if (btn == null) continue;
+            int count = btn.onClick.GetPersistentEventCount();
+            for (int i = 0; i < count; i++)
+            {
+                if (btn.onClick.GetPersistentTarget(i) == this &&
+                    btn.onClick.GetPersistentMethodName(i) == methodName)
+                {
+                    return btn;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void AttachTutorialTarget(GameObject go, string primaryId, params string[] aliasIds)
+    {
+        if (go == null || string.IsNullOrEmpty(primaryId)) return;
+        var tt = go.GetComponent<TutorialTarget>();
+        if (tt == null)
+            tt = go.AddComponent<TutorialTarget>();
+        TutorialTargetRegistry.Unregister(primaryId, tt);
+        if (aliasIds != null)
+        {
+            for (int i = 0; i < aliasIds.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(aliasIds[i]))
+                    TutorialTargetRegistry.Unregister(aliasIds[i], tt);
+            }
+        }
+        tt.Configure(primaryId, aliasIds);
+    }
 
     public void Init(UnitConfigManager mgr, SlotType type)
     {
@@ -111,7 +250,7 @@ public class SlotConfig : MonoBehaviour
                 break;
 
             case SlotType.Weapon:
-                hasItem = manager.CurrentUnit.equippedWeapon != null;
+                hasItem = HasEquippedItem();
                 if (hasItem)
                 {
                     if (slotIcon != null) slotIcon.sprite = manager.weaponRegistry.GetIcon(manager.CurrentUnit.equippedWeapon.definitionId);
@@ -126,7 +265,7 @@ public class SlotConfig : MonoBehaviour
                 break;
 
             case SlotType.Trinket:
-                hasItem = manager.CurrentUnit.equippedTrinket != null;
+                hasItem = HasEquippedItem();
                 if (hasItem)
                 {
                     if (slotIcon != null) slotIcon.sprite = manager.trinketRegistry.GetIcon(manager.CurrentUnit.equippedTrinket.definitionId);
@@ -151,8 +290,14 @@ public class SlotConfig : MonoBehaviour
 
     void RebuildOptions()
     {
+        _spawnedOptions.Clear();
         if (optionsContainer == null) return;
-        foreach (Transform child in optionsContainer) Destroy(child.gameObject);
+        for (int i = optionsContainer.childCount - 1; i >= 0; i--)
+        {
+            Transform child = optionsContainer.GetChild(i);
+            child.SetParent(null, false);
+            Destroy(child.gameObject);
+        }
         if (manager?.CurrentUnit == null) return;
 
         switch (slotType)
@@ -197,7 +342,7 @@ public class SlotConfig : MonoBehaviour
                         () => manager.StartCoroutine(manager.PatchWeapon(id)));
 
                 }
-                if (manager.CurrentUnit.equippedWeapon != null)
+                if (HasEquippedItem())
                     SpawnUnequipOption(() => manager.StartCoroutine(manager.PatchWeapon(string.Empty)));
                 break;
 
@@ -213,30 +358,46 @@ public class SlotConfig : MonoBehaviour
                         () => manager.StartCoroutine(manager.PatchTrinket(tId)));
                     // Debug.Log($"Slot config: {manager.CurrentUnit.uId} equipped trinket = {manager.CurrentUnit.equippedTrinket} trinketId = {manager.CurrentUnit.equippedTrinket?.ownedItemId} | toggling trinket {tId} (isThisUnit: {isThisUnit}, equippedByOther: {equippedByOther})");
                 }
-                if (manager.CurrentUnit.equippedTrinket != null)
+                if (HasEquippedItem())
                     SpawnUnequipOption(() => manager.StartCoroutine(manager.PatchTrinket(string.Empty)));
                 break;
+        }
+
+        if (_isPrimaryTutorialSlot)
+        {
+            BindSlotActionTutorialTargets();
+            BindOptionTutorialTargets();
         }
     }
 
     void SpawnOption(string name, bool isEquipped, bool equippedByOther, Sprite icon, Action onEquip)
     {
         var go = Instantiate(optionItemPrefab, optionsContainer);
-        go.GetComponent<OptionItem>()?.Setup(name, isEquipped, equippedByOther, icon, () =>
+        var opt = go.GetComponent<OptionItem>();
+        if (opt != null)
         {
-            CloseAll();
-            onEquip();
-        });
+            opt.Setup(name, isEquipped, equippedByOther, icon, () =>
+            {
+                CloseAll();
+                onEquip();
+            });
+            _spawnedOptions.Add(opt);
+        }
     }
 
     void SpawnUnequipOption(Action onUnequip)
     {
         var go = Instantiate(optionItemPrefab, optionsContainer);
-        go.GetComponent<OptionItem>()?.Setup("Unequip", false, false, emptyIndicator.GetComponent<Image>()?.sprite, () =>
+        var opt = go.GetComponent<OptionItem>();
+        if (opt != null)
         {
-            CloseAll();
-            onUnequip();
-        }, true);
+            opt.Setup("Unequip", false, false, emptyIndicator.GetComponent<Image>()?.sprite, () =>
+            {
+                CloseAll();
+                onUnequip();
+            }, true);
+            _spawnedOptions.Add(opt);
+        }
     }
 
     // -------------------------------------------------------

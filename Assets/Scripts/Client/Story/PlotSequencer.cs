@@ -74,6 +74,7 @@ public class PlotSequencer : MonoBehaviour
         EnsureTransparentPanels();
         EnsureHighlightSorting();
         EnsureHighlighterAnimation();
+        ApplyDefaultBottomTextBoxLayout();
         HideAll();
     }
 
@@ -134,7 +135,7 @@ public class PlotSequencer : MonoBehaviour
             if (nbCanvas != null)
             {
                 nbCanvas.overrideSorting = true;
-                nbCanvas.sortingOrder = 1002;
+                nbCanvas.sortingOrder = 1006;
             }
         }
     }
@@ -303,6 +304,14 @@ public class PlotSequencer : MonoBehaviour
 
         var ucm = FindAnyObjectByType<UnitConfigManager>();
         if (ucm != null && ucm.IsBusy)
+            return false;
+
+        var gm = FindAnyObjectByType<GachaManager>();
+        if (gm != null && gm.loadingScreen != null && gm.loadingScreen.IsVisible)
+            return false;
+        if (targetId == "C0S4_CLOSE_RESULT" && gm != null && (gm.resultsPanel == null || !gm.resultsPanel.activeInHierarchy))
+            return false;
+        if (targetId == "C0S4_ROLL10" && target.Button != null && !target.Button.interactable)
             return false;
 
         // Ensure no parent CanvasGroup is hiding the element (e.g., Unit1/Unit2 queue slot or ConfirmButton with alpha=0)
@@ -577,8 +586,10 @@ public class PlotSequencer : MonoBehaviour
                              (_currentIndex + 1 < plot.nodes.Count) &&
                              (plot.nodes[_currentIndex + 1].type == PlotNodeType.GuidedDrop);
             _currentIndex++;
-            if (!skipDelay)
+            if (!skipDelay && node.type == PlotNodeType.AutoAdvance && node.delay > 0f)
                 yield return new WaitForSeconds(node.delay);
+            else if (!skipDelay)
+                yield return new WaitForSeconds(0.15f);
         }
 
         HideAll();
@@ -613,7 +624,7 @@ public class PlotSequencer : MonoBehaviour
                              (plot.nodes[_currentIndex + 1].type == PlotNodeType.GuidedDrop);
             _currentIndex++;
             if (!skipDelay)
-                yield return new WaitForSeconds(0.3f);
+                yield return new WaitForSeconds(0.15f);
         }
 
         HideAll();
@@ -729,32 +740,38 @@ public class PlotSequencer : MonoBehaviour
         }
 
         textBoxPanel.SetActive(true);
+        NormalizeDialogueTextLayout();
         if (target != null)
             PositionTargetHighlight(target);
         dialogueText.text = node.text;
 
         _waitingForInput = true;
-        nextButton.onClick.RemoveAllListeners();
-        nextButton.onClick.AddListener(() => _waitingForInput = false);
-
-        if (node.delay > 0)
+        if (nextButton != null)
         {
-            float timer = 0f;
-            while (_waitingForInput && timer < node.delay)
+            var nbCg = nextButton.GetComponent<CanvasGroup>();
+            if (nbCg != null)
             {
-                if (target != null) PositionTargetHighlight(target);
-                timer += Time.deltaTime;
-                yield return null;
+                nbCg.interactable = true;
+                nbCg.blocksRaycasts = true;
             }
-            _waitingForInput = false; // Force advance if timer expires
+            nextButton.onClick.RemoveAllListeners();
+            nextButton.onClick.AddListener(() => _waitingForInput = false);
         }
-        else
+
+        var boxBtn = textBoxPanel.GetComponent<Button>();
+        if (boxBtn == null)
         {
-            while (_waitingForInput)
-            {
-                if (target != null) PositionTargetHighlight(target);
-                yield return null;
-            }
+            boxBtn = textBoxPanel.AddComponent<Button>();
+            boxBtn.transition = Selectable.Transition.None;
+        }
+        boxBtn.onClick.RemoveAllListeners();
+        boxBtn.onClick.AddListener(() => _waitingForInput = false);
+
+        // Always wait for the player to click the text box / screen to advance dialogue
+        while (_waitingForInput)
+        {
+            if (target != null) PositionTargetHighlight(target);
+            yield return null;
         }
 
         HideAll();
@@ -1679,14 +1696,16 @@ public class PlotSequencer : MonoBehaviour
         // When placed at the bottom, raise Y slightly and shift slightly right so it clears the Unit Info panel at bottom-left.
         if (placeAtTop)
         {
-            textRect.sizeDelta = new Vector2(-620f, 280f);
+            textRect.sizeDelta = new Vector2(-620f, 305f);
             textRect.anchoredPosition = new Vector2(-70f, 265f);
         }
         else
         {
-            textRect.sizeDelta = new Vector2(-560f, 285f);
+            textRect.sizeDelta = new Vector2(-560f, 310f);
             textRect.anchoredPosition = new Vector2(45f, -268f);
         }
+
+        NormalizeDialogueTextLayout();
     }
 
     private void ApplyDefaultBottomTextBoxLayout()
@@ -1694,8 +1713,30 @@ public class PlotSequencer : MonoBehaviour
         if (textBoxPanel == null) return;
         var textRect = textBoxPanel.GetComponent<RectTransform>();
         if (textRect == null) return;
-        textRect.sizeDelta = new Vector2(-560f, 285f);
+        textRect.sizeDelta = new Vector2(-560f, 310f);
         textRect.anchoredPosition = new Vector2(45f, -268f);
+        NormalizeDialogueTextLayout();
+    }
+
+    private void NormalizeDialogueTextLayout()
+    {
+        if (dialogueText == null) return;
+        var dlgRect = dialogueText.rectTransform;
+        if (dlgRect != null)
+        {
+            dlgRect.anchorMin = new Vector2(0f, 0f);
+            dlgRect.anchorMax = new Vector2(1f, 1f);
+            dlgRect.pivot = new Vector2(0.5f, 0.5f);
+            dlgRect.offsetMin = new Vector2(88f, 26f);
+            dlgRect.offsetMax = new Vector2(-88f, -76f);
+        }
+
+        dialogueText.enableAutoSizing = true;
+        dialogueText.fontSizeMin = 20f;
+        dialogueText.fontSizeMax = 42f;
+        dialogueText.textWrappingMode = TextWrappingModes.Normal;
+        dialogueText.overflowMode = TextOverflowModes.Ellipsis;
+        dialogueText.color = Color.white;
     }
 
     void HideAll()

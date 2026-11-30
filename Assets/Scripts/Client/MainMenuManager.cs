@@ -234,6 +234,10 @@ public class MainMenuManager : MonoBehaviour
         }
 
         var profile = JsonUtility.FromJson<PlayerProfileResponse>(request.downloadHandler.text);
+        PlayerSession.OnboardingStage = string.IsNullOrEmpty(profile.onboardingStage)
+            ? "Completed"
+            : profile.onboardingStage;
+
         profileText.text = Loc.Format(LocTables.MainMenu, LocKeys.MainMenu.ProfileFormat, profile.level, profile.experience);
 
         if (gemsText != null)

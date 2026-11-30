@@ -38,6 +38,14 @@ public static class PlayerSession
     public static int SelectedStoryChapterId { get; set; } = 0;
     public static int SelectedStorySceneId   { get; set; } = 1;
 
+    /// <summary>
+    /// Post-Chapter 0 guided meta-tutorial state synced from PlayerProfile:
+    /// "PendingChapter0" | "NeedGacha" | "NeedUnitConfig" | "Completed"
+    /// </summary>
+    public static string OnboardingStage { get; set; } = "Completed";
+    public static bool IsMetaOnboardingActive =>
+        OnboardingStage == "NeedGacha" || OnboardingStage == "NeedUnitConfig";
+
     public static void Clear()
     {
         Token    = string.Empty;
@@ -51,5 +59,6 @@ public static class PlayerSession
         IsStoryReplay       = false;
         SelectedStoryChapterId = 0;
         SelectedStorySceneId   = 1;
+        OnboardingStage        = "Completed";
     }
 }

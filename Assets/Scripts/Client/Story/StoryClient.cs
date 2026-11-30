@@ -340,7 +340,7 @@ public static class StoryClient
             // When finishing the initial AutoResumed Chapter 0 tutorial chain (which advances to C1_S1 with autoResume=false),
             // return to 3_MainMenu. For all other scenes (Ch1..Ch3), return to 10_StoryProgress.
             bool justFinishedChapter0AutoResumeChain =
-                PlayerSession.IsAutoResumed && progress.chapterId == 1 && progress.sceneId == 1;
+                (PlayerSession.IsAutoResumed || progress.advancedFromPrev) && progress.chapterId == 1 && progress.sceneId == 1;
 
             PlayerSession.IsAutoResumed = false;
 

@@ -16,26 +16,74 @@ MonoBehaviour:
   sceneId: 6
   nodes:
   - type: 0
-    text: This is the Unit Configuration chamber, where you attune each warrior's class, relics, and skills.
+    text: This is the Unit Configuration chamber, where you attune each warrior's class skills, weapons, and trinket relics.
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
-    delay: 3
+    delay: 0.3
     targetWaitTimeout: 10
   - type: 0
     text: Review HP, Speed, and SP capacity carefully. Higher Speed determines who strikes first when delayed attacks resolve.
     tutorialTargetId: StatPanel
     targetCell: {x: 0, y: 0}
-    delay: 3
+    delay: 0.3
     targetWaitTimeout: 10
-  - type: 0
-    text: Always verify your Movement, Weapon, Class, and Trinket skills here before marching to the front.
-    tutorialTargetId: SkillSlots
+  - type: 1
+    text: "Step 1 (Select Skill Slot): Click this armament slot to view the skills and relics available for your warrior."
+    tutorialTargetId: UC_SLOT
     targetCell: {x: 0, y: 0}
-    delay: 3
+    delay: 0.4
+    targetWaitTimeout: 10
+  - type: 1
+    text: "Step 2 (Equip Skill): Select this option from the list to equip its skill onto your warrior."
+    tutorialTargetId: UC_OPT_AVAILABLE
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10
+  - type: 1
+    text: "Step 3 (Swap Skill): Click the slot again to inspect the equipped skill's range and targeting pattern."
+    tutorialTargetId: UC_SLOT
+    targetCell: {x: 0, y: 0}
+    delay: 0.4
+    targetWaitTimeout: 10
+  - type: 1
+    text: Press Change to compare options and switch to a different skill or upgraded relic!
+    tutorialTargetId: UC_BTN_CHANGE
+    targetCell: {x: 0, y: 0}
+    delay: 0.4
+    targetWaitTimeout: 10
+  - type: 1
+    text: Select this second option to swap skills and adapt your warrior's combat stats!
+    tutorialTargetId: UC_OPT_AVAILABLE
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10
+  - type: 1
+    text: "Step 4 (Unequip): Open the slot once more to learn how to unequip a skill or relic."
+    tutorialTargetId: UC_SLOT
+    targetCell: {x: 0, y: 0}
+    delay: 0.4
+    targetWaitTimeout: 10
+  - type: 1
+    text: Press Unequip to remove the current selection and free it up for other allies.
+    tutorialTargetId: UC_BTN_UNEQUIP
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10
+  - type: 1
+    text: "Step 5 (Re-Equip & Finish): Never march into battle with an empty slot! Click the slot to equip your skill back."
+    tutorialTargetId: UC_SLOT
+    targetCell: {x: 0, y: 0}
+    delay: 0.4
+    targetWaitTimeout: 10
+  - type: 1
+    text: Equip your armament back so your warrior enters battle at full strength!
+    tutorialTargetId: UC_OPT_AVAILABLE
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
     targetWaitTimeout: 10
   - type: 5
     text: Your awakening is complete, Pactkeeper Varek. Return to the Sanctum—the war for the realm begins now!
     tutorialTargetId: MainMenuButton
     targetCell: {x: 0, y: 0}
-    delay: 3
+    delay: 0.5
     targetWaitTimeout: 10

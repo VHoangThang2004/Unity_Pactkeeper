@@ -16,12 +16,19 @@ public class OptionItem : MonoBehaviour
     static readonly Color32 AvailableColor = new Color32(0xFF, 0xEB, 0x04, 0xFF);
     static readonly Color32 UnequipColor = new Color32(0xF4, 0xA4, 0x60, 0xFF);
 
+    public Button EquipButton => equipButton;
+    public string OptionName => nameText != null ? nameText.text : string.Empty;
+    public bool IsUnequipOption { get; private set; }
+    public bool IsCurrentlyEquipped { get; private set; }
+
     public void Setup(string name, bool isEquipped, bool equippedByOther, Sprite icon, Action onEquip, bool isUnequip = false)
     {
+        IsUnequipOption = isUnequip;
         if (nameText != null) nameText.text = name;
         if (iconImage != null) iconImage.sprite = icon;
 
         bool isUsing = isEquipped && !equippedByOther;
+        IsCurrentlyEquipped = isUsing;
         UsingIndicator?.SetActive(isUsing);
         OtherEquippedIndicator?.SetActive(equippedByOther && !isEquipped);
 

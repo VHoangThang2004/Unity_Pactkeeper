@@ -21,6 +21,7 @@ public class PlayerProfileResponse
     public OwnedUnitDto[] ownedUnits;
     public OwnedWeaponDto[] ownedWeapons;
     public OwnedTrinketDto[] ownedTrinkets;
+    public string onboardingStage;
 }
 
 [System.Serializable]

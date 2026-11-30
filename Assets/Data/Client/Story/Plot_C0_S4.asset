@@ -19,17 +19,35 @@ MonoBehaviour:
     text: The ambush is broken, Varek. Welcome to the Sanctum—from here, we rebuild our decimated squad and prepare to end this war.
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
-    delay: 3
+    delay: 0.3
     targetWaitTimeout: 10
   - type: 0
-    text: A Pactkeeper fights through the warriors bound to his covenant. Let us inspect the survivors and new recruits in your roster.
+    text: The Sanctum treasury has granted you 1,600 Starter Gems! Let us visit the Gacha Hall to summon new warriors and weapons.
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
-    delay: 3
+    delay: 0.3
     targetWaitTimeout: 10
-  - type: 5
-    text: Click Unit List to muster your squad.
-    tutorialTargetId: C0S2_1
+  - type: 1
+    text: Click Gacha to enter the Summon Hall.
+    tutorialTargetId: C0S4_GACHA
     targetCell: {x: 0, y: 0}
-    delay: 3
+    delay: 0.5
+    targetWaitTimeout: 10
+  - type: 1
+    text: Perform a 10x Summon (1,500 Gems) to recruit a new warrior and unlock Tier-2 class weapons with bonus stats!
+    tutorialTargetId: C0S4_ROLL10
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 15
+  - type: 1
+    text: Magnificent! Druid and Tier-2 armaments have joined your inventory. Confirm to close the summon results.
+    tutorialTargetId: C0S4_CLOSE_RESULT
+    targetCell: {x: 0, y: 0}
+    delay: 0.4
+    targetWaitTimeout: 15
+  - type: 5
+    text: Now return from the Summon Hall so we can muster your squad in the Unit List!
+    tutorialTargetId: C0S4_BACK
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
     targetWaitTimeout: 10

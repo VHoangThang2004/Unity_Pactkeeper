@@ -245,6 +245,8 @@ public class GachaManager : MonoBehaviour
         }
 
         var profile = JsonUtility.FromJson<PlayerProfileResponse>(request.downloadHandler.text);
+        if (!string.IsNullOrEmpty(profile.onboardingStage))
+            PlayerSession.OnboardingStage = profile.onboardingStage;
         UpdateGemsDisplay(profile.gems);
     }
 
@@ -806,6 +808,21 @@ public class GachaManager : MonoBehaviour
 
             if (request.result != UnityWebRequest.Result.Success)
             {
+                // Safeguard during Chapter 0 Gacha Tutorial (C0_S4): if testing on an existing account with < 1,500 gems
+                // or before VPS redeploy, reveal the deterministic 10-item tutorial pool so C0_S4 never softlocks.
+                if (TutorialContext.IsActive && pullType == "Ten")
+                {
+                    Debug.LogWarning($"[Gacha] Tutorial pull fallback triggered ({request.error} | {request.downloadHandler?.text}). Revealing deterministic tutorial pool.");
+                    var fallbackResults = BuildTutorialFallbackResults();
+                    int fallbackTier = HighestRewardTier(fallbackResults);
+                    if (chestAnimator != null && !chestAnimator.Skip)
+                        yield return chestAnimator.PlayAndReveal(fallbackTier, () => DisplayRollResults(fallbackResults));
+                    else
+                        DisplayRollResults(fallbackResults);
+                    SetRollButtons(true);
+                    yield break;
+                }
+
                 string errMsg = "Summon failed.";
                 try
                 {
@@ -822,6 +839,8 @@ public class GachaManager : MonoBehaviour
             }
 
             var response = JsonUtility.FromJson<GachaPullResponseDto>(request.downloadHandler.text);
+            if (PlayerSession.OnboardingStage == "NeedGacha" && pullType == "Ten")
+                PlayerSession.OnboardingStage = "NeedUnitConfig";
             UpdateGemsDisplay(response.gemsRemaining);
             int tier = HighestRewardTier(response.results);
             if (chestAnimator != null && !chestAnimator.Skip)
@@ -988,6 +1007,11 @@ public class GachaManager : MonoBehaviour
 
     public void OnClickReturnMainMenu()
     {
+        if (TutorialContext.IsActive)
+        {
+            Debug.Log("[Gacha] Tutorial active - deferring scene transition to StoryScene manager.");
+            return;
+        }
         if (sceneConfig == null)
         {
             SceneManager.LoadScene("3_MainMenu");
@@ -996,6 +1020,23 @@ public class GachaManager : MonoBehaviour
         {
             SceneManager.LoadScene(sceneConfig.mainMenuScene);
         }
+    }
+
+    private static GachaPullResultItemDto[] BuildTutorialFallbackResults()
+    {
+        return new GachaPullResultItemDto[]
+        {
+            new() { reward = new RewardDto { type = "Unit",    definitionId = 6,  classId = 6, amount = 1 }, isDuplicate = false, compensationGems = 0 },
+            new() { reward = new RewardDto { type = "Weapon",  definitionId = 7,  classId = 1, amount = 1 }, isDuplicate = false, compensationGems = 0 },
+            new() { reward = new RewardDto { type = "Weapon",  definitionId = 8,  classId = 2, amount = 1 }, isDuplicate = false, compensationGems = 0 },
+            new() { reward = new RewardDto { type = "Weapon",  definitionId = 9,  classId = 3, amount = 1 }, isDuplicate = false, compensationGems = 0 },
+            new() { reward = new RewardDto { type = "Weapon",  definitionId = 10, classId = 4, amount = 1 }, isDuplicate = false, compensationGems = 0 },
+            new() { reward = new RewardDto { type = "Weapon",  definitionId = 11, classId = 5, amount = 1 }, isDuplicate = false, compensationGems = 0 },
+            new() { reward = new RewardDto { type = "Weapon",  definitionId = 12, classId = 6, amount = 1 }, isDuplicate = false, compensationGems = 0 },
+            new() { reward = new RewardDto { type = "Trinket", definitionId = 5,  classId = 0, amount = 1 }, isDuplicate = false, compensationGems = 0 },
+            new() { reward = new RewardDto { type = "Trinket", definitionId = 6,  classId = 0, amount = 1 }, isDuplicate = false, compensationGems = 0 },
+            new() { reward = new RewardDto { type = "Trinket", definitionId = 7,  classId = 0, amount = 1 }, isDuplicate = false, compensationGems = 0 },
+        };
     }
 
     // -------------------------------------------------------

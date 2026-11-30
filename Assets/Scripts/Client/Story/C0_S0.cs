@@ -46,10 +46,17 @@ public class C0_S0 : MonoBehaviour
     private bool _isFinishing = false;
 
     private Image _backdropImage;
+    private GameObject _stageGo;
     private TMP_Text _placeholderBadgeText;
     private TMP_Text _speakerText;
     private TMP_Text _dialogueText;
     private TMP_Text _stepCounterText;
+
+    void OnDestroy()
+    {
+        if (_stageGo != null)
+            Destroy(_stageGo);
+    }
 
     void Start()
     {
@@ -265,7 +272,12 @@ public class C0_S0 : MonoBehaviour
 
         StartCoroutine(StoryClient.CompleteAndAdvance(
             config, this,
-            next => StoryClient.RouteToStoryScene(next, config, this),
+            next =>
+            {
+                if (_stageGo != null)
+                    Destroy(_stageGo);
+                StoryClient.RouteToStoryScene(next, config, this);
+            },
             () =>
             {
                 Debug.LogWarning("[C0_S0] Story advance failed.");
@@ -276,9 +288,30 @@ public class C0_S0 : MonoBehaviour
         ));
     }
 
+    private Canvas ResolveSceneCanvas()
+    {
+        if (nameInputField != null)
+        {
+            var inputCanvas = nameInputField.GetComponentInParent<Canvas>();
+            if (inputCanvas != null && inputCanvas.gameObject.scene == gameObject.scene)
+                return inputCanvas;
+        }
+
+        foreach (var root in gameObject.scene.GetRootGameObjects())
+        {
+            if (root.GetComponent<StoryReplayBarUI>() != null)
+                continue;
+            var c = root.GetComponentInChildren<Canvas>(true);
+            if (c != null)
+                return c;
+        }
+
+        return FindAnyObjectByType<Canvas>();
+    }
+
     private void BuildVisualNovelStage()
     {
-        Canvas canvas = FindAnyObjectByType<Canvas>();
+        Canvas canvas = ResolveSceneCanvas();
         if (canvas == null) return;
 
         TMP_FontAsset sharedFont = nameInputField != null && nameInputField.textComponent != null
@@ -300,7 +333,10 @@ public class C0_S0 : MonoBehaviour
         }
 
         // Root full-screen stage
+        if (_stageGo != null)
+            Destroy(_stageGo);
         var stageGo = new GameObject("C0_S0_VisualNovelStage", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        _stageGo = stageGo;
         stageGo.transform.SetParent(canvas.transform, false);
         var stageRt = stageGo.GetComponent<RectTransform>();
         stageRt.anchorMin = Vector2.zero;
