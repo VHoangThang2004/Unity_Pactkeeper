@@ -77,9 +77,6 @@ public class TopUpManager : MonoBehaviour
         HidePanel();
     }
 
-    private readonly List<TopUpPackDto> _boundPacks = new List<TopUpPackDto>();
-    private TMP_Text _mainMenuGemsText;
-
     void OnDestroy()
     {
         if (closeButton != null)
@@ -98,6 +95,9 @@ public class TopUpManager : MonoBehaviour
             Destroy(_resultDialog.gameObject);
     }
 
+    private readonly List<TopUpPackDto> _boundPacks = new List<TopUpPackDto>();
+    private TMP_Text _mainMenuGemsText;
+
     public void Open()
     {
         RefreshGemBalanceFromMainMenu();
@@ -114,6 +114,7 @@ public class TopUpManager : MonoBehaviour
     }
     private TutorialDialogBoxUI _resultDialog;
     private bool _isFetchingPacks = false;
+    private bool _isCreatingOrder = false;
 
     /// <summary>
     /// Initiates Direct Checkout for the clicked package slot via POST /api/payment/create-order
@@ -143,8 +144,6 @@ public class TopUpManager : MonoBehaviour
 
         StartCoroutine(CreateOrderAndOpenCheckoutRoutine(packId, selectedPack));
     }
-    private bool _isCreatingOrder = false;
-
     private bool _pendingBalanceRefresh = false;
     private long _pendingOrderCode = 0;
     private string _pendingPackName = null;
@@ -332,12 +331,11 @@ public class TopUpManager : MonoBehaviour
         SetPackageButtonsInteractable(false);
 
         string baseUrl = GetTrimmedWebBaseUrl();
-        string returnUrl = string.IsNullOrEmpty(baseUrl)
-            ? "https://pactkeeper-web.vercel.app/payment/success"
-            : $"{baseUrl}/payment/success";
-        string cancelUrl = string.IsNullOrEmpty(baseUrl)
-            ? $"https://pactkeeper-web.vercel.app/payment/cancel?packId={UnityWebRequest.EscapeURL(packId)}"
-            : $"{baseUrl}/payment/cancel?packId={UnityWebRequest.EscapeURL(packId)}";
+        string resolvedBase = string.IsNullOrEmpty(baseUrl)
+            ? "https://pactkeeper-web.vercel.app"
+            : baseUrl;
+        string returnUrl = $"{resolvedBase}/payment/success?source=ingame";
+        string cancelUrl = $"{resolvedBase}/payment/cancel?source=ingame";
 
         var payload = new CreateOrderRequestDto
         {
