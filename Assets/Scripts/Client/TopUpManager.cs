@@ -1,16 +1,19 @@
-using UnityEngine;
-using UnityEngine.UI;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using TMPro;
+using UnityEngine;
+using UnityEngine.Networking;
+using UnityEngine.UI;
 
 /// <summary>
 /// Manages the Top-Up panel in MainMenu.
-/// Opens an in-game overlay that displays top-up package options
-/// and lets the player open the web top-up portal in their browser.
-///
-/// SSO: The player's JWT (PlayerSession.Token) is appended to the URL so the
-/// web app can auto-authenticate without asking for Google login again.
-/// The web app should verify the token via GET /api/PlayerProfile before
-/// trusting the session.
+/// Dynamically fetches available packs from GET /api/topuppack, binds them to the
+/// existing packageButtons slots, and performs Direct Checkout via
+/// POST /api/payment/create-order (using PlayerSession.Token in Authorization header —
+/// NEVER placing JWT on the browser URL).
 /// </summary>
 public class TopUpManager : MonoBehaviour
 {
@@ -21,18 +24,35 @@ public class TopUpManager : MonoBehaviour
     [Header("Currency Display")]
     [SerializeField] private TMP_Text gemBalanceText;
 
+    [Header("Backend")]
+    [SerializeField] private BackendConfig backendConfig;
+
     [Header("Web Portal")]
-    [Tooltip("URL of the deployed Vercel top-up web app.")]
-    [SerializeField] private string topUpWebUrl = "https://your-topup-site.vercel.app";
+    [Tooltip("Base URL of the deployed Vercel top-up web app (no trailing slash needed).")]
+    [SerializeField] private string topUpWebUrl = "https://pactkeeper-web.vercel.app";
 
-    [Tooltip("When enabled, appends the player's JWT as ?token=<jwt> so the web app can skip the Google login step.")]
-    [SerializeField] private bool appendAuthToken = true;
-
-    [Header("Package Buttons (optional)")]
-    [Tooltip("Assign package buttons in order. Each button opens the web portal with the matching package query param.")]
+    [Header("Package Buttons")]
+    [Tooltip("Assign package buttons in order. Dynamically populated from GET /api/topuppack.")]
     [SerializeField] private Button[] packageButtons;
-    [Tooltip("Package IDs passed as ?package=<id> to the web portal. Must match packageButtons array length.")]
+    [Tooltip("Fallback package IDs used only if catalog fetch fails.")]
     [SerializeField] private string[] packageIds;
+
+    private const float OrderCooldownSeconds = 1.5f;
+    private const string ResultDialogPrefabPath = "UI/TutorialDialogBox";
+
+    private readonly List<TopUpPackDto> _boundPacks = new List<TopUpPackDto>();
+    private TMP_Text _mainMenuGemsText;
+    private TutorialDialogBoxUI _resultDialog;
+    private bool _isFetchingPacks = false;
+    private bool _isCreatingOrder = false;
+    private bool _pendingBalanceRefresh = false;
+    private long _pendingOrderCode = 0;
+    private string _pendingPackName = null;
+    private int _pendingPackGems = 0;
+    private int _gemsBeforeOrder = -1;
+    private float _nextOrderAllowedTime = 0f;
+    private Coroutine _fetchPacksRoutine;
+    private Coroutine _refreshBalanceRoutine;
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
 
@@ -41,13 +61,15 @@ public class TopUpManager : MonoBehaviour
         if (closeButton != null)
             closeButton.onClick.AddListener(Close);
 
-        // Wire individual package buttons
-        for (int i = 0; i < packageButtons.Length; i++)
+        if (packageButtons != null)
         {
-            if (packageButtons[i] == null) continue;
+            for (int i = 0; i < packageButtons.Length; i++)
+            {
+                if (packageButtons[i] == null) continue;
 
-            int idx = i; // capture for lambda closure
-            packageButtons[i].onClick.AddListener(() => OpenWebPortal(idx));
+                int idx = i;
+                packageButtons[i].onClick.AddListener(() => OpenWebPortal(idx));
+            }
         }
 
         HidePanel();
@@ -58,19 +80,57 @@ public class TopUpManager : MonoBehaviour
         if (closeButton != null)
             closeButton.onClick.RemoveListener(Close);
 
-        for (int i = 0; i < packageButtons.Length; i++)
+        if (packageButtons != null)
         {
-            if (packageButtons[i] != null)
-                packageButtons[i].onClick.RemoveAllListeners();
+            for (int i = 0; i < packageButtons.Length; i++)
+            {
+                if (packageButtons[i] != null)
+                    packageButtons[i].onClick.RemoveAllListeners();
+            }
         }
+
+        if (_resultDialog != null)
+            Destroy(_resultDialog.gameObject);
+    }
+
+    void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus || !_pendingBalanceRefresh)
+            return;
+
+        if (!PlayerSession.IsLoggedIn || backendConfig == null)
+        {
+            _pendingBalanceRefresh = false;
+            return;
+        }
+
+        if (_refreshBalanceRoutine != null)
+            StopCoroutine(_refreshBalanceRoutine);
+        _refreshBalanceRoutine = StartCoroutine(ReconcilePendingOrderAndNotifyRoutine());
     }
 
     // ── Public API (called from MainMenuManager or UI buttons) ───────────────
 
+    /// <summary>
+    /// Injects BackendConfig and MainMenu Gem display text from MainMenuManager
+    /// so 3_MainMenu.unity requires no manual Inspector edits.
+    /// </summary>
+    public void Configure(BackendConfig config, TMP_Text mainMenuGemsText = null)
+    {
+        if (config != null)
+            backendConfig = config;
+        if (mainMenuGemsText != null)
+            _mainMenuGemsText = mainMenuGemsText;
+    }
+
     public void Open()
     {
-        RefreshGemBalance();
+        RefreshGemBalanceFromMainMenu();
         this.OpenPanel(panel);
+
+        if (_fetchPacksRoutine != null)
+            StopCoroutine(_fetchPacksRoutine);
+        _fetchPacksRoutine = StartCoroutine(FetchAndBindPacksRoutine());
     }
 
     public void Close()
@@ -78,102 +138,555 @@ public class TopUpManager : MonoBehaviour
         this.ClosePanel(panel);
     }
 
-    // ── Web Portal ───────────────────────────────────────────────────────────
-
     /// <summary>
-    /// Opens the top-up web portal without a specific package pre-selected.
-    /// Called by the "Go to Top-Up Site" button.
+    /// Opens the public top-up web portal without any JWT or package query params.
+    /// Called by the "TopUp Web URL" button.
     /// </summary>
     public void OpenWebPortalDefault()
     {
-        OpenUrl(BuildUrl(null));
-    }
-
-    /// <summary>
-    /// Opens the web portal with a specific package pre-selected via query param.
-    /// </summary>
-    /// <param name="packageIndex">Index into the packageIds array.</param>
-    public void OpenWebPortal(int packageIndex)
-    {
-        bool hasPackageId = packageIds != null
-                            && packageIndex >= 0
-                            && packageIndex < packageIds.Length
-                            && !string.IsNullOrEmpty(packageIds[packageIndex]);
-
-        string packageId = hasPackageId ? packageIds[packageIndex] : null;
-        OpenUrl(BuildUrl(packageId));
-    }
-
-    // ── URL Construction ─────────────────────────────────────────────────────
-
-    /// <summary>
-    /// Builds the final URL with optional package and auth token query params.
-    /// </summary>
-    /// <param name="packageId">
-    /// If non-null, appended as ?package=<id> (or &amp;package=<id>).
-    /// </param>
-    string BuildUrl(string packageId)
-    {
-        if (string.IsNullOrWhiteSpace(topUpWebUrl))
+        string baseUrl = GetTrimmedWebBaseUrl();
+        if (string.IsNullOrEmpty(baseUrl))
         {
             Debug.LogWarning("[TopUpManager] Top-up URL is not configured.");
-            return string.Empty;
+            return;
         }
 
-        // Determine the separator for the first query param
-        bool alreadyHasQuery = topUpWebUrl.Contains("?");
-        char sep = alreadyHasQuery ? '&' : '?';
+        _pendingOrderCode = 0;
+        _pendingPackName = null;
+        _pendingPackGems = 0;
+        _gemsBeforeOrder = ReadCurrentGemsFromUI();
+        _pendingBalanceRefresh = true;
+        OpenUrl($"{baseUrl}/profile/topup");
+    }
 
-        string url = topUpWebUrl;
+    /// <summary>
+    /// Initiates Direct Checkout for the clicked package slot via POST /api/payment/create-order
+    /// and opens the returned PayOS checkoutUrl in the browser.
+    /// </summary>
+    public void OpenWebPortal(int packageIndex)
+    {
+        if (_isFetchingPacks || _isCreatingOrder || Time.unscaledTime < _nextOrderAllowedTime)
+            return;
 
-        // Append auth token for SSO so the web app can skip Google login
-        if (appendAuthToken && !string.IsNullOrEmpty(PlayerSession.Token))
+        string packId = ResolvePackId(packageIndex);
+        if (string.IsNullOrEmpty(packId))
         {
-            url += $"{sep}token={UnityEngine.Networking.UnityWebRequest.EscapeURL(PlayerSession.Token)}";
-            sep = '&'; // all subsequent params use &
+            Debug.LogWarning($"[TopUpManager] No packId available for slot index {packageIndex}.");
+            return;
         }
 
-        // Append package id if provided
-        if (!string.IsNullOrEmpty(packageId))
+        if (backendConfig == null || !PlayerSession.IsLoggedIn)
         {
-            url += $"{sep}package={UnityEngine.Networking.UnityWebRequest.EscapeURL(packageId)}";
+            Debug.LogWarning("[TopUpManager] Cannot create payment order: missing BackendConfig or login session.");
+            return;
         }
 
-        return url;
+        TopUpPackDto selectedPack = (packageIndex >= 0 && packageIndex < _boundPacks.Count)
+            ? _boundPacks[packageIndex]
+            : null;
+
+        StartCoroutine(CreateOrderAndOpenCheckoutRoutine(packId, selectedPack));
+    }
+
+    // ── Dynamic Pack Binding (GET /api/topuppack) ────────────────────────────
+
+    private IEnumerator FetchAndBindPacksRoutine()
+    {
+        _isFetchingPacks = true;
+        SetPackageButtonsInteractable(false);
+
+        if (backendConfig == null)
+        {
+            Debug.LogWarning("[TopUpManager] BackendConfig is null; using fallback packageIds if configured.");
+            _isFetchingPacks = false;
+            ApplyFallbackInteractivity();
+            _fetchPacksRoutine = null;
+            yield break;
+        }
+
+        string endpoint = $"{backendConfig.backendUrl.TrimEnd('/')}/api/topuppack";
+        using var req = UnityWebRequest.Get(endpoint);
+        if (PlayerSession.IsLoggedIn)
+            backendConfig.SetHeaders(req, PlayerSession.Token);
+        else
+            req.SetRequestHeader("Accept", "application/json");
+
+        yield return req.SendWebRequest();
+
+        if (req.result != UnityWebRequest.Result.Success)
+        {
+            Debug.LogWarning($"[TopUpManager] Failed to fetch top-up packs: {req.error}");
+            _isFetchingPacks = false;
+            ApplyFallbackInteractivity();
+            _fetchPacksRoutine = null;
+            yield break;
+        }
+
+        string rawJson = req.downloadHandler != null ? req.downloadHandler.text : string.Empty;
+        TopUpPackListWrapper wrapper = null;
+        if (!string.IsNullOrWhiteSpace(rawJson))
+        {
+            try
+            {
+                wrapper = JsonUtility.FromJson<TopUpPackListWrapper>($"{{\"items\":{rawJson}}}");
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[TopUpManager] Failed to parse /api/topuppack JSON: {ex.Message}");
+            }
+        }
+
+        _boundPacks.Clear();
+        if (wrapper?.items != null)
+        {
+            for (int i = 0; i < wrapper.items.Length; i++)
+            {
+                var p = wrapper.items[i];
+                if (p != null && p.isAvailable && !string.IsNullOrEmpty(p.id))
+                    _boundPacks.Add(p);
+            }
+        }
+
+        _boundPacks.Sort((a, b) => a.priceVnd.CompareTo(b.priceVnd));
+        BindPacksToSlots();
+
+        _isFetchingPacks = false;
+        SetPackageButtonsInteractable(!_isCreatingOrder);
+        _fetchPacksRoutine = null;
+    }
+
+    private void BindPacksToSlots()
+    {
+        if (packageButtons == null || packageButtons.Length == 0)
+            return;
+
+        for (int i = 0; i < packageButtons.Length; i++)
+        {
+            Button btn = packageButtons[i];
+            if (btn == null) continue;
+
+            if (i < _boundPacks.Count)
+            {
+                TopUpPackDto pack = _boundPacks[i];
+                btn.gameObject.SetActive(true);
+                BindButtonTexts(btn, pack);
+            }
+            else
+            {
+                btn.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private static void BindButtonTexts(Button btn, TopUpPackDto pack)
+    {
+        Transform amountTf = btn.transform.Find("Amount");
+        Transform priceTf = btn.transform.Find("Price");
+
+        TMP_Text amountText = amountTf != null ? amountTf.GetComponent<TMP_Text>() : null;
+        TMP_Text priceText = priceTf != null ? priceTf.GetComponent<TMP_Text>() : null;
+
+        if (amountText == null || priceText == null)
+        {
+            TMP_Text[] allTexts = btn.GetComponentsInChildren<TMP_Text>(true);
+            if (amountText == null && allTexts.Length > 0)
+                amountText = allTexts[0];
+            if (priceText == null && allTexts.Length > 1)
+                priceText = allTexts[1];
+        }
+
+        if (amountText != null)
+            amountText.text = FormatGemsAmount(pack.gemsAmount);
+
+        if (priceText != null)
+            priceText.text = FormatVndPrice(pack.priceVnd);
+    }
+
+    // ── Direct Checkout (POST /api/payment/create-order) ─────────────────────
+
+    private IEnumerator CreateOrderAndOpenCheckoutRoutine(string packId, TopUpPackDto selectedPack)
+    {
+        _isCreatingOrder = true;
+        SetPackageButtonsInteractable(false);
+
+        string baseUrl = GetTrimmedWebBaseUrl();
+        string returnUrl = string.IsNullOrEmpty(baseUrl)
+            ? "https://pactkeeper-web.vercel.app/payment/success"
+            : $"{baseUrl}/payment/success";
+        string cancelUrl = string.IsNullOrEmpty(baseUrl)
+            ? $"https://pactkeeper-web.vercel.app/payment/cancel?packId={UnityWebRequest.EscapeURL(packId)}"
+            : $"{baseUrl}/payment/cancel?packId={UnityWebRequest.EscapeURL(packId)}";
+
+        var payload = new CreateOrderRequestDto
+        {
+            packId = packId,
+            returnUrl = returnUrl,
+            cancelUrl = cancelUrl,
+        };
+
+        string json = JsonUtility.ToJson(payload);
+        byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
+
+        string endpoint = $"{backendConfig.backendUrl.TrimEnd('/')}/api/payment/create-order";
+        using var req = new UnityWebRequest(endpoint, "POST");
+        req.uploadHandler = new UploadHandlerRaw(bodyRaw);
+        req.downloadHandler = new DownloadHandlerBuffer();
+        backendConfig.SetHeaders(req, PlayerSession.Token);
+        req.SetRequestHeader("Content-Type", "application/json");
+
+        yield return req.SendWebRequest();
+
+        if (req.result != UnityWebRequest.Result.Success)
+        {
+            string errDetail = req.downloadHandler != null ? req.downloadHandler.text : req.error;
+            Debug.LogWarning($"[TopUpManager] create-order failed for pack '{packId}': {req.error} ({errDetail})");
+            _isCreatingOrder = false;
+            SetPackageButtonsInteractable(!_isFetchingPacks);
+            yield break;
+        }
+
+        CreateOrderResponseDto resp = null;
+        try
+        {
+            resp = JsonUtility.FromJson<CreateOrderResponseDto>(req.downloadHandler.text);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[TopUpManager] Failed to parse create-order response: {ex.Message}");
+        }
+
+        if (resp != null && !string.IsNullOrWhiteSpace(resp.checkoutUrl))
+        {
+            _pendingOrderCode = resp.orderCode;
+            _pendingPackName = selectedPack != null && !string.IsNullOrEmpty(selectedPack.name)
+                ? selectedPack.name
+                : "Top-Up Pack";
+            _pendingPackGems = selectedPack != null ? selectedPack.gemsAmount : 0;
+            _gemsBeforeOrder = ReadCurrentGemsFromUI();
+            _pendingBalanceRefresh = true;
+            _nextOrderAllowedTime = Time.unscaledTime + OrderCooldownSeconds;
+            OpenUrl(resp.checkoutUrl);
+
+            // Keep buttons briefly disabled during cooldown to prevent accidental double-click duplicate orders
+            yield return new WaitForSecondsRealtime(OrderCooldownSeconds);
+        }
+        else
+        {
+            Debug.LogWarning("[TopUpManager] create-order response did not include a valid checkoutUrl.");
+        }
+
+        _isCreatingOrder = false;
+        SetPackageButtonsInteractable(!_isFetchingPacks);
+    }
+
+    // ── Payment Reconciliation, Gem Sync & Result UI Notification ────────────
+
+    private IEnumerator ReconcilePendingOrderAndNotifyRoutine()
+    {
+        string orderStatus = null;
+        long orderCode = _pendingOrderCode;
+        string packName = _pendingPackName;
+        int packGems = _pendingPackGems;
+        int gemsBefore = _gemsBeforeOrder;
+
+        // 1. If we created a direct order from Unity, actively reconcile its PayOS status first
+        if (orderCode > 0)
+        {
+            string syncEndpoint = $"{backendConfig.backendUrl.TrimEnd('/')}/api/payment/sync/{orderCode}";
+            using var syncReq = new UnityWebRequest(syncEndpoint, "POST");
+            syncReq.uploadHandler = new UploadHandlerRaw(Array.Empty<byte>());
+            syncReq.downloadHandler = new DownloadHandlerBuffer();
+            backendConfig.SetHeaders(syncReq, PlayerSession.Token);
+            yield return syncReq.SendWebRequest();
+
+            if (syncReq.result == UnityWebRequest.Result.Success && syncReq.downloadHandler != null)
+            {
+                try
+                {
+                    var syncResp = JsonUtility.FromJson<PaymentSyncResponseDto>(syncReq.downloadHandler.text);
+                    orderStatus = syncResp?.status?.ToUpperInvariant();
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[TopUpManager] Failed to parse payment sync response: {ex.Message}");
+                }
+            }
+        }
+
+        // 2. Always fetch fresh PlayerProfile to update Gem display on Main Menu & Top-Up Panel
+        int updatedGems = -1;
+        string profileEndpoint = $"{backendConfig.backendUrl.TrimEnd('/')}/api/PlayerProfile";
+        using var profileReq = UnityWebRequest.Get(profileEndpoint);
+        backendConfig.SetHeaders(profileReq, PlayerSession.Token);
+        yield return profileReq.SendWebRequest();
+
+        if (profileReq.result == UnityWebRequest.Result.Success && profileReq.downloadHandler != null)
+        {
+            try
+            {
+                var profile = JsonUtility.FromJson<PlayerProfileBalanceDto>(profileReq.downloadHandler.text);
+                if (profile != null)
+                {
+                    updatedGems = profile.gems;
+                    ApplyGemBalanceToUI(profile.gems);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[TopUpManager] Failed to parse PlayerProfile during gem refresh: {ex.Message}");
+            }
+        }
+
+        int gemDelta = (updatedGems >= 0 && gemsBefore >= 0) ? (updatedGems - gemsBefore) : 0;
+
+        // 3. Present clear UI notification based on verified payment status
+        if (orderStatus == "PAID" || (orderCode == 0 && gemDelta > 0))
+        {
+            int creditedGems = gemDelta > 0 ? gemDelta : packGems;
+            ClearPendingOrderTracking();
+
+            string packLabel = !string.IsNullOrEmpty(packName) ? $" ({packName})" : string.Empty;
+            string receivedLine = creditedGems > 0
+                ? $"Payment confirmed{packLabel}! You received +{FormatGemsAmount(creditedGems)} Gems."
+                : $"Payment confirmed{packLabel}! Rewards have been credited to your account.";
+            string balanceLine = updatedGems >= 0
+                ? $"\nCurrent Balance: {FormatGemsAmount(updatedGems)} Gems."
+                : string.Empty;
+
+            ShowPaymentResultNotification("Top-Up Successful!", receivedLine + balanceLine);
+        }
+        else if (orderStatus == "CANCELLED" || orderStatus == "EXPIRED")
+        {
+            ClearPendingOrderTracking();
+            string packLabel = !string.IsNullOrEmpty(packName) ? $" for {packName}" : string.Empty;
+            ShowPaymentResultNotification(
+                "Payment Cancelled",
+                $"Your transaction{packLabel} was cancelled or expired. No Gems were credited.");
+        }
+        else if (orderCode > 0 && orderStatus == "PENDING")
+        {
+            // Keep _pendingBalanceRefresh = true so returning again after finishing payment still triggers sync + success popup
+            string packLabel = !string.IsNullOrEmpty(packName) ? $" for {packName}" : string.Empty;
+            string expectedGems = packGems > 0 ? $" (+{FormatGemsAmount(packGems)} Gems)" : string.Empty;
+            ShowPaymentResultNotification(
+                "Payment Pending",
+                $"Your order{packLabel}{expectedGems} is still awaiting PayOS confirmation. Complete payment in your browser and return to the game.");
+        }
+        else
+        {
+            // Generic portal visit without purchase, or transient network failure
+            ClearPendingOrderTracking();
+        }
+
+        _refreshBalanceRoutine = null;
+    }
+
+    private void ClearPendingOrderTracking()
+    {
+        _pendingBalanceRefresh = false;
+        _pendingOrderCode = 0;
+        _pendingPackName = null;
+        _pendingPackGems = 0;
+        _gemsBeforeOrder = -1;
+    }
+
+    private void ShowPaymentResultNotification(string title, string message)
+    {
+        if (_resultDialog == null)
+        {
+            var prefab = Resources.Load<TutorialDialogBoxUI>(ResultDialogPrefabPath);
+            if (prefab != null)
+            {
+                _resultDialog = Instantiate(prefab);
+                _resultDialog.name = "TopUpPaymentResultDialog";
+                _resultDialog.SetSortingOrder(980);
+            }
+        }
+
+        if (_resultDialog != null)
+        {
+            _resultDialog.SetOnPanelClick(() => _resultDialog.Hide());
+            _resultDialog.Show(title, message, DialogPosition.Center, showContinueHint: true);
+        }
+        else
+        {
+            Debug.Log($"[TopUpManager] {title}: {message}");
+        }
+    }
+
+    private int ReadCurrentGemsFromUI()
+    {
+        TMP_Text source = ResolveMainMenuGemsText() ?? gemBalanceText;
+        if (source == null || string.IsNullOrWhiteSpace(source.text))
+            return -1;
+
+        string digitsOnly = source.text.Replace(",", string.Empty).Replace(".", string.Empty).Trim();
+        return int.TryParse(digitsOnly, out int parsed) ? parsed : -1;
+    }
+
+    private void ApplyGemBalanceToUI(int gems)
+    {
+        string formatted = gems.ToString();
+
+        if (gemBalanceText != null)
+            gemBalanceText.text = formatted;
+
+        TMP_Text mainMenuText = ResolveMainMenuGemsText();
+        if (mainMenuText != null)
+            mainMenuText.text = formatted;
+    }
+
+    private void RefreshGemBalanceFromMainMenu()
+    {
+        if (gemBalanceText == null) return;
+
+        TMP_Text mainMenuText = ResolveMainMenuGemsText();
+        if (mainMenuText != null)
+        {
+            gemBalanceText.text = mainMenuText.text;
+            return;
+        }
+
+        gemBalanceText.text = "—";
+    }
+
+    private TMP_Text ResolveMainMenuGemsText()
+    {
+        if (_mainMenuGemsText != null)
+            return _mainMenuGemsText;
+
+        var gemObj = GameObject.Find("Gem");
+        if (gemObj != null)
+            _mainMenuGemsText = gemObj.GetComponentInChildren<TMP_Text>();
+
+        return _mainMenuGemsText;
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    void RefreshGemBalance()
+    private string ResolvePackId(int packageIndex)
     {
-        if (gemBalanceText == null) return;
+        if (packageIndex >= 0 && packageIndex < _boundPacks.Count && !string.IsNullOrEmpty(_boundPacks[packageIndex].id))
+            return _boundPacks[packageIndex].id;
 
-        // Try to read gems from the shared "Gem" GameObject that MainMenuManager uses
-        var gemObj = GameObject.Find("Gem");
-        if (gemObj != null)
-        {
-            var tmp = gemObj.GetComponentInChildren<TMP_Text>();
-            if (tmp != null)
-            {
-                gemBalanceText.text = tmp.text;
-                return;
-            }
-        }
+        if (packageIds != null && packageIndex >= 0 && packageIndex < packageIds.Length && !string.IsNullOrEmpty(packageIds[packageIndex]))
+            return packageIds[packageIndex];
 
-        // Fallback when gem display GameObject is not found
-        gemBalanceText.text = "—";
+        return null;
     }
 
-    void HidePanel()
+    private void ApplyFallbackInteractivity()
+    {
+        if (packageButtons == null) return;
+
+        for (int i = 0; i < packageButtons.Length; i++)
+        {
+            if (packageButtons[i] == null) continue;
+            bool hasId = !string.IsNullOrEmpty(ResolvePackId(i));
+            packageButtons[i].interactable = hasId && !_isCreatingOrder;
+        }
+    }
+
+    private void SetPackageButtonsInteractable(bool interactable)
+    {
+        if (packageButtons == null) return;
+
+        for (int i = 0; i < packageButtons.Length; i++)
+        {
+            if (packageButtons[i] == null) continue;
+            if (!interactable)
+            {
+                packageButtons[i].interactable = false;
+            }
+            else
+            {
+                bool hasId = !string.IsNullOrEmpty(ResolvePackId(i));
+                packageButtons[i].interactable = hasId && packageButtons[i].gameObject.activeSelf;
+            }
+        }
+    }
+
+    private string GetTrimmedWebBaseUrl()
+    {
+        if (string.IsNullOrWhiteSpace(topUpWebUrl))
+            return string.Empty;
+
+        string trimmed = topUpWebUrl.Trim();
+        int queryIdx = trimmed.IndexOf('?');
+        if (queryIdx >= 0)
+            trimmed = trimmed.Substring(0, queryIdx);
+
+        return trimmed.TrimEnd('/');
+    }
+
+    private static string FormatGemsAmount(int gems)
+    {
+        return gems.ToString("#,0", CultureInfo.InvariantCulture);
+    }
+
+    private static string FormatVndPrice(int priceVnd)
+    {
+        string grouped = priceVnd.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.');
+        return $"{grouped} VND";
+    }
+
+    private void HidePanel()
     {
         this.HidePanelImmediate(panel);
     }
 
-    static void OpenUrl(string url)
+    private static void OpenUrl(string url)
     {
         if (string.IsNullOrWhiteSpace(url)) return;
 
-        Debug.Log($"[TopUpManager] Opening portal.");  // token không log ra để tránh lộ
+        Debug.Log("[TopUpManager] Opening browser URL.");
         Application.OpenURL(url);
+    }
+
+    // ── DTOs ─────────────────────────────────────────────────────────────────
+
+    [Serializable]
+    private class TopUpPackListWrapper
+    {
+        public TopUpPackDto[] items = null;
+    }
+
+    [Serializable]
+    private class TopUpPackDto
+    {
+        public string id = null;
+        public string name = null;
+        public int gemsAmount = 0;
+        public int priceVnd = 0;
+        public bool isAvailable = false;
+    }
+
+    [Serializable]
+    private class CreateOrderRequestDto
+    {
+        public string packId = null;
+        public string returnUrl = null;
+        public string cancelUrl = null;
+    }
+
+    [Serializable]
+    private class CreateOrderResponseDto
+    {
+        public long orderCode = 0;
+        public string checkoutUrl = null;
+        public string status = null;
+    }
+
+    [Serializable]
+    private class PlayerProfileBalanceDto
+    {
+        public int gems = 0;
+    }
+
+    [Serializable]
+    private class PaymentSyncResponseDto
+    {
+        public string status = null;
+        public string message = null;
     }
 }

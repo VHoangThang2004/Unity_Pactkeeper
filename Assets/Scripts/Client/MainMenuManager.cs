@@ -49,6 +49,8 @@ public class MainMenuManager : MonoBehaviour
                 gemsText = gemObj.GetComponentInChildren<TMP_Text>();
         }
 
+        topUpManager?.Configure(config, gemsText);
+
         if (usernameText == null)
         {
             var profileContainer = GameObject.Find("ProfileContainer");
