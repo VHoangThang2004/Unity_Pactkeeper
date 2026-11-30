@@ -20,7 +20,7 @@ public class NormalHealEffectVisual : ClientActiveEffectBase
 
         ClientUnit sceneUnit = scene.GetSceneUnitById(result.SourceUnitId);
         if (sceneUnit == null) yield break;
-        scene.cameraController.CenterOn(sceneUnit.transform.position);
+        yield return scene.cameraController.GlideTo(sceneUnit.transform.position);
 
         if (result.TargetCells == null || result.TargetCells.Count == 0)
             yield break;

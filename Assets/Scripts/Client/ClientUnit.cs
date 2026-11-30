@@ -61,6 +61,7 @@ public class ClientUnit : MonoBehaviour
             hpBar.Init(unitData.MaxHP, BarType.EnemyHP);
         }
         spBar.Init(unitData.MaxSkillPoint, BarType.SkillPoint);
+        FaceEnemySide();
         UpdateStepUI();
         UpdateBars();
 
@@ -68,6 +69,56 @@ public class ClientUnit : MonoBehaviour
 
         StartCoroutine(AutoUpdate());
         ApplyAnimationSpeed();
+    }
+
+    // Art faces right. The board is mirrored so my team is always on the left (ClientMapLoader),
+    // so: my units face right, enemies face left. Enemies mirror body + hover marker + aura about the unit's
+    // root axis (art is centred on x = 0 by SRPG/Normalize Unit Prefabs), so they flip in place.
+    // Bars/text (UnitCanvas) and the VFX sprite (directional AtkLeft/AtkRight) are never mirrored.
+    void FaceEnemySide()
+    {
+        if (session.IsMyUnit(unitId)) return;
+        MirrorX(UnitAnimator != null ? UnitAnimator.transform : null);
+        MirrorX(hoverUnit != null ? hoverUnit.transform : null);
+        MirrorX(UnitAura != null ? UnitAura.transform : null);
+    }
+
+    // -------------------------------------------------------
+    // Flash: tint the body sprite to `color`, then fade back. VFX helper for skill visuals.
+    // -------------------------------------------------------
+    private SpriteRenderer bodyRenderer;
+    private Color bodyBaseColor = Color.white;
+    private Coroutine flashRoutine;
+
+    public void Flash(Color color, float duration)
+    {
+        if (bodyRenderer == null)
+        {
+            bodyRenderer = UnitAnimator != null ? UnitAnimator.GetComponent<SpriteRenderer>() : null;
+            if (bodyRenderer == null) return;
+            bodyBaseColor = bodyRenderer.color; // captured once, so overlapping flashes never leave a tint behind
+        }
+        if (flashRoutine != null) StopCoroutine(flashRoutine);
+        flashRoutine = StartCoroutine(FlashRoutine(color, UnitAnimationSpeed.Duration(duration)));
+    }
+
+    IEnumerator FlashRoutine(Color color, float duration)
+    {
+        for (float t = 0f; t < duration; t += Time.deltaTime)
+        {
+            bodyRenderer.color = Color.Lerp(color, bodyBaseColor, t / duration);
+            yield return null;
+        }
+        bodyRenderer.color = bodyBaseColor;
+        flashRoutine = null;
+    }
+
+    void MirrorX(Transform t)
+    {
+        if (t == null || t == transform) return; // never mirror the root (it carries the bars)
+        Vector3 p = t.localPosition, s = t.localScale;
+        t.localPosition = new Vector3(-p.x, p.y, p.z);
+        t.localScale = new Vector3(-Mathf.Abs(s.x), s.y, s.z);
     }
 
     void OnEnable()

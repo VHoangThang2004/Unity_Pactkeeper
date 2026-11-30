@@ -32,6 +32,7 @@ public class ClientMatchSession : MonoBehaviour
     public int PendingToken = -1;
     public int CurrentToken = -1;
     public int CompletedResolveCount { get; private set; } = 0;
+    [SerializeField] private float preResolveBuffer = 0.5f; // pause between the eye/log update and the resolve replay
 
     public bool ResistInteractionState() => SyncState != SyncStateValue.Idle;
     public bool MaintainInteractionState() => SyncState == SyncStateValue.Idle;
@@ -140,6 +141,7 @@ public class ClientMatchSession : MonoBehaviour
 
         if (resolve.HasResolve)
         {
+            yield return new WaitForSeconds(preResolveBuffer); // breathing room after the eye/log update so the player can follow
             Debug.Log($"[ClientMatchSession] Starting resolve replay for snapshot token {token}");
             yield return ResolveReplay();
         }
@@ -206,6 +208,7 @@ public class ClientMatchSession : MonoBehaviour
         if (LastResolve.ResolveResults == null) yield break;
 
         SyncState = SyncStateValue.Resolving;
+        var viewBeforeReplay = scene.cameraController.GetView(); // calm return here once the replay is done
 
         foreach (var result in LastResolve.ResolveResults)
         {
@@ -231,6 +234,7 @@ public class ClientMatchSession : MonoBehaviour
             SyncState = SyncStateValue.Resolving;
         }
         yield return new WaitForSeconds(0.15f); // small buffer to ensure all visuals are done before allowing interaction/syncing new packs
+        yield return scene.cameraController.ReturnTo(viewBeforeReplay); // input unlocks only after the camera has settled back
         CompletedResolveCount++;
     }
 

@@ -13,6 +13,9 @@ public class NormalProjectileAttackEffectVisual : ClientActiveEffectBase
     public AudioClip impactSfx;
     [UnityEngine.Tooltip("Art is drawn left→right: mirror the VFX when the target is to the attacker's left")]
     public bool flipTowardTarget = true;
+    [Header("Impact")]
+    [SerializeField] private Color hitFlash = new Color(1f, 0.35f, 0.35f);
+    [SerializeField] private float impactShake = 0.07f;
 
     public override string GetDescription(UnitData unit, ClientEffectRegistry effectRegistry)
     {
@@ -27,7 +30,6 @@ public class NormalProjectileAttackEffectVisual : ClientActiveEffectBase
 
         ClientUnit sceneUnit = scene.GetSceneUnitById(result.SourceUnitId);
         if (sceneUnit == null) yield break;
-        scene.cameraController.CenterOn(sceneUnit.transform.position);
 
         if (result.TargetCells == null || result.TargetCells.Count == 0)
             yield break;
@@ -43,7 +45,7 @@ public class NormalProjectileAttackEffectVisual : ClientActiveEffectBase
         foreach (var cell in result.TargetCells)
             targetPositions.Add(scene.movableTilemap.GetCellCenterWorld(cell));
 
-        scene.cameraController.CenterOn((startPos + targetPositions[0]) / 2f);
+        yield return scene.cameraController.GlideTo((startPos + targetPositions[0]) / 2f);
 
         if (AudioManager.Instance != null && shootSfx != null)
             AudioManager.Instance.PlaySFX(shootSfx);
@@ -57,6 +59,16 @@ public class NormalProjectileAttackEffectVisual : ClientActiveEffectBase
 
         if (AudioManager.Instance != null && impactSfx != null)
             AudioManager.Instance.PlaySFX(impactSfx);
+
+        // Impact punch: every unit in the hit cells flashes red, one small jolt for the volley
+        foreach (var cell in result.TargetCells)
+        {
+            UnitData hit = session.GetUnitDataAt(cell);
+            bool isEnemyOfShooter = hit != null && session.IsMyUnit(hit.Id) != session.IsMyUnit(result.SourceUnitId);
+            if (isEnemyOfShooter) // no friendly fire (matches the server), so allies in the area don't flash
+                scene.GetSceneUnitById(hit.Id)?.Flash(hitFlash, 0.3f);
+        }
+        scene.cameraController.Shake(0.12f, impactShake);
 
         yield return scene.vfx.PlayAll(targetVFXname, targetPositions, flipTowardTarget ? startPos.x : (float?)null);
     }

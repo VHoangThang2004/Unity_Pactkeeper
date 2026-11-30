@@ -27,7 +27,7 @@ public class MoveEffectVisual : ClientActiveEffectBase
         Vector3 sourcePos = scene.movableTilemap.GetCellCenterWorld(result.SourceCell);
         Vector3 targetPos = scene.movableTilemap.GetCellCenterWorld(result.TargetCells[0]);
         Vector3 midPoint = (sourcePos + targetPos) / 2f;
-        scene.cameraController.CenterOn(midPoint);
+        yield return scene.cameraController.GlideTo(midPoint);
 
         UnitData unitData = session.GetUnitDataById(sceneUnit.unitId);
         Vector3Int targetCell = result.TargetCells[0];

@@ -26,7 +26,7 @@ public class PullEffectVisual : ClientActiveEffectBase
         ClientUnit sourceSceneUnit = scene.GetSceneUnitById(result.SourceUnitId);
         ClientUnit targetSceneUnit = scene.GetSceneUnitById(targetUnit.Id);
         if (sourceSceneUnit == null || targetSceneUnit == null) yield break;
-        scene.cameraController.CenterOn(sourceSceneUnit.transform.position);
+        yield return scene.cameraController.GlideTo(sourceSceneUnit.transform.position);
 
 
         targetSceneUnit.isResolvingAnimation = true;

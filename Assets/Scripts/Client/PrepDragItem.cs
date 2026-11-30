@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 public class PrepDragItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
@@ -14,14 +13,15 @@ public class PrepDragItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
         this.unit = unit;
     }
 
+    // Drag shows the unit itself at map size (not the whole card), standing just above the pointer
     public void OnBeginDrag(PointerEventData e)
     {
-        dragVisual = CreateCardGhost((RectTransform)transform, e.position);
+        dragVisual = manager.CreateDragGhost(unit.unitDefinitionUId, e.position);
     }
 
     public void OnDrag(PointerEventData e)
     {
-        if (dragVisual != null) dragVisual.transform.position = e.position;
+        manager.MoveDragGhost(dragVisual, e.position);
     }
 
     public void OnEndDrag(PointerEventData e)
@@ -29,28 +29,5 @@ public class PrepDragItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
         if (dragVisual != null) Destroy(dragVisual);
         dragVisual = null;
         manager.DropUnit(unit, e.position);
-    }
-
-    public static GameObject CreateCardGhost(RectTransform source, Vector2 screenPosition)
-    {
-        var canvas = source.GetComponentInParent<Canvas>().rootCanvas;
-        var ghost = Instantiate(source.gameObject, canvas.transform);
-        ghost.transform.SetAsLastSibling();
-
-        var drag = ghost.GetComponent<PrepDragItem>();
-        if (drag != null)
-        {
-            drag.enabled = false;
-            Destroy(drag);
-        }
-
-        UnitListDragHandler.FitGhostToSource((RectTransform)ghost.transform, source);
-
-        var group = ghost.GetComponent<CanvasGroup>();
-        if (group == null) group = ghost.AddComponent<CanvasGroup>();
-        group.blocksRaycasts = false;
-        group.alpha = 0.85f;
-        ghost.transform.position = screenPosition;
-        return ghost;
     }
 }

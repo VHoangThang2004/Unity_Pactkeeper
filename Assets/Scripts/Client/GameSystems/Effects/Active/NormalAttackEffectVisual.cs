@@ -5,6 +5,10 @@ using UnityEngine;
 public class NormalAttackEffectVisual : ClientActiveEffectBase
 {
     public AudioClip hitSfx;
+    [Header("Impact")]
+    [SerializeField] private Color hitFlash = new Color(1f, 0.35f, 0.35f);
+    [SerializeField] private float impactShake = 0.07f;
+    [SerializeField] private float hitStop = 0.05f;
     public override InstantType InstantType => InstantType.NonInstant;
     public override string GetDescription(UnitData unit,ClientEffectRegistry effectRegistry)
     {
@@ -19,7 +23,7 @@ public class NormalAttackEffectVisual : ClientActiveEffectBase
 
         ClientUnit sceneUnit = scene.GetSceneUnitById(result.SourceUnitId);
         if (sceneUnit == null) yield break;
-        scene.cameraController.CenterOn(sceneUnit.transform.position);
+        yield return scene.cameraController.GlideTo(sceneUnit.transform.position);
 
         if (result.TargetCells == null || result.TargetCells.Count == 0)
             yield break;
@@ -74,6 +78,11 @@ public class NormalAttackEffectVisual : ClientActiveEffectBase
         {
             AudioManager.Instance.PlaySFX(hitSfx);
         }
+
+        // Impact punch: red flash on the target, small jolt, brief hit-stop before pulling back
+        if (targetData != null) scene.GetSceneUnitById(targetData.Id)?.Flash(hitFlash, 0.3f);
+        scene.cameraController.Shake(0.12f, impactShake);
+        yield return new WaitForSeconds(UnitAnimationSpeed.Duration(hitStop));
 
         // Move back
         t = 0f;

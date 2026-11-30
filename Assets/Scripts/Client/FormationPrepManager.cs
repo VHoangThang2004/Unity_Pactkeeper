@@ -89,6 +89,7 @@ public class FormationPrepManager : MonoBehaviour
 
         // Show the real battlefield early; the first snapshot later sees the same mapId and skips reloading
         session.LoadMapData(mapId);
+        mapLoader.SetPovTeam(teamId); // teams aren't in the session yet — mirror for team 1 right away
         yield return mapLoader.Load(_ => { });
         if (!IsActive) yield break;
 
@@ -234,12 +235,11 @@ public class FormationPrepManager : MonoBehaviour
             boardDragging = true;
             if (ghosts.TryGetValue(boardPressIndex, out var world) && world != null)
                 world.SetActive(false);
-            if (listItems.TryGetValue(boardPressUnit.ownedUnitId, out var card))
-                boardDragVisual = PrepDragItem.CreateCardGhost((RectTransform)card.transform, pos);
+            boardDragVisual = CreateDragGhost(boardPressUnit.unitDefinitionUId, pos);
         }
 
-        if (boardDragging && boardDragVisual != null)
-            boardDragVisual.transform.position = pos;
+        if (boardDragging)
+            MoveDragGhost(boardDragVisual, pos);
     }
 
     void EndBoardPress(Vector2 pos)
@@ -338,6 +338,39 @@ public class FormationPrepManager : MonoBehaviour
     // -------------------------------------------------------
 
     Vector3 CellWorld(Vector2Int cell) => scene.movableTilemap.GetCellCenterWorld((Vector3Int)cell);
+
+    // -------------------------------------------------------
+    // Drag ghost: the real unit prefab at map size (same as the board previews), slightly faded,
+    // feet just above the pointer so the cursor stays visible. World-space, so it never blocks UI raycasts.
+    // -------------------------------------------------------
+    [Header("Drag ghost")]
+    [SerializeField] private float dragGhostAlpha = 0.8f;
+    [Tooltip("Ghost position relative to the pointer (world units). Units' feet sit 0.4 below their root, so 0.45 puts the feet right above the cursor.")]
+    [SerializeField] private Vector2 dragGhostOffset = new Vector2(0f, 0.45f);
+
+    public GameObject CreateDragGhost(int unitDefinitionUId, Vector2 screenPos)
+    {
+        var prefab = scene.unitPrefabRegistry.Get(unitDefinitionUId);
+        if (prefab == null) return null;
+
+        var ghost = Instantiate(prefab); // no ClientUnit.Init() → plain visual, like the board previews
+        foreach (var raycaster in ghost.GetComponentsInChildren<UnityEngine.UI.GraphicRaycaster>(true))
+            Destroy(raycaster); // its little bar canvas must never swallow the drop
+        foreach (var sr in ghost.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            var c = sr.color; c.a *= dragGhostAlpha; sr.color = c;
+            sr.sortingOrder += 100; // above the units already on the board
+        }
+        MoveDragGhost(ghost, screenPos);
+        return ghost;
+    }
+
+    public void MoveDragGhost(GameObject ghost, Vector2 screenPos)
+    {
+        if (ghost == null) return;
+        Vector3 world = scene.cam.ScreenToWorldPoint(screenPos);
+        ghost.transform.position = new Vector3(world.x + dragGhostOffset.x, world.y + dragGhostOffset.y, 0f);
+    }
 
     int SpawnIndexAt(Vector2 screenPos)
     {

@@ -90,8 +90,9 @@ public class EyesCanvasUI : MonoBehaviour
         }
         else
         {
-            // Won't animate: show target state
-            leftEyeAnimator.Play("Idle", 0, 0f);
+            // Won't animate: jump to the last frame of the target state so the animator holds the right pose
+            // (playing "Idle" kept whatever pose the animator last showed — stale once mid-instant closes stopped using this overlay)
+            leftEyeAnimator.Play(leftEye ? "EyeOpen" : "EyeClose", 0, 1f);
             if (leftEyeImage != null)
                 leftEyeImage.sprite = leftEye ? openSprite : closeSprite;
             myInstantStatus?.UpdateInstantStatus(leftEye);
@@ -108,8 +109,8 @@ public class EyesCanvasUI : MonoBehaviour
         }
         else
         {
-            // Won't animate: show target state
-            rightEyeAnimator.Play("Idle", 0, 0f);
+            // Won't animate: jump to the last frame of the target state (see left eye)
+            rightEyeAnimator.Play(rightEye ? "EyeOpen" : "EyeClose", 0, 1f);
             if (rightEyeImage != null)
                 rightEyeImage.sprite = rightEye ? openSprite : closeSprite;
             enemyInstantStatus?.UpdateInstantStatus(rightEye);

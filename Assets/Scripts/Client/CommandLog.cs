@@ -88,9 +88,9 @@ public class CommandLog : MonoBehaviour, IPointerClickHandler
     private void OnCellLinkClicked(int x, int y)
     {
         Debug.Log($"[CommandLog] Cell ({x},{y}) clicked");
-        // TODO: camera center on cell
         scene.clientInteractionSystem.ForceNoneState();
-        scene.cameraController.CenterOn(new Vector3Int(x, y, 0));
+        // cell → world through the tilemap (correct on the mirrored team-1 board too)
+        scene.cameraController.CenterOn(scene.movableTilemap.GetCellCenterWorld(new Vector3Int(x, y, 0)));
         scene.visualController.HighlightCell(new Vector3Int(x, y, 0));
     }
 }

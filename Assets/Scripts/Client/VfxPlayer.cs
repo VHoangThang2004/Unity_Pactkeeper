@@ -17,17 +17,23 @@ public class VfxPlayer : MonoBehaviour
 
     /// <summary>
     /// Plays `state` at `worldPos` and finishes when its clip has played once. `flipX` mirrors the whole VFX
-    /// (art faces right by default). `setup` can set animator params first.
+    /// (art faces right by default). `setup` can set animator params first. `scale` resizes this one play
+    /// (1 = prefab size); it's always reset from the prefab, so pooled instances never keep another play's size.
+    /// `tint` multiplies the VFX sprite colour for this play (null = original colours; also reset every play).
     /// </summary>
-    public IEnumerator Play(string state, Vector3 worldPos, bool flipX = false, Action<Animator> setup = null)
+    public IEnumerator Play(string state, Vector3 worldPos, bool flipX = false, Action<Animator> setup = null, float scale = 1f, Color? tint = null)
     {
         if (vfxPrefab == null || string.IsNullOrEmpty(state)) yield break;
 
         GameObject go = pool.Count > 0 ? pool.Pop() : Instantiate(vfxPrefab, transform);
         go.transform.position = worldPos;
-        var scale = go.transform.localScale;
-        scale.x = Mathf.Abs(scale.x) * (flipX ? -1f : 1f); // pooled instances may come back flipped
-        go.transform.localScale = scale;
+        Vector3 baseScale = vfxPrefab.transform.localScale;
+        go.transform.localScale = new Vector3(
+            Mathf.Abs(baseScale.x) * scale * (flipX ? -1f : 1f),
+            baseScale.y * scale,
+            baseScale.z);
+        foreach (var sr in go.GetComponentsInChildren<SpriteRenderer>(true))
+            sr.color = tint ?? Color.white;
         go.SetActive(true);
 
         Animator anim = go.GetComponentInChildren<Animator>();

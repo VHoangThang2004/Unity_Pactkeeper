@@ -9,14 +9,24 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e15951b11cc757149a943add5cc134a7, type: 3}
+  m_Script: {fileID: 11500000, guid: 08ed0ceacc6f4361aa9f101dbb7f0aae, type: 3}
   m_Name: EC10014_PhysicianClassSkill_Triage_EffectVisual
-  m_EditorClassIdentifier: Client::ApplyBuffEffectVisual
+  m_EditorClassIdentifier: Client::TriageEffectVisual
   effectId: 10014
   resolveDuration: 1
   baseValue: 1
   aoePattern: {fileID: 11400000, guid: 235115d99fd872246920fa802a38bf9f, type: 2}
   isAoePatternFixed: 1
+  statusIcon: {fileID: 0}
+  statusName: 
+  isDebuff: 0
+  relatedEffectIds: 
   instantType: 1
   buffEffectIds: 
-  descriptionOverride: 'This unit takes all of the ally''s remaining steps; the ally becomes <u>ready</u> immediately.'
+  descriptionOverride: This unit takes all of the ally's remaining steps; the ally
+    becomes <u>ready</u> immediately.
+  strikeVfxState: LightningVFX
+  thunderSfx: {fileID: 8300000, guid: 63b7ec90cf89f7845be334ec39202cd0, type: 3}
+  casterFlash: {r: 1, g: 0.54901963, b: 0.9968292, a: 1}
+  targetFlash: {r: 0.71653575, g: 1, b: 0.2980392, a: 1}
+  beatBetweenStrikes: 0.15

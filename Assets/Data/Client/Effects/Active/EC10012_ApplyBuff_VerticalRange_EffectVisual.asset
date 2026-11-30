@@ -18,3 +18,8 @@ MonoBehaviour:
   aoePattern: {fileID: 11400000, guid: 235115d99fd872246920fa802a38bf9f, type: 2}
   isAoePatternFixed: 1
   buffEffectIds: 234e0000
+  flashColor: {r: 0.8, g: 0.55, b: 1, a: 1}
+  flashTime: 0.6
+  hopHeight: 0
+  extraVfxState: 
+  extraVfxScale: 0.5

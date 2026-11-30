@@ -27,7 +27,7 @@ public class GuardEffectVisual : ClientActiveEffectBase
         if (sourceSceneUnit == null || targetSceneUnit == null) yield break;
         
         Vector3 midPoint = (sourceSceneUnit.transform.position + targetSceneUnit.transform.position) / 2f;
-        scene.cameraController.CenterOn(midPoint);
+        yield return scene.cameraController.GlideTo(midPoint);
 
         sourceSceneUnit.isResolvingAnimation = true;
         targetSceneUnit.isResolvingAnimation = true;

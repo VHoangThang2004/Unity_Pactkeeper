@@ -593,11 +593,12 @@ public class ClientVisualController : MonoBehaviour
             int commandedTeam = ExtractTeamFromLog(lastLog);
             if (session.GetTeamDataById(commandedTeam)?.isInstantEnded == true)
             {
-                Debug.Log($"Instant ended for team {commandedTeam}, playing eye sequence with animation. Commanded team: {commandedTeam}, My team: {session.GetMyTeam()}");
+                // Mid-instant: only the small top eye blinks — the full-screen eye is reserved for a new paused instant
+                Debug.Log($"Instant ended for team {commandedTeam}, blinking small eye. My team: {session.GetMyTeam()}");
                 if (commandedTeam == session.GetMyTeam())
-                    yield return scene.eyesCanvasUI.PlayEyeSequence(!session.GetOwnedTeamData().isInstantEnded, !session.GetEnemyTeamData().isInstantEnded, true, false, myInstantStatus, enemyInstantStatus);
+                    yield return myInstantStatus.Blink(!session.GetOwnedTeamData().isInstantEnded);
                 else
-                    yield return scene.eyesCanvasUI.PlayEyeSequence(!session.GetOwnedTeamData().isInstantEnded, !session.GetEnemyTeamData().isInstantEnded, false, true, myInstantStatus, enemyInstantStatus);
+                    yield return enemyInstantStatus.Blink(!session.GetEnemyTeamData().isInstantEnded);
             }
 
         }

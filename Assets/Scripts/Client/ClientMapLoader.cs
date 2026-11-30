@@ -23,9 +23,10 @@ public class ClientMapLoader : MonoBehaviour
     {
         string targetMapId = session.MapId;
 
-        // No map change needed
+        // No map change needed — but the POV team may only be known now (map was loaded early by formation prep)
         if (targetMapId == loadedMapId)
         {
+            ApplyPovMirror();
             onComplete(true);
             yield break;
         }
@@ -64,6 +65,8 @@ public class ClientMapLoader : MonoBehaviour
 
         // Wire scene refs
         scene.SetMapRefs(mapPrefab.movableTilemap, mapPrefab.rangeTilemap, mapPrefab.highlighter, mapPrefab);
+        mirrored = false; // fresh instance
+        ApplyPovMirror();
         scene.clientInteractionSystem.Init();
 
         loadedMapId = targetMapId;
@@ -71,6 +74,53 @@ public class ClientMapLoader : MonoBehaviour
 
         onComplete(true);
         yield break;
+    }
+
+    // Team 0 spawns left. When I'm team 1, mirror the whole map root horizontally so my team is always on the left.
+    // Units, clicks (WorldToCell), range/AoE tiles and VFX all go through the tilemap transform, so they follow.
+    // Mirrored around the movable area's own center so the camera bounds still fit non-symmetric maps.
+    [Tooltip("Mirror the board for the team-1 player so their team is on the left. Untick to disable instantly.")]
+    [SerializeField] private bool mirrorForTeam1 = true;
+    private bool mirrored;
+    private int povTeamHint = -1;
+
+    // Formation prep loads the map before the first snapshot (teams unknown) — it tells us our team up front
+    public void SetPovTeam(int teamId) => povTeamHint = teamId;
+
+    // Idempotent: re-checked on every Load, toggles only when the wanted state differs
+    private void ApplyPovMirror()
+    {
+        if (spawnedMap == null || scene.movableTilemap == null) return;
+
+        int myTeam = session.GetMyTeam();
+        int pov = myTeam >= 0 ? myTeam : povTeamHint;
+        bool want = mirrorForTeam1 && pov == 1;
+        if (want == mirrored) return;
+
+        // Centre of the tiles that actually exist. (localBounds covers the tilemap's whole allocated grid, which can be
+        // far bigger/off-centre than the board — mirroring around it threw the map off-camera.)
+        float centerX = UsedTilesCenterX(scene.movableTilemap);
+
+        Transform root = spawnedMap.transform;
+        Vector3 scale = root.localScale;
+        scale.x = -scale.x;
+        root.localScale = scale;
+        root.position = new Vector3(2f * centerX - root.position.x, root.position.y, root.position.z); // reflect about that centre
+        mirrored = want;
+        Debug.Log($"[ClientMapLoader] POV team={pov} (session={myTeam}, prepHint={povTeamHint}) → mirrored={mirrored}, centerX={centerX:0.##}, mapX={root.position.x:0.##}");
+    }
+
+    private static float UsedTilesCenterX(UnityEngine.Tilemaps.Tilemap tm)
+    {
+        float min = float.MaxValue, max = float.MinValue;
+        foreach (Vector3Int c in tm.cellBounds.allPositionsWithin)
+        {
+            if (!tm.HasTile(c)) continue;
+            float x = tm.GetCellCenterWorld(c).x;
+            if (x < min) min = x;
+            if (x > max) max = x;
+        }
+        return min == float.MaxValue ? tm.transform.position.x : (min + max) * 0.5f;
     }
 
     private static void ApplyMapVisualTheme(GameObject mapRoot, GridMapAsset mapAsset)
