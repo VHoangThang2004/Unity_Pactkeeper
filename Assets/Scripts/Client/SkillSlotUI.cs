@@ -14,7 +14,9 @@ public class SkillSlotUI : MonoBehaviour
     [Header("UI")]
     [SerializeField] private Image icon;
 
-    public enum SkillSlotType { Weapon, Class, Trinket, UniquePassive }
+    public enum SkillSlotType { Weapon, Class, Trinket, UniquePassive, Movement }
+
+    public int BoundSkillId => GetSkillId();
 
     int GetSkillId()
     {
@@ -26,6 +28,7 @@ public class SkillSlotUI : MonoBehaviour
             SkillSlotType.Class => unit.ClassSkillId,
             SkillSlotType.Trinket => unit.TrinketSkillId,
             SkillSlotType.UniquePassive => unit.PassiveSkillId,
+            SkillSlotType.Movement => unit.MovementSkillId,
             _ => -1
         };
     }

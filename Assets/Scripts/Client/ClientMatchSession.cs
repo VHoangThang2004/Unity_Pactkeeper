@@ -98,6 +98,19 @@ public class ClientMatchSession : MonoBehaviour
     }
 
     public int currentSkillId = -1;
+    readonly Dictionary<int, int> chosenSkillByUnit = new Dictionary<int, int>();
+
+    public void SetChosenSkill(int unitId, int skillId)
+    {
+        if (unitId < 0 || skillId <= 0)
+            return;
+        chosenSkillByUnit[unitId] = skillId;
+    }
+
+    public bool TryGetChosenSkill(int unitId, out int skillId)
+    {
+        return chosenSkillByUnit.TryGetValue(unitId, out skillId) && skillId > 0;
+    }
     public bool isOnCell { get; set; } = false;
 
     // -------------------------------------------------------

@@ -123,6 +123,8 @@ public class ClientVisualController : MonoBehaviour
         {
             LayoutRebuilder.ForceRebuildLayoutImmediate(enemyParent);
         }
+
+        RefreshTopSkillIndicators();
     }
 
     public void UpdateVisualOnStateChange()
@@ -168,6 +170,8 @@ public class ClientVisualController : MonoBehaviour
             ShowActionMenu(false);
             ActionMenuUI.SetActive(false);
         }
+
+        RefreshBottomSkillIndicator();
     }
 
     // -------------------------------------------------------
@@ -324,6 +328,12 @@ public class ClientVisualController : MonoBehaviour
     }
 
     public Sprite noSkillIcon;
+    [SerializeField] private GameObject skillIndicatorTopPrefab;
+    [SerializeField] private GameObject skillIndicatorBottomPrefab;
+
+    readonly Dictionary<int, GameObject> topSkillIndicators = new Dictionary<int, GameObject>();
+    GameObject bottomSkillIndicator;
+
     public void ShowActionMenu(bool isShown)
     {
         if (isShown)
@@ -331,10 +341,11 @@ public class ClientVisualController : MonoBehaviour
             ActionMenuUI.SetActive(true);
             UnitData unit = session.GetUnitDataById(session.selectedUnitId);
 
-            scene.mainWeaponSkillSlot?.RefreshIcon();
-            scene.classSkillSlot?.RefreshIcon();
-            scene.trinketSkillSlot?.RefreshIcon();
-            scene.uniquePassiveSlot?.RefreshIcon();
+            if (ActionMenuUI != null)
+            {
+                foreach (SkillSlotUI slot in ActionMenuUI.GetComponentsInChildren<SkillSlotUI>(true))
+                    slot.RefreshIcon();
+            }
 
             CurrentUnitInfo.text = "Name: " + scene.unitPrefabRegistry.GetName(unit.UId)
             + "\n HP: " + unit.CurrentHP.ToString() + " / " + unit.MaxHP.ToString()
@@ -357,7 +368,150 @@ public class ClientVisualController : MonoBehaviour
         else
         {
             ActionMenuUI.SetActive(false);
+            HideBottomSkillIndicator();
         }
+    }
+
+    void RefreshTopSkillIndicators()
+    {
+        var stillShown = new HashSet<int>();
+        PlaceTopIndicators(session.ownedReadyUnitIds, OwnedReadyUnitIcon, stillShown);
+        PlaceTopIndicators(session.enemyReadyUnitIds, EnemyReadyUnitIcon, stillShown);
+
+        var stale = new List<int>();
+        foreach (var pair in topSkillIndicators)
+        {
+            if (!stillShown.Contains(pair.Key))
+                stale.Add(pair.Key);
+        }
+
+        foreach (int unitId in stale)
+        {
+            if (topSkillIndicators[unitId] != null)
+                Destroy(topSkillIndicators[unitId]);
+            topSkillIndicators.Remove(unitId);
+        }
+    }
+
+    void PlaceTopIndicators(List<int> unitIds, Image[] icons, HashSet<int> stillShown)
+    {
+        if (unitIds == null || icons == null || skillIndicatorTopPrefab == null)
+            return;
+
+        int count = Mathf.Min(unitIds.Count, icons.Length);
+        for (int i = 0; i < count; i++)
+        {
+            int unitId = unitIds[i];
+            if (icons[i] == null || !session.TryGetChosenSkill(unitId, out int skillId))
+                continue;
+
+            stillShown.Add(unitId);
+            if (!topSkillIndicators.TryGetValue(unitId, out GameObject indicator) || indicator == null)
+            {
+                indicator = Instantiate(skillIndicatorTopPrefab, icons[i].transform);
+                topSkillIndicators[unitId] = indicator;
+            }
+            else if (indicator.transform.parent != icons[i].transform)
+            {
+                indicator.transform.SetParent(icons[i].transform, false);
+            }
+
+            var rect = indicator.GetComponent<RectTransform>();
+            if (rect != null)
+            {
+                rect.anchorMin = new Vector2(0f, 0f);
+                rect.anchorMax = new Vector2(1f, 0.42f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.offsetMin = Vector2.zero;
+                rect.offsetMax = Vector2.zero;
+                rect.localScale = Vector3.one;
+            }
+            indicator.transform.SetAsLastSibling();
+
+            string skillName = scene.skillLibrary != null ? scene.skillLibrary.Get(skillId)?.skillName : null;
+            var label = indicator.GetComponentInChildren<TMP_Text>(true);
+            if (label != null)
+                label.text = string.IsNullOrEmpty(skillName) ? skillId.ToString() : skillName;
+
+            foreach (var graphic in indicator.GetComponentsInChildren<Graphic>(true))
+                graphic.raycastTarget = false;
+
+            indicator.SetActive(true);
+        }
+    }
+
+    void RefreshBottomSkillIndicator()
+    {
+        if (skillIndicatorBottomPrefab == null || ActionMenuUI == null || !ActionMenuUI.activeInHierarchy || session.currentSkillId <= 0)
+        {
+            HideBottomSkillIndicator();
+            return;
+        }
+
+        SkillSlotUI match = null;
+        foreach (SkillSlotUI slot in ActionMenuUI.GetComponentsInChildren<SkillSlotUI>(true))
+        {
+            if (slot.BoundSkillId == session.currentSkillId)
+            {
+                match = slot;
+                break;
+            }
+        }
+
+        if (match == null)
+        {
+            HideBottomSkillIndicator();
+            return;
+        }
+
+        Transform skillRoot = match.transform.parent != null ? match.transform.parent : match.transform;
+        RectTransform frame = FindFrame(skillRoot);
+
+        if (bottomSkillIndicator == null)
+            bottomSkillIndicator = Instantiate(skillIndicatorBottomPrefab, skillRoot);
+        else if (bottomSkillIndicator.transform.parent != skillRoot)
+            bottomSkillIndicator.transform.SetParent(skillRoot, false);
+
+        var rect = bottomSkillIndicator.GetComponent<RectTransform>();
+        if (rect != null && frame != null)
+        {
+            rect.anchorMin = frame.anchorMin;
+            rect.anchorMax = frame.anchorMax;
+            rect.pivot = frame.pivot;
+            rect.anchoredPosition = frame.anchoredPosition;
+            rect.localRotation = frame.localRotation;
+            rect.localScale = frame.localScale;
+            rect.sizeDelta = new Vector2(
+                frame.sizeDelta.x * (1392f / 1062f),
+                frame.sizeDelta.y * (1350f / 1066f));
+        }
+
+        var ring = bottomSkillIndicator.GetComponent<Image>();
+        if (ring != null)
+            ring.preserveAspect = false;
+
+        foreach (var graphic in bottomSkillIndicator.GetComponentsInChildren<Graphic>(true))
+            graphic.raycastTarget = false;
+
+        bottomSkillIndicator.transform.SetAsLastSibling();
+        bottomSkillIndicator.SetActive(true);
+    }
+
+    static RectTransform FindFrame(Transform skillRoot)
+    {
+        for (int i = 0; i < skillRoot.childCount; i++)
+        {
+            Transform child = skillRoot.GetChild(i);
+            if (child.name.StartsWith("Frame_for"))
+                return child as RectTransform;
+        }
+        return null;
+    }
+
+    void HideBottomSkillIndicator()
+    {
+        if (bottomSkillIndicator != null)
+            bottomSkillIndicator.SetActive(false);
     }
 
     public string SkillPointToPlus(int sp, int maxSp)

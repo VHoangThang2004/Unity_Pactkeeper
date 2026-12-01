@@ -1,0 +1,219 @@
+fileFormatVersion: 2
+guid: a51212b2e91f593429bf26c5bf84b393
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8626745289911422399
+    second: 29-Photoroom_0
+  - first:
+      213: -9104964084000056414
+    second: 29-Photoroom_1
+  - first:
+      213: -7127531252199041363
+    second: 29-Photoroom_2
+  - first:
+      213: -4023165384804835319
+    second: 29-Photoroom_3
+  - first:
+      213: -3349094222649236205
+    second: 29-Photoroom_4
+  - first:
+      213: -1105858701215052996
+    second: 29-Photoroom_5
+  - first:
+      213: 4290380461711468508
+    second: 29-Photoroom_6
+  - first:
+      213: 1523914683862328766
+    second: 29-Photoroom_7
+  - first:
+      213: -6202460423186901527
+    second: 29-Photoroom_8
+  - first:
+      213: -3540513742825079339
+    second: 29-Photoroom_9
+  - first:
+      213: -3723358518563977937
+    second: 29-Photoroom_10
+  - first:
+      213: 4270914005034835596
+    second: 29-Photoroom_11
+  - first:
+      213: -1699647294727836534
+    second: 29-Photoroom_12
+  - first:
+      213: -1228546955776132769
+    second: 29-Photoroom_13
+  - first:
+      213: 5285630612161363773
+    second: 29-Photoroom_14
+  - first:
+      213: 8102348130755193251
+    second: 29-Photoroom_15
+  - first:
+      213: 5375989728900604902
+    second: 29-Photoroom_16
+  - first:
+      213: -5900611799115305136
+    second: 29-Photoroom_17
+  - first:
+      213: 588214292696013284
+    second: 29-Photoroom_18
+  - first:
+      213: -7629424172751017535
+    second: 29-Photoroom_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: 29-Photoroom_1
+      rect:
+        serializedVersion: 2
+        x: 502
+        y: 0
+        width: 1392
+        height: 1350
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ab9c70e76ba4a180800000000000000
+      internalID: -9104964084000056414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: da119cf919614ae45921f0651745f63e
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      29-Photoroom_0: -8626745289911422399
+      29-Photoroom_1: -9104964084000056414
+      29-Photoroom_10: -3723358518563977937
+      29-Photoroom_11: 4270914005034835596
+      29-Photoroom_12: -1699647294727836534
+      29-Photoroom_13: -1228546955776132769
+      29-Photoroom_14: 5285630612161363773
+      29-Photoroom_15: 8102348130755193251
+      29-Photoroom_16: 5375989728900604902
+      29-Photoroom_17: -5900611799115305136
+      29-Photoroom_18: 588214292696013284
+      29-Photoroom_19: -7629424172751017535
+      29-Photoroom_2: -7127531252199041363
+      29-Photoroom_3: -4023165384804835319
+      29-Photoroom_4: -3349094222649236205
+      29-Photoroom_5: -1105858701215052996
+      29-Photoroom_6: 4290380461711468508
+      29-Photoroom_7: 1523914683862328766
+      29-Photoroom_8: -6202460423186901527
+      29-Photoroom_9: -3540513742825079339
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

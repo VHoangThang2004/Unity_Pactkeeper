@@ -20,7 +20,7 @@ public class UnitSelectedState : IInteractionState
         session.selectedUnitId = unitId ?? -1;
 
         UnitData unit = session.GetUnitDataById(session.selectedUnitId);
-        session.currentSkillId = unit?.MovementSkillId ?? -1;
+        session.currentSkillId = session.TryGetChosenSkill(session.selectedUnitId, out int chosen) ? chosen : -1;
         session.isTargetLocked = false;
         if (unit != null)
         {
@@ -149,6 +149,7 @@ public class UnitSelectedState : IInteractionState
         }
 
         session.currentSkillId = skillId;
+        session.SetChosenSkill(session.selectedUnitId, skillId);
         session.isTargetLocked = false;
         session.currentPreviewCell = default;
         ReloadTargetPattern();
