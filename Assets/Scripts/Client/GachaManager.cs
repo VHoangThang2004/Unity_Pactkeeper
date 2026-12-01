@@ -815,6 +815,21 @@ public class GachaManager : MonoBehaviour
     IEnumerator SendPullRequest(string pullType)
     {
         SetRollButtons(false);
+
+        // During Story Replay of C0_S4 only, preview the tutorial summon locally
+        // without calling the backend or deducting real gems.
+        if (PlayerSession.IsStoryReplay && TutorialContext.IsActive && pullType == "Ten")
+        {
+            var replayResults = BuildTutorialFallbackResults();
+            int replayTier = HighestRewardTier(replayResults);
+            if (chestAnimator != null && !chestAnimator.Skip)
+                yield return chestAnimator.PlayAndReveal(replayTier, () => DisplayRollResults(replayResults));
+            else
+                DisplayRollResults(replayResults);
+            SetRollButtons(true);
+            yield break;
+        }
+
         loadingScreen?.Show("Summoning...");
 
         var dto = new GachaPullRequestDto { bannerId = selectedBanner.id, pullType = pullType };
@@ -834,21 +849,6 @@ public class GachaManager : MonoBehaviour
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                // Safeguard during Chapter 0 Gacha Tutorial (C0_S4): if testing on an existing account with < 1,500 gems
-                // or before VPS redeploy, reveal the deterministic 10-item tutorial pool so C0_S4 never softlocks.
-                if (TutorialContext.IsActive && pullType == "Ten")
-                {
-                    Debug.LogWarning($"[Gacha] Tutorial pull fallback triggered ({request.error} | {request.downloadHandler?.text}). Revealing deterministic tutorial pool.");
-                    var fallbackResults = BuildTutorialFallbackResults();
-                    int fallbackTier = HighestRewardTier(fallbackResults);
-                    if (chestAnimator != null && !chestAnimator.Skip)
-                        yield return chestAnimator.PlayAndReveal(fallbackTier, () => DisplayRollResults(fallbackResults));
-                    else
-                        DisplayRollResults(fallbackResults);
-                    SetRollButtons(true);
-                    yield break;
-                }
-
                 string errMsg = "Summon failed.";
                 try
                 {
