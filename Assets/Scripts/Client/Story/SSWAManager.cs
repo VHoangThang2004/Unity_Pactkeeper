@@ -35,6 +35,13 @@ public class StorySceneWithAdditiveManager : MonoBehaviour
         replayUI.ConfigureDependencies(config, sequencer);
         replayUI.PrepareUI(deferUntilReady: true);
 
+        // Sync current story progress with backend BEFORE loading 3_MainMenu additively
+        // so the one-time C0_S4 Starter Gems (+1,600) grant is committed before MainMenuManager.FetchProfile().
+        if (config != null && PlayerSession.IsLoggedIn)
+        {
+            yield return StartCoroutine(StoryClient.GetCurrent(config, _ => { }));
+        }
+
         // Load 3_MainMenu additively - player sees the real menu underneath
         yield return SceneManager.LoadSceneAsync(additiveSceneName, LoadSceneMode.Additive);
 
