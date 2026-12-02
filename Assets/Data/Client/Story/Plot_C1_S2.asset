@@ -161,6 +161,20 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 25
+  - type: 1
+    text: Click the Piercing Shot status effect icon on your Archer to inspect the
+      buff produced by Steady Aim!
+    tutorialTargetId: StatusEffect_20015
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 0
+    text: Two resolved shots converted Steady Aim into Piercing Shot - doubling your
+      next Bow attack's damage!
+    tutorialTargetId: InspectPanel
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 6
     text: Left-click Bow - your arrow now gleams with double damage!
     tutorialTargetId: WSKILL

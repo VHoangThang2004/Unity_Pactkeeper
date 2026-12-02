@@ -12,6 +12,8 @@ public class EffectIconUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI stacksText;    // centre, empty when stacks <= 1
     [SerializeField] private Button button;
 
+    public Button Button => button;
+
     private System.Action onClick;
 
     void Awake() => button.onClick.AddListener(() => onClick?.Invoke());

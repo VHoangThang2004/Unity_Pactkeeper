@@ -143,6 +143,20 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
+  - type: 1
+    text: Click the Momentum status effect icon on your Warrior to inspect its active
+      buff and remaining duration!
+    tutorialTargetId: StatusEffect_20010
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 0
+    text: Status effects produced by passives appear below the unit's bar. Click any
+      status icon at any time to check its effect, stacks, and remaining Instants.
+    tutorialTargetId: InspectPanel
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 6
     text: Left-click Axe Swing.
     tutorialTargetId: WSKILL

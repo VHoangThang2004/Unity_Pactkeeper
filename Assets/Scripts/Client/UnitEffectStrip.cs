@@ -47,6 +47,7 @@ public class UnitEffectStrip : MonoBehaviour
                 var effect = scene.effectRegistry.Get(view.EffectId);
 
                 if (count == icons.Count) icons.Add(Instantiate(iconPrefab, iconContainer));
+                int slotIndex = count;
                 var icon = icons[count++];
                 icon.gameObject.SetActive(true);
 
@@ -57,10 +58,24 @@ public class UnitEffectStrip : MonoBehaviour
                     var current = session.GetUnitDataById(unitId);
                     if (current != null) scene.visualController.ShowEffectInspect(effect, v, current);
                 });
+
+                var targetGo = icon.Button != null ? icon.Button.gameObject : icon.gameObject;
+                var tt = targetGo.GetComponent<TutorialTarget>();
+                if (tt == null) tt = targetGo.AddComponent<TutorialTarget>();
+                if (slotIndex == 0)
+                    tt.Rebind($"StatusEffect_{v.EffectId}", $"StatusEffect{slotIndex + 1}", "StatusEffect");
+                else
+                    tt.Rebind($"StatusEffect_{v.EffectId}", $"StatusEffect{slotIndex + 1}");
             }
         }
 
-        for (int i = count; i < icons.Count; i++) icons[i].gameObject.SetActive(false);
+        for (int i = count; i < icons.Count; i++)
+        {
+            var targetGo = icons[i].Button != null ? icons[i].Button.gameObject : icons[i].gameObject;
+            var tt = targetGo.GetComponent<TutorialTarget>();
+            if (tt != null) tt.ClearRegistration();
+            icons[i].gameObject.SetActive(false);
+        }
         iconContainer.gameObject.SetActive(count > 0);
     }
 }

@@ -112,6 +112,20 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 25
+  - type: 1
+    text: Click the Catastrophe naturelle! status effect icon on your Druid to inspect
+      the buff awakened by Nature's Force!
+    tutorialTargetId: StatusEffect_20017
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 0
+    text: Nature's Force granted 1 stack of Catastrophe naturelle! - letting Thorns
+      Attack! strike every enemy within reach at once.
+    tutorialTargetId: InspectPanel
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 6
     text: Left-click Thorns Attack! to unleash the sweeping brambles.
     tutorialTargetId: WSKILL

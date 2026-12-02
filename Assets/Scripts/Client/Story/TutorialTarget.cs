@@ -53,6 +53,38 @@ public class TutorialTarget : MonoBehaviour
         RegisterAll();
     }
 
+    /// <summary>
+    /// Replaces the registered primary ID and aliases (used by pooled/dynamic UI such as UnitEffectStrip).
+    /// </summary>
+    public void Rebind(string primaryId, params string[] aliases)
+    {
+        UnregisterAll();
+        _aliases.Clear();
+        targetId = primaryId ?? string.Empty;
+
+        if (aliases != null)
+        {
+            foreach (var alias in aliases)
+            {
+                if (!string.IsNullOrEmpty(alias) && alias != targetId && !_aliases.Contains(alias))
+                    _aliases.Add(alias);
+            }
+        }
+
+        if (isActiveAndEnabled)
+            RegisterAll();
+    }
+
+    /// <summary>
+    /// Unregisters all IDs currently associated with this target (e.g. before returning a pooled icon to inactive state).
+    /// </summary>
+    public void ClearRegistration()
+    {
+        UnregisterAll();
+        _aliases.Clear();
+        targetId = string.Empty;
+    }
+
     private void RegisterAll()
     {
         if (!string.IsNullOrEmpty(targetId))
