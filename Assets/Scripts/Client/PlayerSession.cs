@@ -9,6 +9,9 @@ public static class PlayerSession
     public static string PlayerId { get; set; } = string.Empty;
     public static string Role     { get; set; } = string.Empty;  // "Player" | "Admin"
     public static string MatchId  { get; set; } = string.Empty;
+    public static string MatchMode { get; set; } = string.Empty;
+    public static int    PreMatchRating { get; set; } = 0;
+    public static bool   HasPreMatchRating { get; set; } = false;
     public static string ServerIp { get; set; } = string.Empty;
     public static int    ServerPort { get; set; } = 7777;
 
@@ -53,6 +56,9 @@ public static class PlayerSession
         PlayerId = string.Empty;
         Role     = string.Empty;
         MatchId  = string.Empty;
+        MatchMode = string.Empty;
+        PreMatchRating = 0;
+        HasPreMatchRating = false;
         SelectedOwnedUnitId = string.Empty;
         CanSkipOrExitStory  = false;
         IsAutoResumed       = false;

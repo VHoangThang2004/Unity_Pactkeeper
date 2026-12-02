@@ -100,6 +100,7 @@ public class MatchmakingManager : MonoBehaviour
         }
 
         isInQueue = true;
+        PlayerSession.MatchMode = mode;
         findMatchButton.SetActive(false);
         cancelButton.SetActive(true);
         statusText.text = Loc.Get(LocTables.MainMenu, LocKeys.Matchmaking.FindingMatch);
@@ -172,6 +173,7 @@ public class MatchmakingManager : MonoBehaviour
         if (request.responseCode == 404 || request.result != UnityWebRequest.Result.Success)
         {
             PlayerSession.MatchId = string.Empty;
+            PlayerSession.MatchMode = string.Empty;
             PlayerSession.ServerIp = string.Empty;
             PlayerSession.ServerPort = 7777;
             onNotFound?.Invoke();
@@ -180,6 +182,7 @@ public class MatchmakingManager : MonoBehaviour
 
         var match = JsonUtility.FromJson<CurrentMatchResponse>(request.downloadHandler.text);
         PlayerSession.MatchId = match.matchId;
+        PlayerSession.MatchMode = match.mode;
         PlayerSession.ServerIp = match.serverIp;
         PlayerSession.ServerPort = match.serverPort;
         Debug.Log($"[Matchmaking] Ongoing match found: {match.matchId} mode={match.mode}");
@@ -228,9 +231,26 @@ public class MatchmakingManager : MonoBehaviour
                 Loc.Get(LocTables.MainMenu, LocKeys.Matchmaking.LoadingGame));
         }
 
+        StartCoroutine(RefreshPreMatchRating());
         yield return new WaitForSeconds(4f);
 
         UnityEngine.SceneManagement.SceneManager.LoadScene(sceneConfig.clientMatch);
+    }
+
+    IEnumerator RefreshPreMatchRating()
+    {
+        using var req = UnityWebRequest.Get($"{config.backendUrl}/api/PlayerProfile");
+        config.SetHeaders(req, PlayerSession.Token);
+        yield return req.SendWebRequest();
+        if (req.result == UnityWebRequest.Result.Success)
+        {
+            var profile = JsonUtility.FromJson<PlayerProfileResponse>(req.downloadHandler.text);
+            if (profile != null)
+            {
+                PlayerSession.PreMatchRating = profile.rating;
+                PlayerSession.HasPreMatchRating = true;
+            }
+        }
     }
 
     void ResolveBanners()

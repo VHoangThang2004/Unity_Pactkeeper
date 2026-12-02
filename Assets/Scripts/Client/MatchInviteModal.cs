@@ -233,6 +233,7 @@ public class MatchInviteModal : MonoBehaviour
         HideAll();
 
         PlayerSession.MatchId = match.matchId;
+        PlayerSession.MatchMode = "friendly";
         PlayerSession.ServerIp = match.serverIp;
         PlayerSession.ServerPort = match.serverPort;
 

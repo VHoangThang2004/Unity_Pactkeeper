@@ -116,6 +116,9 @@ public class RankingManager : MonoBehaviour
     [SerializeField] private GameObject rankTierCardPrefab;
     [SerializeField] private Button     rankTierPopupCloseButton;
 
+    [Header("Match History Popup")]
+    [SerializeField] private MatchHistoryPopupController matchHistoryPopup;
+
     // ── Runtime ───────────────────────────────────────────────────────────────
 
     private List<LeaderboardEntryData> leaderboardEntries = new();
@@ -140,6 +143,9 @@ public class RankingManager : MonoBehaviour
 
         if (playerDetailPanel != null) playerDetailPanel.SetActive(false);
         if (rankTierPopupPanel != null) rankTierPopupPanel.SetActive(false);
+        if (matchHistoryPopup == null)
+            matchHistoryPopup = FindAnyObjectByType<MatchHistoryPopupController>(FindObjectsInactive.Include);
+        if (matchHistoryPopup != null) matchHistoryPopup.Close();
         if (loadingIndicator  != null) loadingIndicator.SetActive(true);
         if (emptyState        != null) emptyState.SetActive(false);
     }
@@ -442,8 +448,30 @@ public class RankingManager : MonoBehaviour
 
     void OnViewHistoryClick()
     {
-        // TODO: implement match history scene
-        Debug.Log("[RankingManager] View history not implemented yet");
+        if (matchHistoryPopup == null)
+            matchHistoryPopup = FindAnyObjectByType<MatchHistoryPopupController>(FindObjectsInactive.Include);
+
+        if (matchHistoryPopup == null)
+        {
+            Debug.LogWarning("[RankingManager] MatchHistoryPopupController not found in scene.");
+            return;
+        }
+
+        string targetPlayerId = selectedEntry != null ? selectedEntry.playerId : PlayerSession.PlayerId;
+        string targetUsername = selectedEntry != null ? selectedEntry.username : PlayerSession.Username;
+        matchHistoryPopup.Open(targetPlayerId, targetUsername, config, ResolveUsernameByPlayerId);
+    }
+
+    string ResolveUsernameByPlayerId(string playerId)
+    {
+        if (string.IsNullOrEmpty(playerId))
+            return string.Empty;
+        var found = leaderboardEntries.Find(e => e.playerId == playerId);
+        if (found != null && !string.IsNullOrWhiteSpace(found.username))
+            return found.username;
+        if (playerId == PlayerSession.PlayerId && !string.IsNullOrWhiteSpace(PlayerSession.Username))
+            return PlayerSession.Username;
+        return playerId;
     }
 
     // ── Rank Tier Info Popup ──────────────────────────────────────────────────

@@ -177,6 +177,7 @@ public class MainMenuManager : MonoBehaviour
             match =>
             {
                 PlayerSession.MatchId = match.matchId;
+                PlayerSession.MatchMode = "story";
                 PlayerSession.ServerIp = match.serverIp;
                 PlayerSession.ServerPort = match.serverPort;
             },
@@ -242,6 +243,8 @@ public class MainMenuManager : MonoBehaviour
         }
 
         var profile = JsonUtility.FromJson<PlayerProfileResponse>(request.downloadHandler.text);
+        PlayerSession.PreMatchRating = profile.rating;
+        PlayerSession.HasPreMatchRating = true;
         PlayerSession.OnboardingStage = string.IsNullOrEmpty(profile.onboardingStage)
             ? "Completed"
             : profile.onboardingStage;

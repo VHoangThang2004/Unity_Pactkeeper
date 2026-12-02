@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -22,6 +23,16 @@ public class MatchResultManager : MonoBehaviour
     [SerializeField] private float slideDistance = 700f;
     [SerializeField] private float slideDuration = 0.45f;
 
+    [Header("Ranked Score & Inspire UI")]
+    [SerializeField] private TMP_Text scoreText;
+    [SerializeField] private TMP_Text inspireText;
+    [TextArea(2, 4)]
+    [SerializeField] private string victoryInspireMessage =
+        "Glory belongs to those who persevere. Keep your blade sharp and let your legend grow!";
+    [TextArea(2, 4)]
+    [SerializeField] private string defeatInspireMessage =
+        "A fallen warrior is not a defeated one. Rise again, for your next battle awaits!";
+
     [Header("Music (phát 1 lần, không loop)")]
     [SerializeField] private AudioClip victoryMusic;
     [SerializeField] private AudioClip defeatMusic;
@@ -37,6 +48,48 @@ public class MatchResultManager : MonoBehaviour
     public int TotalInstants { get; private set; }
     public bool IsForfeit { get; private set; }
     public string ForfeitPlayerId { get; private set; } = string.Empty;
+    public int RankedScoreDelta { get; private set; }
+
+    void Awake()
+    {
+        ResolveTextsIfNeeded();
+        if (scoreText != null)
+            scoreText.gameObject.SetActive(false);
+        if (inspireText != null)
+        {
+            inspireText.gameObject.SetActive(true);
+            inspireText.text = string.Empty;
+        }
+    }
+
+#if UNITY_EDITOR
+    void OnValidate()
+    {
+        if (Application.isPlaying || !gameObject.scene.IsValid())
+            return;
+        ResolveTextsIfNeeded();
+    }
+#endif
+
+    void ResolveTextsIfNeeded()
+    {
+        if (resultContentPanel == null)
+            return;
+
+        if (scoreText == null)
+        {
+            Transform found = resultContentPanel.Find("scoreText") ?? resultContentPanel.Find("ScoreText");
+            if (found != null)
+                scoreText = found.GetComponent<TMP_Text>();
+        }
+
+        if (inspireText == null)
+        {
+            Transform found = resultContentPanel.Find("InspireText") ?? resultContentPanel.Find("inspireText");
+            if (found != null)
+                inspireText = found.GetComponent<TMP_Text>();
+        }
+    }
 
     void Start()
     {
@@ -127,20 +180,21 @@ public class MatchResultManager : MonoBehaviour
                   $"forfeitPlayerId={ForfeitPlayerId} | " +
                   $"instants={TotalInstants}");
 
-        // Safety check: nếu PlayerId trống → không xác định được thắng/thua
         if (string.IsNullOrEmpty(PlayerSession.PlayerId))
             Debug.LogError("[MatchResult] PlayerSession.PlayerId is EMPTY — IsWinner will be incorrect!");
 
+        bool isDraw = string.IsNullOrEmpty(data.result.winnerId);
         bool iForfeited = IsForfeit && (
             (!string.IsNullOrEmpty(ForfeitPlayerId) && ForfeitPlayerId == PlayerSession.PlayerId)
             || (string.IsNullOrEmpty(ForfeitPlayerId) && !IsWinner));
-        bool showVictory = IsForfeit ? !iForfeited : IsWinner;
+        bool showVictory = !isDraw && (IsForfeit ? !iForfeited : IsWinner);
+
         ApplyWinLoseImage(showVictory);
+        ApplyInspireText(showVictory);
         PlayResultMusic(showVictory);
 
         if (resultText != null)
         {
-            bool isDraw = string.IsNullOrEmpty(data.result.winnerId);
             if (isDraw)
             {
                 resultText.text = Loc.Format(LocTables.MatchResult, LocKeys.MatchResult.DrawFormat, TotalInstants);
@@ -157,7 +211,118 @@ public class MatchResultManager : MonoBehaviour
             }
         }
 
+        yield return StartCoroutine(ResolveAndShowRankedScore(data, showVictory, isDraw));
+
         OnResultLoaded();
+    }
+
+    void ApplyInspireText(bool showVictory)
+    {
+        if (inspireText == null)
+            return;
+
+        inspireText.gameObject.SetActive(true);
+        inspireText.text = showVictory ? victoryInspireMessage : defeatInspireMessage;
+    }
+
+    IEnumerator ResolveAndShowRankedScore(MatchHistoryResponse data, bool showVictory, bool isDraw)
+    {
+        string mode = !string.IsNullOrEmpty(data.mode) ? data.mode : PlayerSession.MatchMode;
+
+        // Fallback nếu kết nối lại giữa trận với backend cũ chưa trả mode trong /history/{matchId}
+        if (string.IsNullOrEmpty(mode))
+        {
+            using var historyListReq = UnityWebRequest.Get($"{config.backendUrl}/api/match/history");
+            config.SetHeaders(historyListReq, PlayerSession.Token);
+            yield return historyListReq.SendWebRequest();
+
+            if (historyListReq.result == UnityWebRequest.Result.Success)
+            {
+                var wrapper = JsonUtility.FromJson<MatchSessionListWrapper>(
+                    "{\"items\":" + historyListReq.downloadHandler.text + "}");
+                if (wrapper?.items != null)
+                {
+                    for (int i = 0; i < wrapper.items.Length; i++)
+                    {
+                        if (wrapper.items[i].matchId == data.matchId)
+                        {
+                            mode = wrapper.items[i].mode;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        bool isRanked = string.Equals(mode, "ranked", StringComparison.OrdinalIgnoreCase);
+        if (!isRanked)
+        {
+            if (scoreText != null)
+                scoreText.gameObject.SetActive(false);
+            yield break;
+        }
+
+        int delta = 0;
+        bool resolved = false;
+
+        // 1. Ưu tiên lấy trực tiếp rating delta từ Backend (MatchHistoryDto)
+        if (data.result != null && data.result.hasRatingDelta)
+        {
+            delta = PlayerSession.PlayerId == data.player1Id
+                ? data.result.player1RatingDelta
+                : data.result.player2RatingDelta;
+            resolved = true;
+        }
+
+        // 2. Đồng bộ lại rating hiện tại từ PlayerProfile (và tính delta nếu server chưa trả hasRatingDelta)
+        using (var profileReq = UnityWebRequest.Get($"{config.backendUrl}/api/PlayerProfile"))
+        {
+            config.SetHeaders(profileReq, PlayerSession.Token);
+            yield return profileReq.SendWebRequest();
+
+            if (profileReq.result == UnityWebRequest.Result.Success)
+            {
+                var profile = JsonUtility.FromJson<PlayerProfileResponse>(profileReq.downloadHandler.text);
+                if (profile != null)
+                {
+                    if (!resolved)
+                    {
+                        if (isDraw)
+                        {
+                            delta = 0;
+                            resolved = true;
+                        }
+                        else if (PlayerSession.HasPreMatchRating)
+                        {
+                            delta = profile.rating - PlayerSession.PreMatchRating;
+                            resolved = true;
+                        }
+                    }
+
+                    PlayerSession.PreMatchRating = profile.rating;
+                    PlayerSession.HasPreMatchRating = true;
+                }
+            }
+        }
+
+        // 3. Fallback cuối nếu reconnect trực tiếp vào trận mà chưa kịp lưu PreMatchRating
+        if (!resolved && !isDraw)
+        {
+            delta = showVictory ? 16 : -13;
+        }
+
+        RankedScoreDelta = delta;
+
+        if (scoreText != null)
+        {
+            scoreText.gameObject.SetActive(true);
+            if (delta > 0)
+                scoreText.text = $"Score : +{delta} points";
+            else if (delta < 0)
+                scoreText.text = $"Score : {delta} points";
+            else
+                scoreText.text = isDraw ? "Score : 0 points" : (showVictory ? "Score : +0 points" : "Score : -0 points");
+        }
     }
 
     void PlayResultMusic(bool victory)
@@ -212,6 +377,7 @@ public class MatchResultManager : MonoBehaviour
         public string matchId;
         public string player1Id;
         public string player2Id;
+        public string mode;
         public string status;
         public MatchResultResponse result;
         public string completedAt;
@@ -225,5 +391,21 @@ public class MatchResultManager : MonoBehaviour
         public int totalInstants;
         public bool isForfeit;
         public string forfeitPlayerId;
+        public int player1RatingDelta;
+        public int player2RatingDelta;
+        public bool hasRatingDelta;
+    }
+
+    [System.Serializable]
+    private class MatchSessionItem
+    {
+        public string matchId;
+        public string mode;
+    }
+
+    [System.Serializable]
+    private class MatchSessionListWrapper
+    {
+        public MatchSessionItem[] items;
     }
 }

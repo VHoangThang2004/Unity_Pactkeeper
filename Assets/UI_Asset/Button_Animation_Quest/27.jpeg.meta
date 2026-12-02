@@ -103,9 +103,9 @@ TextureImporter:
       name: 27_0
       rect:
         serializedVersion: 2
-        x: 465
-        y: 97
-        width: 133
+        x: 41
+        y: 98
+        width: 132
         height: 148
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
@@ -125,12 +125,12 @@ TextureImporter:
       name: 27_1
       rect:
         serializedVersion: 2
-        x: 324
-        y: 97
-        width: 131
-        height: 149
+        x: 184
+        y: 99
+        width: 130
+        height: 147
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -147,12 +147,12 @@ TextureImporter:
       name: 27_2
       rect:
         serializedVersion: 2
-        x: 184
-        y: 99
-        width: 130
-        height: 147
+        x: 324
+        y: 97
+        width: 131
+        height: 149
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
@@ -169,12 +169,12 @@ TextureImporter:
       name: 27_3
       rect:
         serializedVersion: 2
-        x: 41
-        y: 98
-        width: 132
+        x: 465
+        y: 97
+        width: 133
         height: 148
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
