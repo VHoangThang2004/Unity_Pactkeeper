@@ -141,6 +141,12 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
+  - type: 6
+    text: Left-click his Movement Skill slot to preview his Turbo-boosted stride.
+    tutorialTargetId: MSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 3
     text: Surge across 2 columns onto (0, 0) to close the gap and trigger Momentum!
     tutorialTargetId: 

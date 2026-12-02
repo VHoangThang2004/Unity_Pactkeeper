@@ -67,6 +67,12 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
+  - type: 6
+    text: Left-click her Movement Skill slot to prepare her L-step bound.
+    tutorialTargetId: MSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 3
     text: Vault in an L-step onto the high ground at (1, 1), directly above the Tactician!
     tutorialTargetId: 
@@ -130,6 +136,12 @@ MonoBehaviour:
   - type: 1
     text: Select your Warrior again to charge into melee range.
     tutorialTargetId: Unit2
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 6
+    text: Left-click his Movement Skill slot to charge into melee range.
+    tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10

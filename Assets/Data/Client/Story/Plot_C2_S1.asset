@@ -86,6 +86,12 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
+  - type: 6
+    text: Left-click his Movement Skill slot to prepare his stride forward.
+    tutorialTargetId: MSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 3
     text: Step forward onto (0, 0) to trigger Momentum!
     tutorialTargetId: 

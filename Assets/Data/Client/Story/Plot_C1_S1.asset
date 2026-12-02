@@ -105,6 +105,12 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
+  - type: 6
+    text: Left-click his Movement Skill slot to display his stride range.
+    tutorialTargetId: MSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 3
     text: Flank diagonally to (1, 0) so your Axe has a clean side arc!
     tutorialTargetId: 

@@ -39,6 +39,14 @@ MonoBehaviour:
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
+  - type: 6
+    text: Left-click his Movement Skill slot to display his movement range.
+    tutorialTargetId: MSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 3
     text: March the Paladin to the highlighted tile to corner the ambusher in a diagonal crossfire within axe range.
     tutorialTargetId: 

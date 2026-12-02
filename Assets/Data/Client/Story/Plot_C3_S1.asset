@@ -48,6 +48,12 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
+  - type: 6
+    text: Left-click her Movement Skill slot to view her vertical step pattern.
+    tutorialTargetId: MSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 3
     text: Druids step exclusively onto upper or lower rows - never straight sideways.
       Move north onto (0, 0) between both foes!

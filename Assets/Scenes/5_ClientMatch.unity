@@ -3588,7 +3588,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 638ea96d35d4dbc4f80b81aae2fe2f3b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Client::TutorialTarget
-  targetId: PSKILL
+  targetId: MSKILL
 --- !u!114 &511224402
 MonoBehaviour:
   m_ObjectHideFlags: 0

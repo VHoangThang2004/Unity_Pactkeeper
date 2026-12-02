@@ -79,6 +79,12 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
+  - type: 6
+    text: Left-click his Movement Skill slot to advance into the vacated tile.
+    tutorialTargetId: MSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 3
     text: Advance onto (0, 0) to close in and ignite Momentum!
     tutorialTargetId: 

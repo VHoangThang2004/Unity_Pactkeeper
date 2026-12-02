@@ -55,6 +55,14 @@ MonoBehaviour:
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
+  - type: 6
+    text: Left-click her Movement Skill slot on the action bar to display her L-shaped movement range.
+    tutorialTargetId: MSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 3
     text: Move our Assassin in an L-shaped bound to the highlighted tile to close in on the ambusher while staying out of reach.
     tutorialTargetId: 

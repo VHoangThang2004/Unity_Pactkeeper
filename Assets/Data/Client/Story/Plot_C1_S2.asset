@@ -47,6 +47,12 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
+  - type: 6
+    text: Left-click her Movement Skill slot to display her diagonal movement tiles.
+    tutorialTargetId: MSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 3
     text: Step diagonally to (-1, 0) to align your Bow with the center row.
     tutorialTargetId: 

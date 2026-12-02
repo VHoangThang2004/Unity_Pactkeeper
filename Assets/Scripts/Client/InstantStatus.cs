@@ -25,10 +25,19 @@ public class InstantStatus : MonoBehaviour
     }
 
     // Small-eye animation: squash shut, swap sprite, expand. Used instead of the full-screen eye mid-instant.
+    // Scale as set up in the scene (the enemy eye is mirrored: x = -1). Captured once; the blink only squashes Y.
+    private Vector3 baseScale;
+    private bool baseScaleCaptured;
+
     public IEnumerator Blink(bool openEye)
     {
         Transform t = StatusImg.transform;
-        t.localScale = Vector3.one; // an interrupted blink must never leave the eye squashed
+        if (!baseScaleCaptured)
+        {
+            baseScale = t.localScale;
+            baseScaleCaptured = true;
+        }
+        t.localScale = baseScale; // an interrupted blink must never leave the eye squashed
 
         if (AudioManager.Instance != null && blinkSfx != null)
             AudioManager.Instance.PlaySFX(blinkSfx);
@@ -42,9 +51,9 @@ public class InstantStatus : MonoBehaviour
     {
         for (float e = 0f; e < blinkHalfDur; e += Time.deltaTime)
         {
-            t.localScale = new Vector3(1f, Mathf.Lerp(from, to, e / blinkHalfDur), 1f);
+            t.localScale = new Vector3(baseScale.x, baseScale.y * Mathf.Lerp(from, to, e / blinkHalfDur), baseScale.z);
             yield return null;
         }
-        t.localScale = new Vector3(1f, to, 1f);
+        t.localScale = new Vector3(baseScale.x, baseScale.y * to, baseScale.z);
     }
 }

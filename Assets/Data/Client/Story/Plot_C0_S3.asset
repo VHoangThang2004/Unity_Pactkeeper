@@ -33,6 +33,12 @@ MonoBehaviour:
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
+  - type: 6
+    text: Left-click her Movement Skill slot to ready her first bound.
+    tutorialTargetId: MSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
   - type: 3
     text: Leap forward to the highlighted tile to begin closing the gap.
     tutorialTargetId: 
@@ -84,6 +90,12 @@ MonoBehaviour:
   - type: 1
     text: Footwork restored! Select your Assassin again.
     tutorialTargetId: Unit1
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 6
+    text: Left-click her refreshed Movement Skill slot to vault onto the high ground.
+    tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
