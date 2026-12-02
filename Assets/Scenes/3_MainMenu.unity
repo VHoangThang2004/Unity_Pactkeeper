@@ -14942,6 +14942,7 @@ GameObject:
   - component: {fileID: 996471569}
   - component: {fileID: 996471568}
   - component: {fileID: 996471567}
+  - component: {fileID: 996471571}
   m_Layer: 5
   m_Name: EventPanel
   m_TagString: Untagged
@@ -15028,7 +15029,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1683680688}
         m_TargetAssemblyTypeName: MainMenuManager, Client
-        m_MethodName: OpenProfileTab
+        m_MethodName: GoToEvent
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -15064,7 +15065,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 0
+  m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -15088,6 +15089,29 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 996471565}
   m_CullTransparentMesh: 1
+--- !u!114 &996471571
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 996471565}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b49c8172e6a04f3da912c74e58013d6a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Client::EventBannerTicker
+  targetText: {fileID: 550290941}
+  scrollSpeed: 65
+  fontSize: 34
+  messageSeparator: "     \u2726     "
+  loginUnclaimedMessage: You have unclaimed Gems waiting in the 7-Day Login Event — claim your daily tribute now!
+  loginOngoingMessage: 7-Day Login Event is live! Log in daily to collect up to 1,600 free Gems!
+  x2TopUpAvailableMessage: X2 First Top-Up Bonus is active! Double your Gems on your first purchase — come check it out!
+  ascensionUnclaimedMessage: Ascension milestone reached! Claim your level-up Gem rewards in the Event Hall!
+  ascensionOngoingMessage: Level up in Random Battles to unlock generous Ascension Gem rewards!
+  visitWebsiteMessage: Visit our official Pactkeeper website to receive 1,000 bonus Gems!
+  allCompletedMessage: You completed all in-game events! Have fun and forge your legend in Pactkeeper!
 --- !u!1 &998671311
 GameObject:
   m_ObjectHideFlags: 0
@@ -24752,6 +24776,8 @@ MonoBehaviour:
   profileText: {fileID: 647778488052487877}
   gemsText: {fileID: 7545128468489062264}
   usernameText: {fileID: 2202987346206867430}
+  eventBannerText: {fileID: 550290941}
+  eventBannerTicker: {fileID: 996471571}
   loadingScreen: {fileID: 1977140823}
   mainMenuBGM: {fileID: 8300000, guid: 1621f05dcda00624ca3f4db074115d2e, type: 3}
   config: {fileID: 11400000, guid: 000ee043f2ee23945acc3b40c5e4c633, type: 2}
@@ -40064,7 +40090,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 998546344947589065}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1683680688}
+        m_TargetAssemblyTypeName: MainMenuManager, Client
+        m_MethodName: GoToEvent
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!222 &9185841263915309575
 CanvasRenderer:
   m_ObjectHideFlags: 0

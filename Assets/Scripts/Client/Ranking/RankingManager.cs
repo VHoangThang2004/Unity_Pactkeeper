@@ -119,6 +119,9 @@ public class RankingManager : MonoBehaviour
     [Header("Match History Popup")]
     [SerializeField] private MatchHistoryPopupController matchHistoryPopup;
 
+    [Header("Loading Screen")]
+    [SerializeField] private LoadingScreen loadingScreen;
+
     // ── Runtime ───────────────────────────────────────────────────────────────
 
     private List<LeaderboardEntryData> leaderboardEntries = new();
@@ -148,6 +151,35 @@ public class RankingManager : MonoBehaviour
         if (matchHistoryPopup != null) matchHistoryPopup.Close();
         if (loadingIndicator  != null) loadingIndicator.SetActive(true);
         if (emptyState        != null) emptyState.SetActive(false);
+
+        ResolveLoadingScreen();
+        if (loadingScreen != null)
+            loadingScreen.Show();
+    }
+
+#if UNITY_EDITOR
+    void OnValidate()
+    {
+        if (Application.isPlaying || !gameObject.scene.IsValid())
+            return;
+        ResolveLoadingScreen();
+    }
+#endif
+
+    void ResolveLoadingScreen()
+    {
+        if (loadingScreen != null)
+            return;
+
+        var loaders = FindObjectsByType<LoadingScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < loaders.Length; i++)
+        {
+            if (loaders[i] != null && loaders[i].gameObject.scene == gameObject.scene)
+            {
+                loadingScreen = loaders[i];
+                return;
+            }
+        }
     }
 
     void OnDestroy()
@@ -179,6 +211,7 @@ public class RankingManager : MonoBehaviour
             Debug.LogError("[RankingManager] Failed to load player profile");
             if (loadingIndicator != null) loadingIndicator.SetActive(false);
             if (emptyState       != null) emptyState.SetActive(true);
+            if (loadingScreen    != null) loadingScreen.Hide();
             yield break;
         }
 
@@ -192,7 +225,8 @@ public class RankingManager : MonoBehaviour
 
         if (leaderboardEntries.Count == 0)
         {
-            if (emptyState != null) emptyState.SetActive(true);
+            if (emptyState    != null) emptyState.SetActive(true);
+            if (loadingScreen != null) loadingScreen.Hide();
             yield break;
         }
 
@@ -226,6 +260,9 @@ public class RankingManager : MonoBehaviour
         {
             ShowPlayerDetail(leaderboardEntries[0]);
         }
+
+        if (loadingScreen != null)
+            loadingScreen.Hide();
     }
 
     IEnumerator FetchPlayerProfile()
@@ -458,8 +495,7 @@ public class RankingManager : MonoBehaviour
         }
 
         string targetPlayerId = selectedEntry != null ? selectedEntry.playerId : PlayerSession.PlayerId;
-        string targetUsername = selectedEntry != null ? selectedEntry.username : PlayerSession.Username;
-        matchHistoryPopup.Open(targetPlayerId, targetUsername, config, ResolveUsernameByPlayerId);
+        matchHistoryPopup.Open(targetPlayerId, config, ResolveUsernameByPlayerId);
     }
 
     string ResolveUsernameByPlayerId(string playerId)

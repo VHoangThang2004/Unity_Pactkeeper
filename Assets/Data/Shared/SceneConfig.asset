@@ -25,6 +25,8 @@ MonoBehaviour:
   rankingScene: 11_Ranking
   inventoryScene: 12_Inventory
   questScene: 13_Quest
+  chatScene: 14_Chat
+  eventScene: 15_Event
   lobbyScene: 4_Lobby
   singleLobbyScene: 4_SingleStoryLobby
   serverMatch: 5_ServerMatch

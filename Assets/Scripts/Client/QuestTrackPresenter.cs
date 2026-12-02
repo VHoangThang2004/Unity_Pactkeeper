@@ -76,6 +76,8 @@ public class QuestTrackPresenter : MonoBehaviour
 
         if (pending == "Shop")
             menu.OpenShopTab();
+        else if (pending == "TopUp")
+            menu.OpenTopUpTab();
         else if (pending == "Match")
             menu.OpenMatchmodeMenu();
     }

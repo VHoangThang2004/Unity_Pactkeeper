@@ -237,15 +237,25 @@ public class ProfileTabManager : MonoBehaviour
         if (levelText != null)
             levelText.text = $"Lv.{profile.level}";
 
-        // Experience — slider + text "X/100"
+        // Experience — slider + text ("X/Max" or "MAX" at level cap)
+        bool reachedMaxLevel = profile.isMaxLevel || (profile.maxLevel > 0 && profile.level >= profile.maxLevel);
+        int requiredExp = profile.maxExperience > 0 ? profile.maxExperience : Mathf.Max(1, maxExperiencePerLevel);
         if (experienceSlider != null)
         {
             experienceSlider.minValue = 0;
-            experienceSlider.maxValue = maxExperiencePerLevel;
-            experienceSlider.value    = profile.experience;
+            if (reachedMaxLevel)
+            {
+                experienceSlider.maxValue = 1;
+                experienceSlider.value    = 1;
+            }
+            else
+            {
+                experienceSlider.maxValue = requiredExp;
+                experienceSlider.value    = Mathf.Clamp(profile.experience, 0, requiredExp);
+            }
         }
         if (experienceText != null)
-            experienceText.text = $"{profile.experience}/{maxExperiencePerLevel}";
+            experienceText.text = reachedMaxLevel ? "MAX" : $"{profile.experience}/{requiredExp}";
 
         // Collection counts — numbers only
         if (gemsText != null)

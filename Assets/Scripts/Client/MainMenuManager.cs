@@ -11,6 +11,8 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private TMP_Text profileText;
     [SerializeField] private TMP_Text gemsText;
     [SerializeField] private TMP_Text usernameText;
+    [SerializeField] private TMP_Text eventBannerText;
+    [SerializeField] private EventBannerTicker eventBannerTicker;
     [SerializeField] private GameObject loadingScreen;
 
     [Header("Audio")]
@@ -74,6 +76,7 @@ public class MainMenuManager : MonoBehaviour
     IEnumerator FetchAllData()
     {
         yield return StartCoroutine(FetchProfile());
+        StartCoroutine(FetchEventBannerSummary());
 
         // Refresh notification dots after profile is loaded
         if (notificationDotManager != null)
@@ -399,6 +402,72 @@ public class MainMenuManager : MonoBehaviour
         matchmakingManager.OnClickCancel();
         notificationDotManager?.ClearChatDot();
         SceneManager.LoadScene(sceneConfig.chatScene);
+    }
+
+    public void GoToEvent()
+    {
+        matchmakingManager?.OnClickCancel();
+        if (TutorialContext.IsActive)
+        {
+            Debug.Log("[MainMenu] Tutorial active - deferring scene transition to StoryScene manager.");
+            return;
+        }
+        string targetScene = sceneConfig != null && !string.IsNullOrEmpty(sceneConfig.eventScene)
+            ? sceneConfig.eventScene
+            : "15_Event";
+        SceneManager.LoadScene(targetScene);
+    }
+
+    IEnumerator FetchEventBannerSummary()
+    {
+        if (config == null)
+            yield break;
+
+        if (eventBannerTicker == null && eventBannerText != null)
+            eventBannerTicker = eventBannerText.GetComponentInParent<EventBannerTicker>();
+
+        if (eventBannerTicker == null && eventBannerText == null)
+            yield break;
+
+        using var request = UnityWebRequest.Get($"{config.backendUrl}/api/events");
+        config.SetHeaders(request, PlayerSession.Token);
+        yield return request.SendWebRequest();
+
+        if (request.result != UnityWebRequest.Result.Success)
+            yield break;
+
+        if (eventBannerTicker != null)
+        {
+            eventBannerTicker.ApplyEventsOverviewJson(request.downloadHandler.text);
+            yield break;
+        }
+
+        var overview = JsonUtility.FromJson<EventBannerOverviewResponse>(request.downloadHandler.text);
+        if (overview?.events == null)
+            yield break;
+
+        int activeCount = 0;
+        for (int i = 0; i < overview.events.Length; i++)
+        {
+            if (overview.events[i] != null && overview.events[i].isVisible)
+                activeCount++;
+        }
+
+        eventBannerText.text = activeCount > 0
+            ? "Ongoing Events"
+            : Loc.Get(LocTables.MainMenu, LocKeys.MainMenu.NoOngoingEvent);
+    }
+
+    [System.Serializable]
+    private class EventBannerOverviewResponse
+    {
+        public EventBannerItemDto[] events;
+    }
+
+    [System.Serializable]
+    private class EventBannerItemDto
+    {
+        public bool isVisible;
     }
 
     public void OpenReportTab()

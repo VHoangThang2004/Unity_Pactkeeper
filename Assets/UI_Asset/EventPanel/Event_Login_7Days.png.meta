@@ -1,28 +1,19 @@
 fileFormatVersion: 2
-guid: b2f39de4f64ddf3458ac701bcd82a93d
+guid: 11a40214963aad047a98c12e9cf2e0ee
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 649223268058989734
-    second: Button_0
+      213: -4181754018877884817
+    second: Event_Login_7Days_0
   - first:
-      213: -9000188618666376746
-    second: Button_1
+      213: 5778473747285377909
+    second: Event_Login_7Days_1
   - first:
-      213: 8467241744927558709
-    second: Button_2
+      213: 4584938789914296685
+    second: Event_Login_7Days_2
   - first:
-      213: 1566552715412073297
-    second: Button_3
-  - first:
-      213: -1257769187640015746
-    second: Button_4
-  - first:
-      213: -2574449355943416012
-    second: Button_5
-  - first:
-      213: 2527607607167286074
-    second: Button_6
+      213: 3012860091519963504
+    second: Event_Login_7Days_3
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -64,7 +55,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -93,7 +84,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -118,13 +109,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Button_0
+      name: Event_Login_7Days_0
       rect:
         serializedVersion: 2
-        x: 11
-        y: 7
-        width: 22
-        height: 22
+        x: 126
+        y: 788
+        width: 2502
+        height: 619
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -133,20 +124,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 6a403906f11820900800000000000000
-      internalID: 649223268058989734
+      spriteID: f66b8be20ec67f5c0800000000000000
+      internalID: -4181754018877884817
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Button_1
+      name: Event_Login_7Days_1
       rect:
         serializedVersion: 2
-        x: 45
-        y: 13
-        width: 23
-        height: 12
+        x: 468
+        y: 186
+        width: 360
+        height: 305
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -155,20 +146,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 6d180e8e228e81380800000000000000
-      internalID: -9000188618666376746
+      spriteID: 5738ddae143413050800000000000000
+      internalID: 5778473747285377909
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Button_2
+      name: Event_Login_7Days_2
       rect:
         serializedVersion: 2
-        x: 66
-        y: 12
-        width: 14
-        height: 13
+        x: 1155
+        y: 144
+        width: 464
+        height: 592
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -177,20 +168,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 53c04c1718fa18570800000000000000
-      internalID: 8467241744927558709
+      spriteID: d6140c19989f0af30800000000000000
+      internalID: 4584938789914296685
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Button_3
+      name: Event_Login_7Days_3
       rect:
         serializedVersion: 2
-        x: 78
-        y: 13
-        width: 11
-        height: 12
+        x: 1982
+        y: 212
+        width: 334
+        height: 263
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -199,74 +190,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 15b6f0c05638db510800000000000000
-      internalID: 1566552715412073297
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Button_4
-      rect:
-        serializedVersion: 2
-        x: 87
-        y: 12
-        width: 15
-        height: 13
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: e74094976918b8ee0800000000000000
-      internalID: -1257769187640015746
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Button_5
-      rect:
-        serializedVersion: 2
-        x: 100
-        y: 13
-        width: 14
-        height: 12
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 43f62c663f7b54cd0800000000000000
-      internalID: -2574449355943416012
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Button_6
-      rect:
-        serializedVersion: 2
-        x: 121
-        y: 14
-        width: 12
-        height: 8
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: a3bf7c41abdd31320800000000000000
-      internalID: 2527607607167286074
+      spriteID: 0719ff85a44dfc920800000000000000
+      internalID: 3012860091519963504
       vertices: []
       indices: 
       edges: []
@@ -275,7 +200,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -285,13 +210,10 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Button_0: 649223268058989734
-      Button_1: -9000188618666376746
-      Button_2: 8467241744927558709
-      Button_3: 1566552715412073297
-      Button_4: -1257769187640015746
-      Button_5: -2574449355943416012
-      Button_6: 2527607607167286074
+      Event_Login_7Days_0: -4181754018877884817
+      Event_Login_7Days_1: 5778473747285377909
+      Event_Login_7Days_2: 4584938789914296685
+      Event_Login_7Days_3: 3012860091519963504
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

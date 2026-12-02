@@ -17,7 +17,6 @@ public class MatchHistoryPopupController : MonoBehaviour
 
     [Header("Popup UI")]
     [SerializeField] private GameObject popupRoot;
-    [SerializeField] private TMP_Text titleText;
     [SerializeField] private Button closeButton;
     [SerializeField] private ScrollRect scrollRect;
     [SerializeField] private Transform contentContainer;
@@ -63,13 +62,6 @@ public class MatchHistoryPopupController : MonoBehaviour
         if (popupRoot == null)
             popupRoot = gameObject;
 
-        if (titleText == null)
-        {
-            Transform t = popupRoot.transform.Find("Title");
-            if (t != null)
-                titleText = t.GetComponent<TMP_Text>();
-        }
-
         if (closeButton == null)
         {
             Transform c = popupRoot.transform.Find("closeButton") ?? popupRoot.transform.Find("CloseButton");
@@ -84,7 +76,7 @@ public class MatchHistoryPopupController : MonoBehaviour
             contentContainer = scrollRect.content;
     }
 
-    public void Open(string playerId, string username, BackendConfig fallbackConfig, Func<string, string> resolveUsername = null)
+    public void Open(string playerId, BackendConfig fallbackConfig, Func<string, string> resolveUsername = null)
     {
         if (config == null)
             config = fallbackConfig;
@@ -94,13 +86,6 @@ public class MatchHistoryPopupController : MonoBehaviour
 
         popupRoot.SetActive(true);
         BindIfNeeded();
-
-        if (titleText != null)
-        {
-            titleText.text = string.IsNullOrWhiteSpace(username)
-                ? "History"
-                : $"{username} - History";
-        }
 
         if (fetchRoutine != null)
             StopCoroutine(fetchRoutine);
@@ -307,9 +292,10 @@ public class MatchHistoryPopupController : MonoBehaviour
         rect.offsetMin = new Vector2(20f, 20f);
         rect.offsetMax = new Vector2(-20f, -20f);
 
+        TMP_Text existing = popupRoot.GetComponentInChildren<TMP_Text>(true);
         statusLabel = go.AddComponent<TextMeshProUGUI>();
-        if (titleText != null && titleText.font != null)
-            statusLabel.font = titleText.font;
+        if (existing != null && existing.font != null)
+            statusLabel.font = existing.font;
         statusLabel.fontSize = 28f;
         statusLabel.alignment = TextAlignmentOptions.Center;
         statusLabel.color = new Color(0.25f, 0.16f, 0.1f, 0.9f);

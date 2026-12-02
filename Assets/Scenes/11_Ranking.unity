@@ -304,6 +304,7 @@ MonoBehaviour:
   rankTierCardPrefab: {fileID: 1624031129786802425, guid: c77e116ddb79b1b47af9aded322a410d, type: 3}
   rankTierPopupCloseButton: {fileID: 830791245}
   matchHistoryPopup: {fileID: 2145678901}
+  loadingScreen: {fileID: 1183179740}
 --- !u!4 &64262292
 Transform:
   m_ObjectHideFlags: 0
@@ -2389,6 +2390,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 7368876754894987165, guid: 55760ddf8b4cdeb40a3df787ec05b22c, type: 3}
   m_PrefabInstance: {fileID: 1183179738}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1183179740 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4564791244653132490, guid: 55760ddf8b4cdeb40a3df787ec05b22c, type: 3}
+  m_PrefabInstance: {fileID: 1183179738}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 214aa7b3af44551499d4b85959a73570, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LoadingScreen
 --- !u!1 &1216645478
 GameObject:
   m_ObjectHideFlags: 0
@@ -2620,7 +2632,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::MatchHistoryPopupController
   config: {fileID: 11400000, guid: 000ee043f2ee23945acc3b40c5e4c633, type: 2}
   popupRoot: {fileID: 1240074763}
-  titleText: {fileID: 1142796785}
   closeButton: {fileID: 1527215032}
   scrollRect: {fileID: 990889529}
   contentContainer: {fileID: 2059417801}

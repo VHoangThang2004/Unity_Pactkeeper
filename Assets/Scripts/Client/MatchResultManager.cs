@@ -49,6 +49,7 @@ public class MatchResultManager : MonoBehaviour
     public bool IsForfeit { get; private set; }
     public string ForfeitPlayerId { get; private set; } = string.Empty;
     public int RankedScoreDelta { get; private set; }
+    public int ExpGained { get; private set; }
 
     void Awake()
     {
@@ -255,6 +256,59 @@ public class MatchResultManager : MonoBehaviour
         }
 
         bool isRanked = string.Equals(mode, "ranked", StringComparison.OrdinalIgnoreCase);
+        bool isRandom = string.Equals(mode, "pvp", StringComparison.OrdinalIgnoreCase);
+
+        if (isRandom)
+        {
+            int expGain = 0;
+            if (data.result != null && data.result.hasExpReward)
+            {
+                expGain = PlayerSession.PlayerId == data.player1Id
+                    ? data.result.player1ExpGained
+                    : data.result.player2ExpGained;
+            }
+            else if (!isDraw)
+            {
+                bool selfForfeited = IsForfeit && !string.IsNullOrEmpty(ForfeitPlayerId) && ForfeitPlayerId == PlayerSession.PlayerId;
+                expGain = selfForfeited ? (TotalInstants < 3 ? 0 : 5) : (showVictory ? 40 : 15);
+            }
+            else
+            {
+                expGain = 25;
+            }
+
+            bool atMaxLevel = false;
+            using (var profileReq = UnityWebRequest.Get($"{config.backendUrl}/api/PlayerProfile"))
+            {
+                config.SetHeaders(profileReq, PlayerSession.Token);
+                yield return profileReq.SendWebRequest();
+
+                if (profileReq.result == UnityWebRequest.Result.Success)
+                {
+                    var profile = JsonUtility.FromJson<PlayerProfileResponse>(profileReq.downloadHandler.text);
+                    if (profile != null)
+                    {
+                        atMaxLevel = profile.isMaxLevel || (profile.maxLevel > 0 && profile.level >= profile.maxLevel);
+                        if (atMaxLevel && (data.result == null || !data.result.hasExpReward))
+                            expGain = 0;
+                    }
+                }
+            }
+
+            ExpGained = Mathf.Max(0, expGain);
+
+            if (scoreText != null)
+            {
+                scoreText.gameObject.SetActive(true);
+                scoreText.text = (atMaxLevel && ExpGained == 0)
+                    ? "EXP : MAX"
+                    : $"EXP : +{ExpGained}";
+            }
+            yield break;
+        }
+
+        ExpGained = 0;
+
         if (!isRanked)
         {
             if (scoreText != null)
@@ -394,6 +448,9 @@ public class MatchResultManager : MonoBehaviour
         public int player1RatingDelta;
         public int player2RatingDelta;
         public bool hasRatingDelta;
+        public int player1ExpGained;
+        public int player2ExpGained;
+        public bool hasExpReward;
     }
 
     [System.Serializable]

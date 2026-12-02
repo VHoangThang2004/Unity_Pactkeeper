@@ -18,6 +18,7 @@ public class SceneConfig : ScriptableObject
     public string inventoryScene = "12_Inventory";
     public string questScene = "13_Quest";
     public string chatScene = "14_Chat";
+    public string eventScene = "15_Event";
 
 
     [Header("Server Scenes")]

@@ -13,6 +13,9 @@ public class PlayerProfileResponse
     public string username;
     public int level;
     public int experience;
+    public int maxExperience;
+    public int maxLevel;
+    public bool isMaxLevel;
     public int gems;
     public int rating;
     public int rankTier;
