@@ -235,6 +235,28 @@ public class GachaPullResponseDto
 }
 
 [System.Serializable]
+public class GachaHistoryEntryDto
+{
+    public string id;
+    public string bannerId;
+    public string bannerName;
+    public string pullType;
+    public int gemsSpent;
+    public GachaPullResultItemDto[] items;
+    public string timestamp;
+}
+
+[System.Serializable]
+public class GachaHistoryResponseDto
+{
+    public GachaHistoryEntryDto[] items;
+    public int totalCount;
+    public int page;
+    public int pageSize;
+    public int totalPages;
+}
+
+[System.Serializable]
 public class DropRateItemDto
 {
     public RewardDto reward;

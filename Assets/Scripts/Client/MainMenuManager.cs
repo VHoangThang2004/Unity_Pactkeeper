@@ -52,6 +52,7 @@ public class MainMenuManager : MonoBehaviour
         }
 
         topUpManager?.Configure(config, gemsText);
+        shopTabManager?.Configure(config, gemsText);
 
         if (usernameText == null)
         {

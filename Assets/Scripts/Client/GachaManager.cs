@@ -47,6 +47,13 @@ public class GachaManager : MonoBehaviour
     [SerializeField] public TMP_Text ratesText;
     [SerializeField] public Button ratesCloseButton;
 
+    [Header("History Popup (Wired in Editor)")]
+    [SerializeField] public Button viewHistoryButton;
+    [SerializeField] public GameObject historyPanel;
+    [SerializeField] public Transform historyContent;
+    [SerializeField] public GameObject historyItemTemplate;
+    [SerializeField] public Button historyCloseButton;
+
     [Header("Results Popup (Wired in Editor)")]
     [SerializeField] public GameObject resultsPanel;
     [SerializeField] public Transform resultsContainer;
@@ -108,6 +115,7 @@ public class GachaManager : MonoBehaviour
 
         // Setup UI panels dynamically as a fallback if not wired in Inspector
         SetupFallbacksIfNeeded();
+        SetupHistoryPopupIfNeeded();
         EnsureChestAnimator();
         if (previewPanel != null)
             previewPanel.SetActive(false);
@@ -1044,6 +1052,290 @@ public class GachaManager : MonoBehaviour
         {
             ratesPanel.SetActive(false);
         }
+    }
+
+    // ── Gacha History ─────────────────────────────────────────────────────────
+
+    void SetupHistoryPopupIfNeeded()
+    {
+        if (viewHistoryButton == null)
+        {
+            var btnGo = GameObject.Find("ViewHistoryButton");
+            if (btnGo != null)
+                viewHistoryButton = btnGo.GetComponent<Button>();
+        }
+
+        if (historyPanel == null)
+        {
+            var allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var t in allTransforms)
+            {
+                if (t != null && t.name == "ViewHistoryPanel")
+                {
+                    historyPanel = t.gameObject;
+                    break;
+                }
+            }
+        }
+
+        if (historyPanel != null)
+        {
+            if (historyCloseButton == null)
+            {
+                Transform closeTf = historyPanel.transform.Find("Box/CloseButton");
+                if (closeTf != null)
+                    historyCloseButton = closeTf.GetComponent<Button>();
+            }
+
+            if (historyContent == null)
+            {
+                Transform contentTf = historyPanel.transform.Find("Box/ScrollView/Viewport/Content");
+                if (contentTf != null)
+                    historyContent = contentTf;
+            }
+
+            if (historyItemTemplate == null && historyContent != null)
+            {
+                Transform itemTf = historyContent.Find("GachaHistoryItem");
+                if (itemTf != null)
+                    historyItemTemplate = itemTf.gameObject;
+            }
+        }
+
+        EnsureHistoryLayout();
+
+        if (historyItemTemplate != null)
+            historyItemTemplate.SetActive(false);
+
+        if (historyPanel != null)
+            historyPanel.SetActive(false);
+
+        if (viewHistoryButton != null)
+        {
+            viewHistoryButton.onClick.RemoveListener(OnClickShowHistory);
+            viewHistoryButton.onClick.AddListener(OnClickShowHistory);
+        }
+
+        if (historyCloseButton != null)
+        {
+            historyCloseButton.onClick.RemoveListener(OnClickCloseHistory);
+            historyCloseButton.onClick.AddListener(OnClickCloseHistory);
+        }
+    }
+
+    void EnsureHistoryLayout()
+    {
+        if (historyContent == null)
+            return;
+
+        // Remove any accidental TMP_Text placed directly on Content (e.g. duplicated from RatesScrollView)
+        var strayText = historyContent.GetComponent<TMP_Text>();
+        if (strayText != null)
+            DestroyImmediate(strayText);
+
+        var vlg = historyContent.GetComponent<VerticalLayoutGroup>();
+        if (vlg == null)
+            vlg = historyContent.gameObject.AddComponent<VerticalLayoutGroup>();
+
+        vlg.spacing = 6f;
+        vlg.childAlignment = TextAnchor.UpperCenter;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = true;
+        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandHeight = false;
+
+        var csf = historyContent.GetComponent<ContentSizeFitter>();
+        if (csf == null)
+            csf = historyContent.gameObject.AddComponent<ContentSizeFitter>();
+
+        csf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+    }
+
+    public void OnClickShowHistory()
+    {
+        if (selectedBanner == null || string.IsNullOrEmpty(selectedBanner.id))
+            return;
+
+        if (historyPanel == null)
+            SetupHistoryPopupIfNeeded();
+
+        StartCoroutine(FetchGachaHistory(selectedBanner.id, 1, 20));
+    }
+
+    public void OnClickCloseHistory()
+    {
+        if (historyPanel != null)
+            historyPanel.SetActive(false);
+    }
+
+    IEnumerator FetchGachaHistory(string bannerId, int page = 1, int pageSize = 20)
+    {
+        loadingScreen?.Show("Fetching history...");
+
+        string escapedBannerId = UnityWebRequest.EscapeURL(bannerId ?? string.Empty);
+        string url = $"{clientBackendConfig.backendUrl}/api/gacha/history?bannerId={escapedBannerId}&page={page}&pageSize={pageSize}";
+        using (var request = UnityWebRequest.Get(url))
+        {
+            clientBackendConfig.SetHeaders(request, PlayerSession.Token);
+            yield return request.SendWebRequest();
+
+            loadingScreen?.Hide();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogError($"[Gacha] FetchGachaHistory failed: {request.error} | Body: {request.downloadHandler?.text}");
+                ShowErrorPopup("Failed to load gacha history.");
+                yield break;
+            }
+
+            var historyResponse = JsonUtility.FromJson<GachaHistoryResponseDto>(request.downloadHandler.text);
+            PopulateHistoryRows(historyResponse);
+
+            if (historyPanel != null)
+            {
+                historyPanel.transform.SetAsLastSibling();
+                historyPanel.SetActive(true);
+
+                var scrollRect = historyPanel.GetComponentInChildren<ScrollRect>(true);
+                if (scrollRect != null)
+                {
+                    Canvas.ForceUpdateCanvases();
+                    scrollRect.verticalNormalizedPosition = 1f;
+                }
+            }
+        }
+    }
+
+    void PopulateHistoryRows(GachaHistoryResponseDto historyResponse)
+    {
+        if (historyContent == null || historyItemTemplate == null)
+            return;
+
+        EnsureHistoryLayout();
+
+        for (int i = historyContent.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = historyContent.GetChild(i).gameObject;
+            if (child == historyItemTemplate)
+                continue;
+            Destroy(child);
+        }
+
+        const int maxDisplayedItems = 100;
+        int spawned = 0;
+
+        if (historyResponse?.items != null)
+        {
+            foreach (var entry in historyResponse.items)
+            {
+                if (entry?.items == null)
+                    continue;
+
+                string formattedDate = FormatHistoryTimestamp(entry.timestamp);
+                string bannerLabel = !string.IsNullOrEmpty(entry.bannerName)
+                    ? entry.bannerName
+                    : (selectedBanner != null && !string.IsNullOrEmpty(selectedBanner.name) ? selectedBanner.name : "Summon");
+
+                foreach (var pulledItem in entry.items)
+                {
+                    if (pulledItem?.reward == null)
+                        continue;
+
+                    string itemName = GetHistoryRewardName(pulledItem.reward);
+                    int amount = Mathf.Max(1, pulledItem.reward.amount);
+                    SpawnHistoryRow(itemName, $"X{amount}", formattedDate, bannerLabel);
+
+                    spawned++;
+                    if (spawned >= maxDisplayedItems)
+                        break;
+                }
+
+                if (spawned >= maxDisplayedItems)
+                    break;
+            }
+        }
+
+        if (spawned == 0)
+        {
+            SpawnHistoryRow("No summons yet", "-", "-", "-");
+        }
+    }
+
+    void SpawnHistoryRow(string itemName, string amountText, string timeText, string bannerName)
+    {
+        GameObject rowGo = Instantiate(historyItemTemplate, historyContent);
+        rowGo.name = "GachaHistoryRow";
+        rowGo.SetActive(true);
+
+        var rowImage = rowGo.GetComponent<Image>();
+        if (rowImage != null)
+            rowImage.enabled = false;
+
+        var layoutElement = rowGo.GetComponent<LayoutElement>();
+        if (layoutElement == null)
+            layoutElement = rowGo.AddComponent<LayoutElement>();
+        layoutElement.minHeight = 48f;
+        layoutElement.preferredHeight = 48f;
+
+        BindHistoryCell(rowGo.transform, "ItemName", itemName);
+        BindHistoryCell(rowGo.transform, "Amount", amountText);
+        BindHistoryCell(rowGo.transform, "TimeStamp", timeText);
+        BindHistoryCell(rowGo.transform, "BannerName", bannerName);
+    }
+
+    static void BindHistoryCell(Transform rowRoot, string childName, string value)
+    {
+        Transform cellTf = rowRoot.Find(childName);
+        if (cellTf == null)
+            return;
+
+        if (cellTf is RectTransform cellRt)
+        {
+            Vector2 pos = cellRt.anchoredPosition;
+            pos.y = 0f;
+            cellRt.anchoredPosition = pos;
+        }
+
+        var tmp = cellTf.GetComponent<TMP_Text>();
+        if (tmp != null)
+        {
+            tmp.text = value ?? string.Empty;
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+        }
+    }
+
+    string GetHistoryRewardName(RewardDto reward)
+    {
+        if (reward == null)
+            return "Unknown";
+
+        if (string.Equals(reward.type, "Gems", System.StringComparison.OrdinalIgnoreCase))
+            return "Gems";
+
+        return GetRewardName(reward);
+    }
+
+    static string FormatHistoryTimestamp(string rawTimestamp)
+    {
+        if (string.IsNullOrWhiteSpace(rawTimestamp))
+            return "-";
+
+        if (System.DateTimeOffset.TryParse(
+            rawTimestamp,
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.RoundtripKind,
+            out var dto))
+        {
+            var vnTime = dto.ToUniversalTime().AddHours(7);
+            return vnTime.ToString("dd-MM-yyyy");
+        }
+
+        if (System.DateTime.TryParse(rawTimestamp, out var dt))
+            return dt.ToLocalTime().ToString("dd-MM-yyyy");
+
+        return rawTimestamp;
     }
 
     public void OnClickCloseResults()

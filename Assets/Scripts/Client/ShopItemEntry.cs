@@ -66,7 +66,7 @@ public class ShopItemEntry : MonoBehaviour, IPointerClickHandler, IPointerEnterH
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Left || eventData.clickCount < 2)
+        if (eventData.button != PointerEventData.InputButton.Left)
             return;
         if (itemData == null || manager == null || IsSoldOut())
             return;

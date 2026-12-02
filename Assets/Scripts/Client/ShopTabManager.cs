@@ -119,6 +119,7 @@ public class ShopTabManager : MonoBehaviour
 
     [Header("Bottom Bar")]
     [SerializeField] private TMP_Text   gemBalanceText;
+    [SerializeField] private TMP_Text   mainMenuGemsText;
     [SerializeField] private TMP_Text   resetPeriodText;
     [SerializeField] private TMP_Text   shopDescriptionText;
 
@@ -183,6 +184,14 @@ public class ShopTabManager : MonoBehaviour
 
     // ── Public API ────────────────────────────────────────────────────────────
 
+    public void Configure(BackendConfig backendCfg, TMP_Text menuGemsText = null)
+    {
+        if (backendCfg != null)
+            config = backendCfg;
+        if (menuGemsText != null)
+            mainMenuGemsText = menuGemsText;
+    }
+
     public void Open()
     {
         weaponRegistry?.Init();
@@ -233,6 +242,9 @@ public class ShopTabManager : MonoBehaviour
         ClearItemGrid();
         allShops.Clear();
 
+        RefreshGemBalance();
+        yield return StartCoroutine(FetchAuthoritativeGemBalance());
+
         using var req = UnityWebRequest.Get($"{config.backendUrl}/api/shop/active");
         config.SetHeaders(req, PlayerSession.Token);
         yield return req.SendWebRequest();
@@ -254,7 +266,6 @@ public class ShopTabManager : MonoBehaviour
         if (allShops.Count > MaxShopButtons)
             allShops.RemoveRange(MaxShopButtons, allShops.Count - MaxShopButtons);
 
-        RefreshGemBalance();
         RenderShopList();
 
         // Auto-select first shop
@@ -449,9 +460,8 @@ public class ShopTabManager : MonoBehaviour
             yield break;
         }
 
-        // ── Update local state ────────────────────────────────────────────────
-        localGems = response.gemsRemaining;
-        if (gemBalanceText != null) gemBalanceText.text = localGems.ToString();
+        // ── Update local & MainMenu gem state ──────────────────────────────
+        ApplyGemBalance(response.gemsRemaining);
 
         // Update remaining on the item
         item.remainingPurchases = response.remainingPurchases;
@@ -565,23 +575,66 @@ public class ShopTabManager : MonoBehaviour
 
     // ── Bottom bar helpers ────────────────────────────────────────────────────
 
-    void RefreshGemBalance()
+    TMP_Text ResolveMainMenuGemsText()
     {
-        // Try reading from the "Gem" GameObject in MainMenu (same pattern as TopUpManager)
+        if (mainMenuGemsText != null)
+            return mainMenuGemsText;
+
         var gemObj = GameObject.Find("Gem");
         if (gemObj != null)
+            mainMenuGemsText = gemObj.GetComponentInChildren<TMP_Text>();
+
+        return mainMenuGemsText;
+    }
+
+    void ApplyGemBalance(int gems)
+    {
+        localGems = Mathf.Max(0, gems);
+        string formatted = localGems.ToString();
+
+        if (gemBalanceText != null)
+            gemBalanceText.text = formatted;
+
+        var menuTmp = ResolveMainMenuGemsText();
+        if (menuTmp != null)
+            menuTmp.text = formatted;
+    }
+
+    void RefreshGemBalance()
+    {
+        var menuTmp = ResolveMainMenuGemsText();
+        if (menuTmp != null && int.TryParse(
+            System.Text.RegularExpressions.Regex.Replace(menuTmp.text, "[^0-9]", ""),
+            out int parsed))
         {
-            var tmp = gemObj.GetComponentInChildren<TMP_Text>();
-            if (tmp != null && int.TryParse(
-                System.Text.RegularExpressions.Regex.Replace(tmp.text, "[^0-9]", ""),
-                out int parsed))
-            {
-                localGems = parsed;
-            }
+            localGems = parsed;
         }
 
         if (gemBalanceText != null)
             gemBalanceText.text = localGems.ToString();
+    }
+
+    IEnumerator FetchAuthoritativeGemBalance()
+    {
+        if (config == null || string.IsNullOrEmpty(PlayerSession.Token))
+            yield break;
+
+        using var req = UnityWebRequest.Get($"{config.backendUrl}/api/PlayerProfile");
+        config.SetHeaders(req, PlayerSession.Token);
+        yield return req.SendWebRequest();
+
+        if (req.result != UnityWebRequest.Result.Success)
+            yield break;
+
+        var profile = JsonUtility.FromJson<ShopProfileBalanceDto>(req.downloadHandler.text);
+        if (profile != null)
+            ApplyGemBalance(profile.gems);
+    }
+
+    [System.Serializable]
+    private class ShopProfileBalanceDto
+    {
+        public int gems;
     }
 
     // ── UI helpers ────────────────────────────────────────────────────────────
