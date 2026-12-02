@@ -37,6 +37,8 @@ public class TopUpManager : MonoBehaviour
     [Header("Package Buttons")]
     [Tooltip("Assign package buttons in order. Dynamically populated from GET /api/topuppack.")]
     [SerializeField] private Button[] packageButtons;
+    [Tooltip("Optional X2 tag RectTransforms matching each packageButton slot (auto-discovered by child name 'Tagx2' if omitted).")]
+    [SerializeField] private RectTransform[] packageX2Tags;
     [Tooltip("Fallback package IDs used only if catalog fetch fails.")]
     [SerializeField] private string[] packageIds;
 
@@ -74,6 +76,7 @@ public class TopUpManager : MonoBehaviour
             }
         }
 
+        HideAllX2Tags();
         HidePanel();
     }
 
@@ -96,6 +99,9 @@ public class TopUpManager : MonoBehaviour
     }
 
     private readonly List<TopUpPackDto> _boundPacks = new List<TopUpPackDto>();
+    private readonly HashSet<string> _x2UsedPackIds = new HashSet<string>(StringComparer.Ordinal);
+    private bool _x2EventActive = false;
+    private bool _x2AllPacksUsed = false;
     private TMP_Text _mainMenuGemsText;
 
     public void Open()
@@ -215,6 +221,7 @@ public class TopUpManager : MonoBehaviour
     {
         _isFetchingPacks = true;
         SetPackageButtonsInteractable(false);
+        HideAllX2Tags();
 
         if (backendConfig == null)
         {
@@ -269,6 +276,8 @@ public class TopUpManager : MonoBehaviour
         }
 
         _boundPacks.Sort((a, b) => a.priceVnd.CompareTo(b.priceVnd));
+
+        yield return StartCoroutine(FetchX2BonusStatusRoutine());
         BindPacksToSlots();
 
         _isFetchingPacks = false;
@@ -291,11 +300,112 @@ public class TopUpManager : MonoBehaviour
                 TopUpPackDto pack = _boundPacks[i];
                 btn.gameObject.SetActive(true);
                 BindButtonTexts(btn, pack);
+                bool showX2 = IsPackEligibleForX2(pack);
+                SetSlotX2TagVisible(i, btn, showX2);
             }
             else
             {
+                SetSlotX2TagVisible(i, btn, false);
                 btn.gameObject.SetActive(false);
             }
+        }
+    }
+
+    private bool IsPackEligibleForX2(TopUpPackDto pack)
+    {
+        if (pack == null || pack.gemsAmount <= 0 || string.IsNullOrEmpty(pack.id))
+            return false;
+        if (!_x2EventActive || _x2AllPacksUsed)
+            return false;
+        return !_x2UsedPackIds.Contains(pack.id.Trim());
+    }
+
+    private void HideAllX2Tags()
+    {
+        if (packageButtons == null) return;
+        for (int i = 0; i < packageButtons.Length; i++)
+            SetSlotX2TagVisible(i, packageButtons[i], false);
+    }
+
+    private void SetSlotX2TagVisible(int slotIndex, Button btn, bool visible)
+    {
+        GameObject tagObj = ResolveSlotX2TagObject(slotIndex, btn);
+        if (tagObj != null)
+            tagObj.SetActive(visible);
+    }
+
+    private GameObject ResolveSlotX2TagObject(int slotIndex, Button btn)
+    {
+        if (packageX2Tags != null && slotIndex >= 0 && slotIndex < packageX2Tags.Length && packageX2Tags[slotIndex] != null)
+            return packageX2Tags[slotIndex].gameObject;
+
+        if (btn == null) return null;
+
+        Transform root = btn.transform;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform child = root.GetChild(i);
+            if (child != null && child.name.StartsWith("Tagx2", StringComparison.OrdinalIgnoreCase))
+                return child.gameObject;
+        }
+        return null;
+    }
+
+    private IEnumerator FetchX2BonusStatusRoutine()
+    {
+        _x2EventActive = false;
+        _x2AllPacksUsed = false;
+        _x2UsedPackIds.Clear();
+
+        if (backendConfig == null || !PlayerSession.IsLoggedIn)
+            yield break;
+
+        string eventsUrl = $"{backendConfig.backendUrl.TrimEnd('/')}/api/events";
+        using var evReq = UnityWebRequest.Get(eventsUrl);
+        backendConfig.SetHeaders(evReq, PlayerSession.Token);
+        yield return evReq.SendWebRequest();
+
+        if (evReq.result != UnityWebRequest.Result.Success || evReq.downloadHandler == null)
+            yield break;
+
+        string json = evReq.downloadHandler.text;
+        if (string.IsNullOrWhiteSpace(json))
+            yield break;
+
+        try
+        {
+            var overview = JsonUtility.FromJson<TopUpEventsOverviewDto>(json);
+            if (overview?.events != null)
+            {
+                for (int i = 0; i < overview.events.Length; i++)
+                {
+                    var ev = overview.events[i];
+                    if (ev == null || !string.Equals(ev.eventKey, "x2_first_topup", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    _x2EventActive = ev.isEnabled && !ev.isTimeExpired && ev.isVisible;
+                    _x2AllPacksUsed = ev.x2FirstTopUpUsed;
+                    if (ev.x2UsedPackIds != null)
+                    {
+                        for (int k = 0; k < ev.x2UsedPackIds.Length; k++)
+                        {
+                            string id = ev.x2UsedPackIds[k];
+                            if (!string.IsNullOrWhiteSpace(id))
+                                _x2UsedPackIds.Add(id.Trim());
+                        }
+                    }
+                    break;
+                }
+            }
+
+            // Keep MainMenu EventPanel ticker in sync if present
+            var ticker = FindAnyObjectByType<EventBannerTicker>();
+            if (ticker != null)
+                ticker.ApplyEventsOverviewJson(json);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[TopUpManager] Failed to parse /api/events for X2 tag state: {ex.Message}");
         }
     }
 
@@ -464,6 +574,10 @@ public class TopUpManager : MonoBehaviour
         {
             int creditedGems = gemDelta > 0 ? gemDelta : packGems;
             ClearPendingOrderTracking();
+
+            // Refresh X2 tag visibility immediately after confirmed purchase
+            yield return StartCoroutine(FetchX2BonusStatusRoutine());
+            BindPacksToSlots();
 
             string packLabel = !string.IsNullOrEmpty(packName) ? $" ({packName})" : string.Empty;
             string receivedLine = creditedGems > 0
@@ -692,5 +806,22 @@ public class TopUpManager : MonoBehaviour
     {
         public string status = null;
         public string message = null;
+    }
+
+    [Serializable]
+    private class TopUpEventItemDto
+    {
+        public string eventKey = null;
+        public bool isEnabled = false;
+        public bool isTimeExpired = false;
+        public bool isVisible = false;
+        public bool x2FirstTopUpUsed = false;
+        public string[] x2UsedPackIds = null;
+    }
+
+    [Serializable]
+    private class TopUpEventsOverviewDto
+    {
+        public TopUpEventItemDto[] events = null;
     }
 }

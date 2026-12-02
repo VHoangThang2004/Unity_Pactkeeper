@@ -123,8 +123,6 @@ public class ClientVisualController : MonoBehaviour
         {
             LayoutRebuilder.ForceRebuildLayoutImmediate(enemyParent);
         }
-
-        RefreshTopSkillIndicators();
     }
 
     public void UpdateVisualOnStateChange()
@@ -328,10 +326,8 @@ public class ClientVisualController : MonoBehaviour
     }
 
     public Sprite noSkillIcon;
-    [SerializeField] private GameObject skillIndicatorTopPrefab;
     [SerializeField] private GameObject skillIndicatorBottomPrefab;
 
-    readonly Dictionary<int, GameObject> topSkillIndicators = new Dictionary<int, GameObject>();
     GameObject bottomSkillIndicator;
 
     public void ShowActionMenu(bool isShown)
@@ -369,81 +365,6 @@ public class ClientVisualController : MonoBehaviour
         {
             ActionMenuUI.SetActive(false);
             HideBottomSkillIndicator();
-        }
-    }
-
-    void RefreshTopSkillIndicators()
-    {
-        var stillShown = new HashSet<int>();
-        PlaceTopIndicators(session.ownedReadyUnitIds, OwnedReadyUnitIcon, stillShown);
-        PlaceTopIndicators(session.enemyReadyUnitIds, EnemyReadyUnitIcon, stillShown);
-
-        var stale = new List<int>();
-        foreach (var pair in topSkillIndicators)
-        {
-            if (!stillShown.Contains(pair.Key))
-                stale.Add(pair.Key);
-        }
-
-        foreach (int unitId in stale)
-        {
-            if (topSkillIndicators[unitId] != null)
-                Destroy(topSkillIndicators[unitId]);
-            topSkillIndicators.Remove(unitId);
-        }
-    }
-
-    void PlaceTopIndicators(List<int> unitIds, Image[] icons, HashSet<int> stillShown)
-    {
-        if (unitIds == null || icons == null || skillIndicatorTopPrefab == null)
-            return;
-
-        int count = Mathf.Min(unitIds.Count, icons.Length);
-        for (int i = 0; i < count; i++)
-        {
-            int unitId = unitIds[i];
-            if (icons[i] == null || !session.TryGetChosenSkill(unitId, out int skillId))
-                continue;
-
-            stillShown.Add(unitId);
-            if (!topSkillIndicators.TryGetValue(unitId, out GameObject indicator) || indicator == null)
-            {
-                indicator = Instantiate(skillIndicatorTopPrefab, icons[i].transform);
-                topSkillIndicators[unitId] = indicator;
-            }
-            else if (indicator.transform.parent != icons[i].transform)
-            {
-                indicator.transform.SetParent(icons[i].transform, false);
-            }
-
-            var rect = indicator.GetComponent<RectTransform>();
-            var iconRect = icons[i].rectTransform;
-            if (rect != null)
-            {
-                float width = iconRect.rect.width;
-                if (width < 1f)
-                    width = iconRect.sizeDelta.x > 1f ? iconRect.sizeDelta.x : 100f;
-                float height = width * (941f / 1671f);
-                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
-                rect.pivot = new Vector2(0.5f, 0f);
-                rect.sizeDelta = new Vector2(width, height);
-                rect.anchoredPosition = Vector2.zero;
-                rect.localScale = Vector3.one;
-            }
-            var plate = indicator.GetComponent<Image>();
-            if (plate != null)
-                plate.preserveAspect = true;
-            indicator.transform.SetAsLastSibling();
-
-            string skillName = scene.skillLibrary != null ? scene.skillLibrary.Get(skillId)?.skillName : null;
-            var label = indicator.GetComponentInChildren<TMP_Text>(true);
-            if (label != null)
-                label.text = string.IsNullOrEmpty(skillName) ? skillId.ToString() : skillName;
-
-            foreach (var graphic in indicator.GetComponentsInChildren<Graphic>(true))
-                graphic.raycastTarget = false;
-
-            indicator.SetActive(true);
         }
     }
 

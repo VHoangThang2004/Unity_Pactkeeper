@@ -230,6 +230,12 @@ public class EventSceneManager : MonoBehaviour
 
         SetAllActive(loginTickObjects, false);
         SetAllActive(ascensionTickObjects, false);
+
+        if (loginClaimButtons != null)
+        {
+            for (int i = 0; i < loginClaimButtons.Length; i++)
+                SetClaimButtonVisibility(loginClaimButtons[i], visible: false, interactable: false);
+        }
     }
 
     private static void SetAllActive(GameObject[] objects, bool active)
@@ -631,12 +637,30 @@ public class EventSceneManager : MonoBehaviour
             if (loginTickObjects != null && i < loginTickObjects.Length && loginTickObjects[i] != null)
                 loginTickObjects[i].SetActive(claimed);
 
+            // Hide Claim buttons on future locked days while keeping HorizontalLayoutGroup column alignment intact
+            bool showClaimButton = unlocked || claimed;
+            bool canClickClaim   = !eventEnded && unlocked && !claimed && !_isBusy;
+
             if (loginClaimButtons != null && i < loginClaimButtons.Length && loginClaimButtons[i] != null)
-                loginClaimButtons[i].interactable = !eventEnded && unlocked && !claimed && !_isBusy;
+                SetClaimButtonVisibility(loginClaimButtons[i], showClaimButton, canClickClaim);
 
             if (loginClaimButtonTexts != null && i < loginClaimButtonTexts.Length && loginClaimButtonTexts[i] != null)
                 loginClaimButtonTexts[i].text = claimed ? "Claimed" : "Claim";
         }
+    }
+
+    private static void SetClaimButtonVisibility(Button btn, bool visible, bool interactable)
+    {
+        if (btn == null) return;
+
+        var cg = btn.GetComponent<CanvasGroup>();
+        if (cg == null)
+            cg = btn.gameObject.AddComponent<CanvasGroup>();
+
+        cg.alpha          = visible ? 1f : 0f;
+        cg.interactable   = visible && interactable;
+        cg.blocksRaycasts = visible && interactable;
+        btn.interactable  = visible && interactable;
     }
 
     private void BindX2TopUpPanel(EventItemStateDto ev)

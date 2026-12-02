@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -32,9 +33,11 @@ public class ReportTabManager : MonoBehaviour
     [SerializeField] private Button privacyPolicyButton;
     [SerializeField] private Button antiCheatPolicyButton;
 
-    [Header("Button Panel — Report Buttons (API pending)")]
+    [Header("Button Panel — Report Buttons & Help Center Link")]
     [SerializeField] private Button reportBugButton;
     [SerializeField] private Button reportPlayerButton;
+    [Tooltip("Đường dẫn trang Help Center mở khi người chơi nhấn Report Bug hoặc Report Player (chỉnh trực tiếp trong Inspector).")]
+    [SerializeField] private string helpCenterUrl = "https://support.google.com";
 
     [Header("Content Panel")]
     [SerializeField] private GameObject contentPanel;
@@ -263,17 +266,33 @@ public class ReportTabManager : MonoBehaviour
         if (contentPanel != null) contentPanel.SetActive(false);
     }
 
-    // ── Report buttons (API pending) ──────────────────────────────────────────
+    // ── Report buttons ────────────────────────────────────────────────────────
 
     void OnReportBugClicked()
     {
-        // TODO: implement when backend API is ready
-        Debug.Log("[ReportTab] Report Bug clicked — API not yet implemented.");
+        OpenHelpCenter();
     }
 
     void OnReportPlayerClicked()
     {
-        // TODO: implement when backend API is ready
-        Debug.Log("[ReportTab] Report Player clicked — API not yet implemented.");
+        OpenHelpCenter();
+    }
+
+    void OpenHelpCenter()
+    {
+        string url = (helpCenterUrl ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(url))
+        {
+            Debug.LogWarning("[ReportTab] helpCenterUrl is empty in Inspector.");
+            return;
+        }
+
+        if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+            !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            url = "https://" + url;
+        }
+
+        Application.OpenURL(url);
     }
 }

@@ -24,6 +24,7 @@ public class ProfileTabManager : MonoBehaviour
 
     [Header("Identity")]
     [SerializeField] private Image    avatarImage;
+    [SerializeField] private Button   avatarButton;
     [SerializeField] private TMP_Text usernameText;
     [SerializeField] private TMP_Text uidText;         // "UID: abc123"
     [SerializeField] private TMP_Text levelText;       // "Lv.X"
@@ -35,11 +36,14 @@ public class ProfileTabManager : MonoBehaviour
     [Tooltip("Max XP per level — set here if BE does not expose it.")]
     [SerializeField] private int      maxExperiencePerLevel = 100;
 
-    [Header("Signature (optional — BE not yet implemented)")]
+    [Header("Signature & Profile Editing")]
     [SerializeField] private TMP_InputField signatureInputField;
+    [SerializeField] private TMP_InputField changeNameInputField;
     [SerializeField] private Button         editProfileButton;
     [SerializeField] private GameObject     changeAvatarPanel;
     [SerializeField] private Image          menuProfileImage;
+    [SerializeField] private TMP_Text       mainMenuUsernameText;
+    [SerializeField] private TMP_Text       mainMenuWelcomeText;
 
     // ── Collection counts ─────────────────────────────────────────────────────
 
@@ -82,15 +86,36 @@ public class ProfileTabManager : MonoBehaviour
     int _loadSerial;
     int _avatarEpoch;
     string _savedSignature = string.Empty;
+    string _savedUsername = string.Empty;
+    bool _isSavingUsername;
+    bool _submittedViaEnter;
 
     void Awake()
     {
+        if (avatarButton == null && avatarImage != null)
+            avatarButton = avatarImage.GetComponent<Button>() ?? avatarImage.gameObject.AddComponent<Button>();
+
+        if (changeNameInputField == null && panel != null)
+        {
+            Transform found = panel.transform.Find("CHangeName") ?? panel.transform.Find("ChangeName");
+            if (found != null)
+                changeNameInputField = found.GetComponent<TMP_InputField>();
+        }
+
         if (closeButton != null)
             closeButton.onClick.AddListener(Close);
         if (editProfileButton != null)
             editProfileButton.onClick.AddListener(OnEditProfileClicked);
+        if (avatarButton != null)
+            avatarButton.onClick.AddListener(OnAvatarClicked);
         if (signatureInputField != null)
             signatureInputField.onEndEdit.AddListener(OnSignatureEnded);
+        if (changeNameInputField != null)
+        {
+            changeNameInputField.onSubmit.AddListener(OnChangeNameSubmitted);
+            changeNameInputField.onEndEdit.AddListener(OnChangeNameEndEdit);
+            changeNameInputField.gameObject.SetActive(false);
+        }
 
         if (avatarImage != null)
             _defaultProfileSprite = avatarImage.sprite;
@@ -111,8 +136,15 @@ public class ProfileTabManager : MonoBehaviour
             closeButton.onClick.RemoveListener(Close);
         if (editProfileButton != null)
             editProfileButton.onClick.RemoveListener(OnEditProfileClicked);
+        if (avatarButton != null)
+            avatarButton.onClick.RemoveListener(OnAvatarClicked);
         if (signatureInputField != null)
             signatureInputField.onEndEdit.RemoveListener(OnSignatureEnded);
+        if (changeNameInputField != null)
+        {
+            changeNameInputField.onSubmit.RemoveListener(OnChangeNameSubmitted);
+            changeNameInputField.onEndEdit.RemoveListener(OnChangeNameEndEdit);
+        }
 
         for (int i = 0; i < _avatarOptions.Length; i++)
         {
@@ -137,6 +169,8 @@ public class ProfileTabManager : MonoBehaviour
     {
         if (changeAvatarPanel != null)
             changeAvatarPanel.SetActive(false);
+        if (changeNameInputField != null)
+            changeNameInputField.gameObject.SetActive(false);
         this.ClosePanel(panel);
     }
 
@@ -226,8 +260,9 @@ public class ProfileTabManager : MonoBehaviour
     void BindProfile(PlayerProfileResponse profile, bool applyAvatar)
     {
         // Username
+        _savedUsername = profile.username ?? string.Empty;
         if (usernameText != null)
-            usernameText.text = profile.username;
+            usernameText.text = _savedUsername;
 
         // UID — hash playerId thành 10 chữ số cho gọn
         if (uidText != null)
@@ -428,9 +463,64 @@ public class ProfileTabManager : MonoBehaviour
 
     void OnEditProfileClicked()
     {
+        if (changeAvatarPanel != null)
+            changeAvatarPanel.SetActive(false);
+
+        if (changeNameInputField == null || _isSavingUsername)
+            return;
+
+        bool willOpen = !changeNameInputField.gameObject.activeSelf;
+        changeNameInputField.gameObject.SetActive(willOpen);
+
+        if (willOpen)
+        {
+            ClearStatus();
+            changeNameInputField.transform.SetAsLastSibling();
+            string current = !string.IsNullOrEmpty(_savedUsername)
+                ? _savedUsername
+                : (usernameText != null ? usernameText.text : PlayerSession.Username);
+            changeNameInputField.SetTextWithoutNotify(current ?? string.Empty);
+            changeNameInputField.ActivateInputField();
+            changeNameInputField.Select();
+        }
+    }
+
+    void OnAvatarClicked()
+    {
+        if (changeNameInputField != null)
+            changeNameInputField.gameObject.SetActive(false);
+
         if (changeAvatarPanel == null)
             return;
         changeAvatarPanel.SetActive(!changeAvatarPanel.activeSelf);
+    }
+
+    void OnChangeNameSubmitted(string rawText)
+    {
+        if (_isSavingUsername)
+            return;
+
+        _submittedViaEnter = true;
+        if (changeNameInputField != null)
+            changeNameInputField.gameObject.SetActive(false);
+
+        string nextName = (rawText ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(nextName) || nextName == _savedUsername)
+            return;
+
+        StartCoroutine(SaveUsername(nextName));
+    }
+
+    void OnChangeNameEndEdit(string _)
+    {
+        if (_submittedViaEnter)
+        {
+            _submittedViaEnter = false;
+            return;
+        }
+
+        if (changeNameInputField != null && changeNameInputField.gameObject.activeSelf)
+            changeNameInputField.gameObject.SetActive(false);
     }
 
     public Sprite GetAvatarSprite(int avatarId)
@@ -529,6 +619,50 @@ public class ProfileTabManager : MonoBehaviour
             signatureInputField.SetTextWithoutNotify(_savedSignature);
     }
 
+    IEnumerator SaveUsername(string newUsername)
+    {
+        if (config == null)
+            yield break;
+
+        _isSavingUsername = true;
+        string previous = _savedUsername;
+        if (usernameText != null)
+            usernameText.text = newUsername;
+
+        string json = JsonUtility.ToJson(new ChangeUsernameBody { newUsername = newUsername });
+        using var request = Patch($"{config.backendUrl}/api/auth/username", json);
+        config.SetHeaders(request, PlayerSession.Token);
+        yield return request.SendWebRequest();
+        _isSavingUsername = false;
+
+        if (request.responseCode >= 200 && request.responseCode < 300)
+        {
+            _savedUsername = newUsername;
+            PlayerSession.Username = newUsername;
+
+            if (usernameText != null)
+                usernameText.text = newUsername;
+            if (mainMenuUsernameText != null)
+                mainMenuUsernameText.text = newUsername;
+            if (mainMenuWelcomeText != null)
+                mainMenuWelcomeText.text = Loc.Format(LocTables.MainMenu, LocKeys.MainMenu.WelcomeUser, newUsername);
+
+            ClearStatus();
+            yield break;
+        }
+
+        string serverError = request.downloadHandler != null ? request.downloadHandler.text : string.Empty;
+        if (string.IsNullOrWhiteSpace(serverError))
+            serverError = "Failed to change username.";
+        else
+            serverError = serverError.Trim().Trim('"');
+
+        Debug.LogWarning($"[ProfileTab] Change username failed ({request.responseCode}): {serverError}");
+        if (usernameText != null)
+            usernameText.text = previous;
+        SetStatus(serverError);
+    }
+
     static UnityWebRequest Patch(string url, string json)
     {
         var request = UnityWebRequest.Put(url, json);
@@ -542,6 +676,12 @@ public class ProfileTabManager : MonoBehaviour
     class SignatureBody
     {
         public string signature;
+    }
+
+    [System.Serializable]
+    class ChangeUsernameBody
+    {
+        public string newUsername;
     }
 
     void ApplyAvatar(int avatarId)

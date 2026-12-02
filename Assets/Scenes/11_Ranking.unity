@@ -279,7 +279,7 @@ MonoBehaviour:
   leaderboardContainer: {fileID: 927532916}
   entryCardPrefab: {fileID: 5273396408695265400, guid: b2d55a13970c1af4f8363bd973474329, type: 3}
   leaderboardScrollRect: {fileID: 1883805305}
-  loadingIndicator: {fileID: 0}
+  loadingIndicator: {fileID: 1183179741}
   emptyState: {fileID: 0}
   playerDetailPanel: {fileID: 1400904570}
   detailRankBadgeImage: {fileID: 442812574}
@@ -2395,12 +2395,17 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4564791244653132490, guid: 55760ddf8b4cdeb40a3df787ec05b22c, type: 3}
   m_PrefabInstance: {fileID: 1183179738}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 1183179741}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 214aa7b3af44551499d4b85959a73570, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoadingScreen
+--- !u!1 &1183179741 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 551380724296623015, guid: 55760ddf8b4cdeb40a3df787ec05b22c, type: 3}
+  m_PrefabInstance: {fileID: 1183179738}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1216645478
 GameObject:
   m_ObjectHideFlags: 0
@@ -2618,25 +2623,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1240074763}
   m_CullTransparentMesh: 1
---- !u!114 &2145678901
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1240074763}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8c5f0d2e3b6a49f1a4d7e0b2f3a51922, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Client::MatchHistoryPopupController
-  config: {fileID: 11400000, guid: 000ee043f2ee23945acc3b40c5e4c633, type: 2}
-  popupRoot: {fileID: 1240074763}
-  closeButton: {fileID: 1527215032}
-  scrollRect: {fileID: 990889529}
-  contentContainer: {fileID: 2059417801}
-  historyItemPrefab: {fileID: 3736751451269632486, guid: 522a0d298eaa12b4d8f1e9105f99e69f, type: 3}
-  statusLabel: {fileID: 0}
 --- !u!1 &1268206274
 GameObject:
   m_ObjectHideFlags: 0
@@ -4803,6 +4789,25 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2126185496}
   m_CullTransparentMesh: 1
+--- !u!114 &2145678901
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1240074763}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c5f0d2e3b6a49f1a4d7e0b2f3a51922, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Client::MatchHistoryPopupController
+  config: {fileID: 11400000, guid: 000ee043f2ee23945acc3b40c5e4c633, type: 2}
+  popupRoot: {fileID: 1240074763}
+  closeButton: {fileID: 1527215032}
+  scrollRect: {fileID: 990889529}
+  contentContainer: {fileID: 2059417801}
+  historyItemPrefab: {fileID: 3736751451269632486, guid: 522a0d298eaa12b4d8f1e9105f99e69f, type: 3}
+  statusLabel: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

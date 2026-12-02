@@ -324,7 +324,7 @@ public class ShopTabManager : MonoBehaviour
     {
         if (shop == null || string.IsNullOrEmpty(shop.resetPeriod))
             return false;
-        return !string.Equals(shop.resetPeriod, "Lifetime", System.StringComparison.OrdinalIgnoreCase);
+        return string.Equals(shop.resetPeriod, "Lifetime", System.StringComparison.OrdinalIgnoreCase);
     }
 
     // ── Item Grid (Center Panel) ──────────────────────────────────────────────

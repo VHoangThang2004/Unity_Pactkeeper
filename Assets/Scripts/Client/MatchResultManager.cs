@@ -20,6 +20,7 @@ public class MatchResultManager : MonoBehaviour
     [SerializeField] private Image winLoseImage;
     [SerializeField] private Sprite victoryBackground;
     [SerializeField] private Sprite defeatBackground;
+    [SerializeField] private Sprite drawBackground;
     [SerializeField] private float slideDistance = 700f;
     [SerializeField] private float slideDuration = 0.45f;
 
@@ -32,10 +33,14 @@ public class MatchResultManager : MonoBehaviour
     [TextArea(2, 4)]
     [SerializeField] private string defeatInspireMessage =
         "A fallen warrior is not a defeated one. Rise again, for your next battle awaits!";
+    [TextArea(2, 4)]
+    [SerializeField] private string drawInspireMessage =
+        "An evenly matched clash of wills! Sharpen your tactics and claim victory in the next battle!";
 
     [Header("Music (phát 1 lần, không loop)")]
     [SerializeField] private AudioClip victoryMusic;
     [SerializeField] private AudioClip defeatMusic;
+    [SerializeField] private AudioClip drawMusic;
 
     AudioSource musicSource;
     bool musicPlayed;
@@ -43,6 +48,7 @@ public class MatchResultManager : MonoBehaviour
     // Readable by UI scripts after OnResultLoaded fires
     public bool ResultLoaded { get; private set; }
     public bool IsWinner { get; private set; }
+    public bool IsDraw { get; private set; }
     public string WinnerId { get; private set; } = string.Empty;
     public int DurationSeconds { get; private set; }
     public int TotalInstants { get; private set; }
@@ -185,14 +191,15 @@ public class MatchResultManager : MonoBehaviour
             Debug.LogError("[MatchResult] PlayerSession.PlayerId is EMPTY — IsWinner will be incorrect!");
 
         bool isDraw = string.IsNullOrEmpty(data.result.winnerId);
+        IsDraw = isDraw;
         bool iForfeited = IsForfeit && (
             (!string.IsNullOrEmpty(ForfeitPlayerId) && ForfeitPlayerId == PlayerSession.PlayerId)
             || (string.IsNullOrEmpty(ForfeitPlayerId) && !IsWinner));
         bool showVictory = !isDraw && (IsForfeit ? !iForfeited : IsWinner);
 
-        ApplyWinLoseImage(showVictory);
-        ApplyInspireText(showVictory);
-        PlayResultMusic(showVictory);
+        ApplyWinLoseImage(showVictory, isDraw);
+        ApplyInspireText(showVictory, isDraw);
+        PlayResultMusic(showVictory, isDraw);
 
         if (resultText != null)
         {
@@ -217,13 +224,16 @@ public class MatchResultManager : MonoBehaviour
         OnResultLoaded();
     }
 
-    void ApplyInspireText(bool showVictory)
+    void ApplyInspireText(bool showVictory, bool isDraw)
     {
         if (inspireText == null)
             return;
 
         inspireText.gameObject.SetActive(true);
-        inspireText.text = showVictory ? victoryInspireMessage : defeatInspireMessage;
+        if (isDraw)
+            inspireText.text = !string.IsNullOrWhiteSpace(drawInspireMessage) ? drawInspireMessage : defeatInspireMessage;
+        else
+            inspireText.text = showVictory ? victoryInspireMessage : defeatInspireMessage;
     }
 
     IEnumerator ResolveAndShowRankedScore(MatchHistoryResponse data, bool showVictory, bool isDraw)
@@ -379,12 +389,14 @@ public class MatchResultManager : MonoBehaviour
         }
     }
 
-    void PlayResultMusic(bool victory)
+    void PlayResultMusic(bool victory, bool isDraw)
     {
         if (musicPlayed)
             return;
 
-        AudioClip clip = victory ? victoryMusic : defeatMusic;
+        AudioClip clip = isDraw
+            ? (drawMusic != null ? drawMusic : defeatMusic)
+            : (victory ? victoryMusic : defeatMusic);
         if (clip == null)
             return;
         musicPlayed = true;
@@ -401,11 +413,13 @@ public class MatchResultManager : MonoBehaviour
         musicSource.Play();
     }
 
-    void ApplyWinLoseImage(bool isWinner)
+    void ApplyWinLoseImage(bool isWinner, bool isDraw)
     {
         if (winLoseImage == null) return;
 
-        Sprite sprite = isWinner ? victoryBackground : defeatBackground;
+        Sprite sprite = isDraw
+            ? (drawBackground != null ? drawBackground : defeatBackground)
+            : (isWinner ? victoryBackground : defeatBackground);
         if (sprite == null) return;
 
         winLoseImage.sprite = sprite;

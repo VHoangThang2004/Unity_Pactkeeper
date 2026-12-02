@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 4a93d3752f6a71443a6f851a13568de3
+guid: af902239e89e25242bfa0fd348cdb5a8
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 7006532968917180408
-    second: VN_Lang_0
+      213: 6253177743417653341
+    second: DrawIconMatchHistory_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -37,7 +37,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 0
+    filterMode: 1
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: VN_Lang_0
+      name: DrawIconMatchHistory_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 838
-        height: 157
+        width: 1254
+        height: 1254
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 8ff1f5fec943c3160800000000000000
-      internalID: 7006532968917180408
+      spriteID: d58b9c1e600c7c650800000000000000
+      internalID: 6253177743417653341
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      VN_Lang_0: 7006532968917180408
+      DrawIconMatchHistory_0: 6253177743417653341
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

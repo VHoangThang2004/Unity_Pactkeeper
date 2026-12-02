@@ -24,15 +24,18 @@ public class MatchHistoryItem : MonoBehaviour
     [SerializeField] private TMP_Text opponentNameText;
     [SerializeField] private TMP_Text scoreText;
 
-    [Header("Panel Background Sprites (Win / Lose)")]
+    [Header("Panel Background Sprites (Win / Lose / Draw)")]
     [SerializeField] private Sprite winPanelSprite;
     [SerializeField] private Color winPanelColor = Color.white;
     [SerializeField] private Sprite losePanelSprite;
     [SerializeField] private Color losePanelColor = new Color32(0xC0, 0xC0, 0xC0, 0xFF);
+    [SerializeField] private Sprite drawPanelSprite;
+    [SerializeField] private Color drawPanelColor = new Color32(0xD6, 0xD8, 0xE4, 0xFF);
 
-    [Header("Indicator Sprites (Win / Lose)")]
+    [Header("Indicator Sprites (Win / Lose / Draw)")]
     [SerializeField] private Sprite winIndicatorSprite;
     [SerializeField] private Sprite loseIndicatorSprite;
+    [SerializeField] private Sprite drawIndicatorSprite;
 
     void Awake()
     {
@@ -79,19 +82,27 @@ public class MatchHistoryItem : MonoBehaviour
     {
         ResolveIfNeeded();
 
-        bool isWin = data.isWinner && !data.isDraw;
+        bool isDraw = data.isDraw;
+        bool isWin  = data.isWinner && !isDraw;
 
         if (panelImage != null)
         {
-            Sprite bg = isWin ? winPanelSprite : losePanelSprite;
+            Sprite bg = isDraw
+                ? (drawPanelSprite != null ? drawPanelSprite : losePanelSprite)
+                : (isWin ? winPanelSprite : losePanelSprite);
             if (bg != null)
                 panelImage.sprite = bg;
-            panelImage.color = isWin ? winPanelColor : losePanelColor;
+
+            panelImage.color = isDraw
+                ? drawPanelColor
+                : (isWin ? winPanelColor : losePanelColor);
         }
 
         if (indicatorImage != null)
         {
-            Sprite icon = isWin ? winIndicatorSprite : loseIndicatorSprite;
+            Sprite icon = isDraw
+                ? (drawIndicatorSprite != null ? drawIndicatorSprite : loseIndicatorSprite)
+                : (isWin ? winIndicatorSprite : loseIndicatorSprite);
             if (icon != null)
                 indicatorImage.sprite = icon;
         }

@@ -157,6 +157,7 @@ MonoBehaviour:
   winLoseImage: {fileID: 945240337}
   victoryBackground: {fileID: -7701974505551694480, guid: 6863a1a354e923c49ab5bd0346c8359f, type: 3}
   defeatBackground: {fileID: 3154572032268045140, guid: 05b480accc20397478983511b1b67c0f, type: 3}
+  drawBackground: {fileID: -1536005078635206562, guid: ffdbe0aeb8598b64cab40d2b188cb63c, type: 3}
   slideDistance: 700
   slideDuration: 0.45
   scoreText: {fileID: 1647727126}
@@ -165,8 +166,11 @@ MonoBehaviour:
     and let your legend grow!
   defeatInspireMessage: A fallen warrior is not a defeated one. Rise again, for your
     next battle awaits!
+  drawInspireMessage: An evenly matched clash of wills! Sharpen your tactics and
+    claim victory in the next battle!
   victoryMusic: {fileID: 8300000, guid: 8f8b81836fa230043a318c7257588faf, type: 3}
   defeatMusic: {fileID: 8300000, guid: f3d8741ed45df8e4c8fea212a8353242, type: 3}
+  drawMusic: {fileID: 8300000, guid: 99003bdff3053d44b86eed220b22fc9e, type: 3}
 --- !u!4 &306380139
 Transform:
   m_ObjectHideFlags: 0

@@ -8,7 +8,6 @@ public static class LocKeys
     {
         public const string Welcome = "Welcome_key";
         public const string English = "English_key";
-        public const string Vietnamese = "Vietnamese_key";
     }
 
     public static class DevConnect
