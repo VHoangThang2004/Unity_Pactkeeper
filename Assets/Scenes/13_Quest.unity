@@ -954,6 +954,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -61.256
       objectReference: {fileID: 0}
+    - target: {fileID: 1587245983012401566, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
+      propertyPath: framesPerSecond
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 1792902096032024458, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
       propertyPath: m_IsActive
       value: 1
@@ -1238,6 +1242,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -37.10498
       objectReference: {fileID: 0}
+    - target: {fileID: 4721494286412360457, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
+      propertyPath: framesPerSecond
+      value: 5
+      objectReference: {fileID: 0}
     - target: {fileID: 4867357876345243170, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
       propertyPath: m_SizeDelta.y
       value: 16
@@ -1380,7 +1388,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6155689216588587608, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
       propertyPath: framesPerSecond
-      value: 15
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 6863676224382617383, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
       propertyPath: m_Padding.m_Right
@@ -1425,6 +1433,10 @@ PrefabInstance:
     - target: {fileID: 8286709186568421901, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
       propertyPath: m_AnchoredPosition.x
       value: 96.47424
+      objectReference: {fileID: 0}
+    - target: {fileID: 8621724008003587132, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
+      propertyPath: framesPerSecond
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 8745979573886518852, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
       propertyPath: m_AnchorMax.y

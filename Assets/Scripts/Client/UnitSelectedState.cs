@@ -20,7 +20,7 @@ public class UnitSelectedState : IInteractionState
         session.selectedUnitId = unitId ?? -1;
 
         UnitData unit = session.GetUnitDataById(session.selectedUnitId);
-        session.currentSkillId = session.TryGetChosenSkill(session.selectedUnitId, out int chosen) ? chosen : -1;
+        session.currentSkillId = -1;
         session.isTargetLocked = false;
         if (unit != null)
         {

@@ -37,6 +37,7 @@ public class GachaManager : MonoBehaviour
     [SerializeField] public Image bannerPromotionalImage;
     [SerializeField] public TMP_Text bannerTitleText;
     [SerializeField] public TMP_Text bannerDescText;
+    [SerializeField] public TMP_Text bannerExpireTimeText;
     [SerializeField] public Button dropRatesButton;
     [SerializeField] public Button roll1Button;
     [SerializeField] public Button roll10Button;
@@ -352,6 +353,27 @@ public class GachaManager : MonoBehaviour
         }
     }
 
+    static string FormatBannerTime(GachaBannerDto banner)
+    {
+        if (banner == null || string.IsNullOrEmpty(banner.expiryDate))
+            return "Permanent Banner";
+
+        if (!System.DateTime.TryParse(
+                banner.expiryDate,
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.RoundtripKind,
+                out System.DateTime end))
+            return "Permanent Banner";
+
+        System.TimeSpan remain = end.ToUniversalTime() - System.DateTime.UtcNow;
+        if (remain.TotalHours < 1)
+            return "This Banner will end in: 0 days 0 hours";
+
+        int days = (int)remain.TotalDays;
+        int hours = remain.Hours;
+        return $"This Banner will end in: {days} days {hours} hours";
+    }
+
     public void SelectBanner(GachaBannerDto banner)
     {
         selectedBanner = banner;
@@ -361,6 +383,7 @@ public class GachaManager : MonoBehaviour
 
         if (bannerTitleText != null) bannerTitleText.text = banner.name;
         if (bannerDescText != null) bannerDescText.text = banner.description;
+        if (bannerExpireTimeText != null) bannerExpireTimeText.text = FormatBannerTime(banner);
 
         if (bannerPromotionalImage != null)
         {

@@ -417,15 +417,22 @@ public class ClientVisualController : MonoBehaviour
             }
 
             var rect = indicator.GetComponent<RectTransform>();
+            var iconRect = icons[i].rectTransform;
             if (rect != null)
             {
-                rect.anchorMin = new Vector2(0f, 0f);
-                rect.anchorMax = new Vector2(1f, 0.42f);
-                rect.pivot = new Vector2(0.5f, 0.5f);
-                rect.offsetMin = Vector2.zero;
-                rect.offsetMax = Vector2.zero;
+                float width = iconRect.rect.width;
+                if (width < 1f)
+                    width = iconRect.sizeDelta.x > 1f ? iconRect.sizeDelta.x : 100f;
+                float height = width * (941f / 1671f);
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+                rect.pivot = new Vector2(0.5f, 0f);
+                rect.sizeDelta = new Vector2(width, height);
+                rect.anchoredPosition = Vector2.zero;
                 rect.localScale = Vector3.one;
             }
+            var plate = indicator.GetComponent<Image>();
+            if (plate != null)
+                plate.preserveAspect = true;
             indicator.transform.SetAsLastSibling();
 
             string skillName = scene.skillLibrary != null ? scene.skillLibrary.Get(skillId)?.skillName : null;
@@ -490,8 +497,12 @@ public class ClientVisualController : MonoBehaviour
         if (ring != null)
             ring.preserveAspect = false;
 
+        Color ringColor = new Color(0f, 1f, 1f, 1f);
         foreach (var graphic in bottomSkillIndicator.GetComponentsInChildren<Graphic>(true))
+        {
+            graphic.color = ringColor;
             graphic.raycastTarget = false;
+        }
 
         bottomSkillIndicator.transform.SetAsLastSibling();
         bottomSkillIndicator.SetActive(true);

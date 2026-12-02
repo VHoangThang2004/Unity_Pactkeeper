@@ -322,11 +322,9 @@ public class ShopTabManager : MonoBehaviour
 
     static bool IsLimitedShop(PlayerShopDto shop)
     {
-        if (shop == null || string.IsNullOrEmpty(shop.expiryDate))
+        if (shop == null || string.IsNullOrEmpty(shop.resetPeriod))
             return false;
-        if (string.Equals(shop.resetPeriod, "Daily", System.StringComparison.OrdinalIgnoreCase))
-            return false;
-        return true;
+        return !string.Equals(shop.resetPeriod, "Lifetime", System.StringComparison.OrdinalIgnoreCase);
     }
 
     // ── Item Grid (Center Panel) ──────────────────────────────────────────────
