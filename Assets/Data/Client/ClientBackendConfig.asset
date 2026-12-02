@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c5c48932deba8041b2fa3d9365208b2, type: 3}
   m_Name: ClientBackendConfig
   m_EditorClassIdentifier: Assembly-CSharp::BackendConfig
-  backendUrl: http://srpg-backend.duckdns.org:5276
+  backendUrl: https://srpg-backend.duckdns.org
   gameServerIp: 103.121.90.103
   gameServerPort: 7777
