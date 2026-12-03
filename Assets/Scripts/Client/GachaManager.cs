@@ -185,6 +185,8 @@ public class GachaManager : MonoBehaviour
         }
     }
 
+    // Gacha scene startup sequence: loads item/unit catalogs, current gem balance,
+    // and active banners from the backend, then binds the default banner UI.
     IEnumerator InitSequence()
     {
         loadingScreen?.Show();
@@ -843,6 +845,8 @@ public class GachaManager : MonoBehaviour
         StartCoroutine(SendPullRequest("Ten"));
     }
 
+    // Main Unity pull flow: disables roll buttons, calls POST /api/gacha/pull, updates local
+    // onboarding/gem state, plays the chest reveal animation, and renders result cards.
     IEnumerator SendPullRequest(string pullType)
     {
         SetRollButtons(false);
@@ -945,6 +949,7 @@ public class GachaManager : MonoBehaviour
     [System.Serializable]
     private class ErrorResponse { public string message; }
 
+    // Instantiates and binds result cards inside resultsContainer once the chest reveal finishes.
     private void DisplayRollResults(GachaPullResultItemDto[] results)
     {
         if (resultsContainer == null || resultsPanel == null) return;

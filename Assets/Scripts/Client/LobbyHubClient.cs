@@ -258,6 +258,7 @@ public class LobbyHubClient : MonoBehaviour
             var hubMsg = JsonUtility.FromJson<SignalRInvocationMessage>(json);
             if (hubMsg == null || string.IsNullOrEmpty(hubMsg.target)) return;
 
+            // Dispatch incoming SignalR LobbyHub frames onto the Unity main thread
             switch (hubMsg.target)
             {
                 case "ReceiveMatchInvite":
@@ -362,6 +363,7 @@ public class LobbyHubClient : MonoBehaviour
     // REST API Helpers
     // -------------------------------------------------------
 
+    // Calls POST /api/friends/match/invite to create a 30s challenge and trigger ReceiveMatchInvite on target
     public IEnumerator SendMatchInvite(string targetPlayerId, Action<string> onSuccess, Action<string> onError)
     {
         string json = $"{{\"targetPlayerId\":\"{targetPlayerId}\"}}";
@@ -382,6 +384,7 @@ public class LobbyHubClient : MonoBehaviour
         }
     }
 
+    // Calls POST /api/friends/match/invite/{inviteId}/accept to spawn the friendly match and emit MatchReady
     public IEnumerator AcceptMatchInvite(string inviteId, Action<MatchReadyData> onSuccess, Action<string> onError)
     {
         using var req = new UnityWebRequest($"{config.backendUrl}/api/friends/match/invite/{inviteId}/accept", "POST");

@@ -590,6 +590,7 @@ public class FriendTabManager : MonoBehaviour
     // UI Rendering: Search Results
     // -------------------------------------------------------
 
+    // Debounces player search input (>= 2 chars) before querying GET /api/friends/search
     private void OnSearchInputChanged(string text)
     {
         if (searchDebounceCoroutine != null)
@@ -900,6 +901,7 @@ public class FriendTabManager : MonoBehaviour
     // Actions: Challenge, Accept, Decline, Add Friend
     // -------------------------------------------------------
 
+    // Sends a friendly match challenge via LobbyHubClient and opens the 30s outgoing waiting modal
     private void OnChallengeClicked(FriendProfile friend)
     {
         Debug.Log($"[FriendTabManager] Challenging friend: {friend.username} ({friend.playerId})");
@@ -933,6 +935,7 @@ public class FriendTabManager : MonoBehaviour
         ));
     }
 
+    // Accepts an incoming friend request (POST /api/friends/requests/{requestId}/accept) and refreshes lists
     private IEnumerator AcceptFriendRequest(string requestId)
     {
         using var req = new UnityWebRequest($"{config.backendUrl}/api/friends/requests/{requestId}/accept", "POST");

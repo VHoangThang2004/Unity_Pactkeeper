@@ -99,6 +99,7 @@ public class MatchInviteModal : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    // Displays the 30-second outgoing challenge waiting modal on the challenger's client
     public void ShowOutgoingWaiting(string inviteId, string friendUsername)
     {
         currentOutgoingInviteId = inviteId;
@@ -110,6 +111,7 @@ public class MatchInviteModal : MonoBehaviour
         countdownCoroutine = StartCoroutine(OutgoingTimeoutCountdown(30f));
     }
 
+    // Handles incoming ReceiveMatchInvite from LobbyHub: auto-declines if in-match, else shows 30s accept/decline modal
     private void HandleIncomingInvite(LobbyHubClient.MatchInviteData invite)
     {
         // Suppress invite popups if currently inside an active match scene

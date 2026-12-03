@@ -220,6 +220,7 @@ public class ChatManager : MonoBehaviour
 
     // ── Right Panel: Messages ─────────────────────────────────────────────────
 
+    // Fetches recent direct message history (GET /api/chat/messages/{friendPlayerId}) for the selected friend
     IEnumerator FetchMessages(string friendPlayerId)
     {
         using var req = UnityWebRequest.Get($"{config.backendUrl}/api/chat/messages/{friendPlayerId}");
@@ -293,6 +294,7 @@ public class ChatManager : MonoBehaviour
         StartCoroutine(SendMessageCoroutine(_selectedFriendId, text));
     }
 
+    // Sends a direct message via POST /api/chat/messages; backend persists and pushes ReceiveDirectMessage via SignalR
     IEnumerator SendMessageCoroutine(string targetPlayerId, string text)
     {
         if (sendButton != null) sendButton.interactable = false;

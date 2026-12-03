@@ -159,6 +159,8 @@ public class TopUpManager : MonoBehaviour
     private Coroutine _fetchPacksRoutine;
     private Coroutine _refreshBalanceRoutine;
 
+    // Triggered when the player returns from the external browser back to the Unity window.
+    // Reconciles the pending order with the backend and refreshes the in-game gem balance.
     void OnApplicationFocus(bool hasFocus)
     {
         if (!hasFocus || !_pendingBalanceRefresh)
@@ -435,6 +437,8 @@ public class TopUpManager : MonoBehaviour
 
     // ── Direct Checkout (POST /api/payment/create-order) ─────────────────────
 
+    // Step 1 (Unity Direct Checkout): sends POST /api/payment/create-order with source=ingame return/cancel URLs,
+    // records pending order state for focus-return reconciliation, and opens the PayOS checkoutUrl in the OS browser.
     private IEnumerator CreateOrderAndOpenCheckoutRoutine(string packId, TopUpPackDto selectedPack)
     {
         _isCreatingOrder = true;
@@ -511,6 +515,10 @@ public class TopUpManager : MonoBehaviour
 
     // ── Payment Reconciliation, Gem Sync & Result UI Notification ────────────
 
+    // Step 2 (Unity Return Reconciliation):
+    // 1. Calls POST /api/payment/sync/{orderCode} to force PayOS status check if webhook hasn't arrived.
+    // 2. Fetches GET /api/PlayerProfile to update the Main Menu / Top-Up gem UI.
+    // 3. Refreshes X2 tags and shows the final Paid / Cancelled / Pending result dialog.
     private IEnumerator ReconcilePendingOrderAndNotifyRoutine()
     {
         string orderStatus = null;
