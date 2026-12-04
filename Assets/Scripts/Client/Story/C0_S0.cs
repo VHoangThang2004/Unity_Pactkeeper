@@ -54,6 +54,12 @@ public class C0_S0 : MonoBehaviour
 
     void OnDestroy()
     {
+        if (nameInputField != null)
+        {
+            nameInputField.onValueChanged.RemoveListener(OnNameInputValueChanged);
+            nameInputField.onSubmit.RemoveListener(OnNameInputSubmit);
+        }
+
         if (_stageGo != null)
             Destroy(_stageGo);
     }
@@ -82,7 +88,9 @@ public class C0_S0 : MonoBehaviour
         if (nameInputField != null)
         {
             nameInputField.onValueChanged.AddListener(OnNameInputValueChanged);
+            nameInputField.onSubmit.AddListener(OnNameInputSubmit);
             UpdateConfirmButtonState(nameInputField.text);
+            nameInputField.ActivateInputField();
         }
 
         _slides = new IntroSlide[]
@@ -128,6 +136,14 @@ public class C0_S0 : MonoBehaviour
             feedbackText.gameObject.SetActive(false);
 
         UpdateConfirmButtonState(currentValue);
+    }
+
+    private void OnNameInputSubmit(string _)
+    {
+        if (_isSubmitting || _slidesStarted)
+            return;
+
+        CompleteAndContinue();
     }
 
     private void UpdateConfirmButtonState(string rawText)
@@ -440,36 +456,100 @@ public class C0_S0 : MonoBehaviour
         var clickBtn = clickGo.GetComponent<Button>();
         clickBtn.onClick.AddListener(OnSlideClickAdvance);
 
-        // Top-right Skip Intro button (available only in Phase 2 after name has been saved)
-        var skipGo = new GameObject("SkipIntroButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-        skipGo.transform.SetParent(stageGo.transform, false);
-        var skipRt = skipGo.GetComponent<RectTransform>();
-        skipRt.anchorMin = new Vector2(1f, 1f);
-        skipRt.anchorMax = new Vector2(1f, 1f);
-        skipRt.pivot = new Vector2(1f, 1f);
-        skipRt.anchoredPosition = new Vector2(-36f, -32f);
-        skipRt.sizeDelta = new Vector2(200f, 52f);
+        // Top-right Skip Intro button (available only in Phase 2 after name has been saved).
+        // Reuses the existing ReplayBarPrefab -> SkipSceneButton visual template as an independent object
+        // so the Replay bar/controller remains 100% untouched.
+        Button skipBtn = CloneExistingSkipButtonVisual(stageGo.transform, "Skip Intro", new Vector2(-36f, -32f), new Vector2(180f, 48f));
+        if (skipBtn == null)
+        {
+            var skipGo = new GameObject("SkipIntroButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            skipGo.transform.SetParent(stageGo.transform, false);
+            var skipRt = skipGo.GetComponent<RectTransform>();
+            skipRt.anchorMin = new Vector2(1f, 1f);
+            skipRt.anchorMax = new Vector2(1f, 1f);
+            skipRt.pivot = new Vector2(1f, 1f);
+            skipRt.anchoredPosition = new Vector2(-36f, -32f);
+            skipRt.sizeDelta = new Vector2(180f, 48f);
 
-        var skipImg = skipGo.GetComponent<Image>();
-        skipImg.color = new Color(0.12f, 0.12f, 0.16f, 0.88f);
-        var skipBtn = skipGo.GetComponent<Button>();
-        skipBtn.onClick.AddListener(FinishSceneAndAdvance);
+            var skipImg = skipGo.GetComponent<Image>();
+            skipImg.color = new Color(0.10f, 0.09f, 0.15f, 0.94f);
+            var skipOutline = skipGo.AddComponent<Outline>();
+            skipOutline.effectColor = new Color(0.83f, 0.69f, 0.22f, 0.90f);
+            skipOutline.effectDistance = new Vector2(2f, -2f);
+            skipBtn = skipGo.GetComponent<Button>();
 
-        var skipTextGo = new GameObject("SkipLabel", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-        skipTextGo.transform.SetParent(skipGo.transform, false);
-        var skipTextRt = skipTextGo.GetComponent<RectTransform>();
-        skipTextRt.anchorMin = Vector2.zero;
-        skipTextRt.anchorMax = Vector2.one;
-        skipTextRt.offsetMin = Vector2.zero;
-        skipTextRt.offsetMax = Vector2.zero;
+            var skipTextGo = new GameObject("SkipLabel", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            skipTextGo.transform.SetParent(skipGo.transform, false);
+            var skipTextRt = skipTextGo.GetComponent<RectTransform>();
+            skipTextRt.anchorMin = Vector2.zero;
+            skipTextRt.anchorMax = Vector2.one;
+            skipTextRt.offsetMin = Vector2.zero;
+            skipTextRt.offsetMax = Vector2.zero;
 
-        var skipTmp = skipTextGo.GetComponent<TextMeshProUGUI>();
-        if (sharedFont != null) skipTmp.font = sharedFont;
-        skipTmp.text = "Skip Intro >>";
-        skipTmp.fontSize = 22f;
-        skipTmp.alignment = TextAlignmentOptions.Center;
-        skipTmp.color = new Color(0.95f, 0.88f, 0.72f, 1f);
-        skipTmp.raycastTarget = false;
+            var skipTmp = skipTextGo.GetComponent<TextMeshProUGUI>();
+            if (sharedFont != null) skipTmp.font = sharedFont;
+            skipTmp.text = "Skip Intro";
+            skipTmp.fontSize = 22f;
+            skipTmp.alignment = TextAlignmentOptions.Center;
+            skipTmp.color = Color.white;
+            skipTmp.raycastTarget = false;
+        }
+
+        skipBtn.onClick.RemoveAllListeners();
+        skipBtn.onClick.AddListener(() =>
+        {
+            skipBtn.interactable = false;
+            FinishSceneAndAdvance();
+        });
+    }
+
+    private Button CloneExistingSkipButtonVisual(Transform parent, string labelText, Vector2 anchoredPosition, Vector2 sizeDelta)
+    {
+        var replayController = FindAnyObjectByType<TutorialReplayUIController>();
+        if (replayController == null)
+            return null;
+
+        var prefabField = typeof(TutorialReplayUIController).GetField(
+            "replayBarPrefab",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        var sourcePrefab = prefabField?.GetValue(replayController) as StoryReplayBarUI;
+        if (sourcePrefab == null)
+            return null;
+
+        Transform skipTemplate = sourcePrefab.transform.Find("ReplayBarContainer/SkipSceneButton");
+        if (skipTemplate == null)
+            return null;
+
+        GameObject clonedGo = Instantiate(skipTemplate.gameObject, parent, false);
+        clonedGo.name = "SkipIntroButton";
+        clonedGo.SetActive(true);
+
+        var layoutEl = clonedGo.GetComponent<LayoutElement>();
+        if (layoutEl != null)
+            Destroy(layoutEl);
+
+        var rt = clonedGo.GetComponent<RectTransform>();
+        if (rt != null)
+        {
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = anchoredPosition;
+            rt.sizeDelta = sizeDelta;
+        }
+
+        var tmp = clonedGo.GetComponentInChildren<TMP_Text>(true);
+        if (tmp != null)
+        {
+            tmp.text = labelText;
+            tmp.raycastTarget = false;
+        }
+
+        var clonedBtn = clonedGo.GetComponent<Button>();
+        if (clonedBtn != null)
+            clonedBtn.interactable = true;
+
+        return clonedBtn;
     }
 
     private void ShowFeedback(string message)

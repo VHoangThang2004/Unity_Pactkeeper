@@ -71,6 +71,12 @@ public class SyncedBridge : NetworkBehaviour
         server?.HandleForfeit(rpcParams.Receive.SenderClientId);
     }
 
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void CompleteTutorialStageServerRpc(RpcParams rpcParams = default)
+    {
+        server?.HandleCompleteTutorialStage(rpcParams.Receive.SenderClientId);
+    }
+
     // -------------------------------------------------------
     // SERVER -> ALL CLIENTS
     // -------------------------------------------------------

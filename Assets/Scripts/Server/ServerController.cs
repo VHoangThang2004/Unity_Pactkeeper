@@ -243,4 +243,10 @@ public class ServerController : MonoBehaviour, ISyncedBridgeServer
         Debug.Log($"[ServerController] Forfeit requested by clientId={clientId}");
         timeline?.ForfeitMatch(clientId);
     }
+
+    public void HandleCompleteTutorialStage(ulong clientId)
+    {
+        Debug.Log($"[ServerController] Tutorial stage completion requested by clientId={clientId}");
+        timeline?.CompleteTutorialStage(clientId);
+    }
 }

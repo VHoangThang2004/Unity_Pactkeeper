@@ -246,7 +246,8 @@ public class ServerTimelineManager : MonoBehaviour
             else
                 session.ConsecutivePassInstants = 0;
 
-            if (session.ConsecutivePassInstants > 2)
+            bool waitForTutorialClient = activeEncounter != null && activeEncounter.waitForClientTutorialComplete;
+            if (!waitForTutorialClient && session.ConsecutivePassInstants > 2)
             {
                 yield return StartCoroutine(EndMatch());
                 yield break;
@@ -1086,6 +1087,42 @@ public class ServerTimelineManager : MonoBehaviour
         StartCoroutine(EndMatch(winnerId, isForfeit: true, forfeitPlayerId: forfeitPlayerId));
     }
 
+    public void CompleteTutorialStage(ulong requestingClientId)
+    {
+        if (session.TimelineState == ServerSessionState.Finished)
+        {
+            Debug.LogWarning("[Timeline] CompleteTutorialStage ignored — match already finished.");
+            return;
+        }
+
+        var backendClient = session.backendClient;
+        bool isStory = (backendClient != null && backendClient.Mode == "story") || isPvE;
+        var activeEncounter = isPvE ? session.GetStoryEncounter() : null;
+        bool isChapter0 = (activeEncounter != null && activeEncounter.chapterId == 0)
+            || (backendClient != null && backendClient.ChapterId == 0);
+        if (!isStory || !isChapter0)
+        {
+            Debug.LogWarning($"[Timeline] CompleteTutorialStage rejected — only Chapter 0 tutorial stages are allowed (clientId={requestingClientId}, isStory={isStory}, chapterId={activeEncounter?.chapterId ?? backendClient?.ChapterId ?? -1}).");
+            return;
+        }
+
+        var teams = session.GetAllTeamData();
+        if (teams == null || teams.Count == 0)
+        {
+            Debug.LogError("[Timeline] CompleteTutorialStage failed — invalid teams.");
+            return;
+        }
+
+        string playerId = teams[0].playerId;
+        if (string.IsNullOrEmpty(playerId))
+            playerId = MatchIdentityRegistry.GetPlayerId(teams[0].clientId);
+
+        timelineGenerationId++;
+        session.AddLog($"Tutorial stage completed by clientId={requestingClientId}.");
+        Debug.Log($"[Timeline] Tutorial stage complete requested by clientId={requestingClientId} (player={playerId}) -> ending match as story victory.");
+        StartCoroutine(EndMatch(forcedWinnerId: playerId, forceStoryVictory: true));
+    }
+
     private bool IsChallengeAllyDeathExceeded(StoryEncounterConfig encounter, List<TeamData> teams, out string reason)
     {
         reason = null;
@@ -1106,7 +1143,7 @@ public class ServerTimelineManager : MonoBehaviour
         return false;
     }
 
-    IEnumerator EndMatch(string forcedWinnerId = null, bool isForfeit = false, string forfeitPlayerId = null, string forcedFailReason = null)
+    IEnumerator EndMatch(string forcedWinnerId = null, bool isForfeit = false, string forfeitPlayerId = null, string forcedFailReason = null, bool forceStoryVictory = false)
     {
         if (session.TimelineState == ServerSessionState.Finished)
         {
@@ -1182,9 +1219,10 @@ public class ServerTimelineManager : MonoBehaviour
 
         if (backendClient.Mode == "story")
         {
-            // Player is always team 0 in story mode. Player wins if AI team (1) is wiped and winner is player
+            // Player is always team 0 in story mode. Player wins if AI team (1) is wiped and winner is player,
+            // or if a guided tutorial stage explicitly reported completion (forceStoryVictory).
             bool challengeFailed = !string.IsNullOrEmpty(forcedFailReason);
-            bool playerWon = !challengeFailed && winnerId == teams[0].playerId && team1Units == 0 && team0Units > 0;
+            bool playerWon = !challengeFailed && (forceStoryVictory || (winnerId == teams[0].playerId && team1Units == 0 && team0Units > 0));
             string storyPlayerId = teams[0].playerId;
 
             string failReason = forcedFailReason;

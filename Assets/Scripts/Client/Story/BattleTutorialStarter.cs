@@ -48,6 +48,8 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private GameObject _resultOverlayRoot;
     private GameObject _winOverlayRoot;
+    private GameObject _demoSkipCanvasRoot;
+    private Button _demoSkipButton;
     private StoryObjectiveUI _objectiveUI;
     private TutorialReplayUIController _replayUI;
 
@@ -92,6 +94,8 @@ public class BattleTutorialStarter : MonoBehaviour
             Destroy(_resultOverlayRoot);
         if (_winOverlayRoot != null)
             Destroy(_winOverlayRoot);
+        if (_demoSkipCanvasRoot != null)
+            Destroy(_demoSkipCanvasRoot);
         if (_objectiveUI != null)
             Destroy(_objectiveUI.gameObject);
     }
@@ -438,6 +442,7 @@ public class BattleTutorialStarter : MonoBehaviour
             _replayUI.NotifySceneReady();
 
         EnsureObjectivePanelShown();
+        CreateDemoSkipButtonIfEligible(chapterId, sceneId);
 
         if (!_hasPlotSteps || sequencer == null)
         {
@@ -462,14 +467,208 @@ public class BattleTutorialStarter : MonoBehaviour
                 if (_outcomeHandled) return;
                 _outcomeHandled = true;
                 TutorialContext.HasBattleEnded = true;
-                Debug.Log("[BattleTutorialStarter] Scripted tutorial plot complete - presenting Story Win Overlay.");
+                HideDemoSkipButton();
+                Debug.Log("[BattleTutorialStarter] Scripted tutorial plot complete - notifying server and presenting Story Win Overlay.");
                 int curInstant = controller != null && controller.session != null ? controller.session.Timeline.currentInstant : 0;
-                ShowWinOverlay("Tactical training completed! Stage cleared.", curInstant, 0);
+                StartCoroutine(NotifyServerTutorialCompleteAndShowWin(curInstant));
             },
             onReleasedToFreePlay: () =>
             {
                 Debug.Log("[BattleTutorialStarter] Plot released to free tactical combat — awaiting Server match result.");
             });
+    }
+
+    private IEnumerator NotifyServerTutorialCompleteAndShowWin(int curInstant)
+    {
+        if (controller != null && controller.bridge != null &&
+            NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        {
+            Debug.Log("[BattleTutorialStarter] Sending CompleteTutorialStageServerRpc to headless server.");
+            controller.bridge.CompleteTutorialStageServerRpc();
+
+            float waitStart = Time.realtimeSinceStartup;
+            while (!_serverConfirmedScriptedVictory &&
+                   Time.realtimeSinceStartup - waitStart < 1.5f &&
+                   NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+            {
+                yield return null;
+            }
+        }
+
+        ShowWinOverlay(BuildVictorySubtitle(isScriptedTutorial: true), curInstant, 0);
+    }
+
+    // -------------------------------------------------------
+    // Chapter 0 Demo Skip Button (C0_S1, C0_S2, C0_S3)
+    // -------------------------------------------------------
+
+    private void CreateDemoSkipButtonIfEligible(int chapterId, int sceneId)
+    {
+        int ch = chapterId >= 0 ? chapterId : ResolveChapterId();
+        int sc = sceneId > 0 ? sceneId : ResolveSceneId();
+        if (ch != 0 || (sc != 1 && sc != 2 && sc != 3))
+            return;
+
+        if (_demoSkipCanvasRoot != null)
+        {
+            _demoSkipCanvasRoot.SetActive(true);
+            return;
+        }
+
+        var canvasGo = new GameObject("DemoTutorialSkipCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        var canvas = canvasGo.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        // Above PlotSequencer blocker/dialog (1000..1006), below ReplayBar (1020) and StoryWinOverlay (5000).
+        canvas.sortingOrder = 1015;
+
+        var scaler = canvasGo.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        // Reuse the existing ReplayBarPrefab -> SkipSceneButton visual template as a completely
+        // independent GameObject so the Replay button/controller remains 100% untouched.
+        Button btn = CloneExistingSkipButtonVisual(canvasGo.transform, "Skip Scene", new Vector2(-16f, -280f), new Vector2(156f, 44f));
+        if (btn == null)
+        {
+            var btnGo = new GameObject("DemoSkipButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            btnGo.transform.SetParent(canvasGo.transform, false);
+            var btnRt = btnGo.GetComponent<RectTransform>();
+            btnRt.anchorMin = new Vector2(1f, 1f);
+            btnRt.anchorMax = new Vector2(1f, 1f);
+            btnRt.pivot = new Vector2(1f, 1f);
+            btnRt.anchoredPosition = new Vector2(-16f, -280f);
+            btnRt.sizeDelta = new Vector2(156f, 44f);
+
+            var btnImg = btnGo.GetComponent<Image>();
+            btnImg.color = new Color(0.10f, 0.09f, 0.15f, 0.94f);
+
+            var outline = btnGo.AddComponent<Outline>();
+            outline.effectColor = new Color(0.83f, 0.69f, 0.22f, 0.92f);
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            btn = btnGo.GetComponent<Button>();
+
+            var textGo = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            textGo.transform.SetParent(btnGo.transform, false);
+            var textRt = textGo.GetComponent<RectTransform>();
+            textRt.anchorMin = Vector2.zero;
+            textRt.anchorMax = Vector2.one;
+            textRt.offsetMin = Vector2.zero;
+            textRt.offsetMax = Vector2.zero;
+
+            var tmp = textGo.GetComponent<TextMeshProUGUI>();
+            tmp.text = "Skip Scene";
+            tmp.fontSize = 20f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = Color.white;
+            tmp.raycastTarget = false;
+        }
+
+        btn.onClick.RemoveAllListeners();
+        btn.onClick.AddListener(OnDemoSkipClicked);
+
+        _demoSkipButton = btn;
+        _demoSkipCanvasRoot = canvasGo;
+    }
+
+    private Button CloneExistingSkipButtonVisual(Transform parent, string labelText, Vector2 anchoredPosition, Vector2 sizeDelta)
+    {
+        if (_replayUI == null)
+            return null;
+
+        var prefabField = typeof(TutorialReplayUIController).GetField(
+            "replayBarPrefab",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        var sourcePrefab = prefabField?.GetValue(_replayUI) as StoryReplayBarUI;
+        if (sourcePrefab == null)
+            return null;
+
+        Transform skipTemplate = sourcePrefab.transform.Find("ReplayBarContainer/SkipSceneButton");
+        if (skipTemplate == null)
+            return null;
+
+        GameObject clonedGo = Instantiate(skipTemplate.gameObject, parent, false);
+        clonedGo.name = "DemoSkipButton";
+        clonedGo.SetActive(true);
+
+        var layoutEl = clonedGo.GetComponent<LayoutElement>();
+        if (layoutEl != null)
+            Destroy(layoutEl);
+
+        var rt = clonedGo.GetComponent<RectTransform>();
+        if (rt != null)
+        {
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = anchoredPosition;
+            rt.sizeDelta = sizeDelta;
+        }
+
+        var tmp = clonedGo.GetComponentInChildren<TMP_Text>(true);
+        if (tmp != null)
+        {
+            tmp.text = labelText;
+            tmp.raycastTarget = false;
+        }
+
+        var clonedBtn = clonedGo.GetComponent<Button>();
+        if (clonedBtn != null)
+            clonedBtn.interactable = true;
+
+        return clonedBtn;
+    }
+
+    private void HideDemoSkipButton()
+    {
+        if (_demoSkipCanvasRoot != null)
+            _demoSkipCanvasRoot.SetActive(false);
+    }
+
+    private void OnDemoSkipClicked()
+    {
+        if (_outcomeHandled || _isTransitioning)
+            return;
+
+        if (_demoSkipButton != null)
+            _demoSkipButton.interactable = false;
+
+        _outcomeHandled = true;
+        _isTransitioning = true;
+        TutorialContext.HasBattleEnded = true;
+
+        HideDemoSkipButton();
+        if (_replayUI != null)
+            _replayUI.Hide();
+        if (_objectiveUI != null)
+            _objectiveUI.Hide();
+        if (sequencer != null)
+            sequencer.StopAllCoroutines();
+
+        StopBattleVisualsAndShowTransitionCurtain("Skipping stage...");
+        StartCoroutine(DemoSkipAndAdvanceRoutine());
+    }
+
+    private IEnumerator DemoSkipAndAdvanceRoutine()
+    {
+        if (controller != null && controller.bridge != null &&
+            NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        {
+            Debug.Log("[BattleTutorialStarter] Demo Skip clicked — sending CompleteTutorialStageServerRpc.");
+            controller.bridge.CompleteTutorialStageServerRpc();
+
+            float waitStart = Time.realtimeSinceStartup;
+            while (!_serverConfirmedScriptedVictory &&
+                   Time.realtimeSinceStartup - waitStart < 1.0f &&
+                   NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+            {
+                yield return null;
+            }
+        }
+
+        yield return StartCoroutine(AdvanceAfterVictoryRoutine());
     }
 
     // -------------------------------------------------------
@@ -478,6 +677,9 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private void HandleStoryMatchEnded(bool playerWon, string failReason, int instantsUsed, int unitsLost)
     {
+        if (playerWon)
+            _serverConfirmedScriptedVictory = true;
+
         if (_outcomeHandled) return;
 
         // Safeguard 1: If still running a guided PlotSequencer flow (not yet released to Free Play)
@@ -492,6 +694,7 @@ public class BattleTutorialStarter : MonoBehaviour
 
         _outcomeHandled = true;
         TutorialContext.HasBattleEnded = true;
+        HideDemoSkipButton();
         if (_replayUI != null)
             _replayUI.Hide();
         if (_objectiveUI != null)
@@ -530,7 +733,7 @@ public class BattleTutorialStarter : MonoBehaviour
         if (playerWon)
         {
             Debug.Log($"[BattleTutorialStarter] Victory settled! (Instants={instantsUsed}, Lost={unitsLost})");
-            ShowWinOverlay("All enemies defeated! Stage cleared.", instantsUsed, unitsLost);
+            ShowWinOverlay(BuildVictorySubtitle(isScriptedTutorial: false), instantsUsed, unitsLost);
         }
         else
         {
@@ -632,6 +835,7 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private void ShowWinOverlay(string subtitle, int instantsUsed, int unitsLost)
     {
+        HideDemoSkipButton();
         if (_replayUI != null)
             _replayUI.Hide();
         if (_objectiveUI != null)
@@ -750,6 +954,26 @@ public class BattleTutorialStarter : MonoBehaviour
         return -1;
     }
 
+    private string BuildVictorySubtitle(bool isScriptedTutorial)
+    {
+        int ch = _chapterId >= 0 ? _chapterId : ResolveChapterId();
+        int sc = _sceneId > 0 ? _sceneId : ResolveSceneId();
+
+        if (ch == 0)
+        {
+            if (sc == 1)
+                return "Movement Tutorial Cleared! You mastered camera controls, Instant Movement, and ending your turn.";
+            if (sc == 2)
+                return "Attack Tutorial Cleared! You mastered queuing Delayed attacks and resolving them when both Eyes close.";
+            if (sc == 3)
+                return "Skill Combo Tutorial Cleared! You combined Limit Break & Ambush to finish the ambusher.";
+        }
+
+        return isScriptedTutorial
+            ? "Tactical training completed! Stage cleared."
+            : "All enemies defeated! Stage cleared.";
+    }
+
     private string BuildClearConditionSummary(int maxInstants, int maxDeaths)
     {
         if (!string.IsNullOrEmpty(stageClearConditionText))
@@ -757,6 +981,16 @@ public class BattleTutorialStarter : MonoBehaviour
 
         int ch = _chapterId >= 0 ? _chapterId : ResolveChapterId();
         int sc = _sceneId > 0 ? _sceneId : ResolveSceneId();
+
+        if (ch == 0)
+        {
+            if (sc == 1)
+                return "Tutorial Objective: Survey the map (WASD), move with MSKILL (Instant), and end your turn (Wait).";
+            if (sc == 2)
+                return "Tutorial Objective: Queue a Delayed attack (WSKILL), observe the aura, and Wait to close both Eyes.";
+            if (sc == 3)
+                return "Tutorial Objective: Combine Class Skills (Limit Break & Ambush) to defeat the enemy scout.";
+        }
 
         if (ch == 4 && sc == 1)
             return $"Clear Condition: Defeat Boss Slayer & all enemies  •  Max Allies Fallen: <= {maxDeaths}  •  Limit: {maxInstants} Instants";

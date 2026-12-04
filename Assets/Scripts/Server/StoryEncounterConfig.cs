@@ -83,6 +83,10 @@ public class StoryEncounterConfig : ScriptableObject
     [Header("Challenge Win/Fail Rules (Optional)")]
     public ChallengeRules challengeRules = new();
 
+    [Header("Tutorial Completion Control")]
+    [Tooltip("When true, the server waits for the client to send CompleteTutorialStageServerRpc before ending the match as a story victory (used by guided tutorials where enemies do not die).")]
+    public bool waitForClientTutorialComplete = false;
+
     public StoryAIMode GetEffectiveAIMode()
     {
         if (aiMode != StoryAIMode.AlwaysWait)

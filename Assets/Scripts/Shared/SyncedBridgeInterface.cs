@@ -15,6 +15,7 @@ public interface ISyncedBridgeServer
     void HandleAdvanceTutorialPhase(int newSceneId, bool forceCleanReset = false);
     void HandlePrepSubmit(ulong senderClientId, int[] uIds, int[] spawnIndices, bool ready);
     void HandleForfeit(ulong senderClientId);
+    void HandleCompleteTutorialStage(ulong senderClientId);
     void OnBridgeReady(SyncedBridge bridge);
 }
 

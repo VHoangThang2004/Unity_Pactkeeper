@@ -24,7 +24,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: A newly recruited Paladin joins our Assassin at Step 0, frozen in time by the Heavenly Eye. Command both warriors as one, Varek!
+    text: Our heavy Paladin has flanked into axe range beside the ambusher! Let us practice queuing a Weapon Attack while time is frozen.
     tutorialTargetId: OwnedReadyBar
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -32,39 +32,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 1
-    text: Select your Paladin on the Ready Bar to lead the assault.
-    tutorialTargetId: Unit2
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 6
-    text: Left-click his Movement Skill slot to display his movement range.
-    tutorialTargetId: MSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 3
-    text: March the Paladin to the highlighted tile to corner the ambusher in a diagonal crossfire within axe range.
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 1}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 1
-    text: Confirm the Paladin's advance.
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 2.5
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 1
-    text: Movement is an Instant action, so time remains frozen for his attack. Select the Paladin again.
+    text: Select your Paladin on the Ready Bar to lead the strike.
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -80,7 +48,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 3
-    text: Lock onto the highlighted ambusher now trapped inside our kill zone.
+    text: Lock onto the highlighted ambusher inside our kill zone.
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
@@ -96,39 +64,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Notice how your command is locked in, yet the axe has not fallen? Use the Heavenly Eye to inspect why.
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 7
-    text: Left-click the highlighted Paladin on the board to view his combat readout.
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 1}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 2
-    text: Right-click his Weapon Skill to inspect its execution timing.
-    tutorialTargetId: WSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 0
-    text: "Look at the Skill Type: every weapon attack is Non-Instant (Delayed)."
-    tutorialTargetId: STYPE
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 0
-    text: While time is frozen, Non-Instant strikes queue up and unleash together once the Instant closes, ordered by unit Speed.
+    text: See that glowing aura around the Paladin? Weapon attacks are Non-Instant (Delayed)—the strike is locked in, yet it will NOT unleash until both Eyes close!
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -136,23 +72,31 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 1
-    text: Click Cancel to close the Inspect panel.
-    tutorialTargetId: CancelButton
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 1
-    text: Time stays frozen until every warrior at Step 0 has acted. Have our Assassin press Wait to save her SP—closing the Instant so the Paladin's queued axe crashes down!
+    text: Press Wait so both sides finish their commands—closing both Eyes and triggering all queued attacks simultaneously!
     tutorialTargetId: WaitButton
+    targetCell: {x: 0, y: 0}
+    delay: 1
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 4
+    text: 
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0.25
+    targetWaitTimeout: 15
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: Both Eyes closed and the Paladin's queued Axe Swing crashed down—dropping the ambusher from 4 HP to 3 HP!
+    tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
   - type: 5
-    text: A crushing blow, Varek—the ambusher is wounded down to 3/4 HP! With our Assassin's SP charged, let us unleash Limit Break! and Ambush in the next Instant.
+    text: You have mastered Instant Movement and Delayed Attacks, Varek! Proceed when ready to continue your training.
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0

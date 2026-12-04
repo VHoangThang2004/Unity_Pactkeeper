@@ -55,6 +55,8 @@ public class PlotSequencer : MonoBehaviour
     private EyesCanvasUI _eyesCanvasUI;
     private int _tokenAtLastDecision = -1;
     private int _resolveCountAtLastDecision = -1;
+    private int _instantAtLastWaitDecision = -1;
+    private bool _awaitNextPausedInstantAfterWait = false;
 
     public GameObject TextBoxPanel => _dialogBox != null ? _dialogBox.DialogPanelObject : textBoxPanel;
 
@@ -436,16 +438,29 @@ public class PlotSequencer : MonoBehaviour
         }
 
         // 2. Wait until snapshot sync, eye animation, effect resolve replay, queued snapshots,
-        // and any intervening Enemy turn (e.g. "[Enemy team] wait.") are all finished and it is Player's turn
-        // with at least one ready unit (skipping intermediate PackResolve snapshots where LastDecision is default/empty).
+        // and any intervening Enemy turn / timeline flow are all finished and the timeline is frozen
+        // on Player's turn with at least one ready unit.
+        // When the previous step was WaitButton, also require that the current instant has actually
+        // advanced past _instantAtLastWaitDecision (and in C0_S2 that the queued attack resolve finished)
+        // so closing dialogue NEVER appears while "Time is flowing" or combat animations are running.
+        bool expectsResolveBeforeNextInstant =
+            _awaitNextPausedInstantAfterWait &&
+            plot != null && plot.chapterId == 0 && plot.sceneId == 2 &&
+            _resolveCountAtLastDecision >= 0;
+        float requiredStableDuration = _awaitNextPausedInstantAfterWait ? 0.30f : 0.15f;
         float syncWait = 0f;
         float stableTimer = 0f;
-        while (syncWait < 20f)
+        while (syncWait < 25f)
         {
             bool unlockedCheck = !TutorialContext.IsGuidedBattleTutorial &&
                                  (interactionSystem.stateMachine?.currentState is LockedInputState);
             bool hasReadyOwnedUnits = matchSession.ownedReadyUnitIds != null &&
                                       matchSession.ownedReadyUnitIds.Count > 0;
+            bool instantAdvanced = !_awaitNextPausedInstantAfterWait ||
+                                   _instantAtLastWaitDecision < 0 ||
+                                   matchSession.Timeline.currentInstant > _instantAtLastWaitDecision;
+            bool resolveCompleted = !expectsResolveBeforeNextInstant ||
+                                    matchSession.CompletedResolveCount > _resolveCountAtLastDecision;
 
             bool busy = matchSession.SyncState != SyncStateValue.Idle ||
                         matchSession.IsSceneSyncing ||
@@ -453,6 +468,8 @@ public class PlotSequencer : MonoBehaviour
                         IsEyeSequencePlaying() ||
                         interactionSystem.decisionSpamRoutine != null ||
                         unlockedCheck ||
+                        !instantAdvanced ||
+                        !resolveCompleted ||
                         !matchSession.Timeline.isPaused ||
                         !matchSession.IsMyTurn() ||
                         !hasReadyOwnedUnits;
@@ -460,7 +477,7 @@ public class PlotSequencer : MonoBehaviour
             if (!busy)
             {
                 stableTimer += Time.deltaTime;
-                if (stableTimer >= 0.15f)
+                if (stableTimer >= requiredStableDuration)
                     break;
             }
             else
@@ -473,6 +490,8 @@ public class PlotSequencer : MonoBehaviour
         }
 
         _tokenAtLastDecision = -1;
+        _awaitNextPausedInstantAfterWait = false;
+        _instantAtLastWaitDecision = -1;
 
         // 3. Wait one frame and force canvas update so all layout groups and buttons settle.
         yield return null;
@@ -842,6 +861,8 @@ public class PlotSequencer : MonoBehaviour
         var previousPlot = plot;
         plot = config;
         _currentIndex = 0;
+        _awaitNextPausedInstantAfterWait = false;
+        _instantAtLastWaitDecision = -1;
 
         yield return StartCoroutine(WaitForLoadingScreensHidden());
 
@@ -880,6 +901,8 @@ public class PlotSequencer : MonoBehaviour
 
     IEnumerator RunPlot()
     {
+        _awaitNextPausedInstantAfterWait = false;
+        _instantAtLastWaitDecision = -1;
         yield return StartCoroutine(WaitForLoadingScreensHidden());
 
         while (_currentIndex < plot.nodes.Count)
@@ -1109,6 +1132,11 @@ public class PlotSequencer : MonoBehaviour
                     {
                         _tokenAtLastDecision = matchSession.CurrentToken;
                         _resolveCountAtLastDecision = matchSession.CompletedResolveCount;
+                        if (isWaitTarget)
+                        {
+                            _instantAtLastWaitDecision = matchSession.Timeline.currentInstant;
+                            _awaitNextPausedInstantAfterWait = true;
+                        }
                     }
                 }
                 persistent.Invoke();
