@@ -416,6 +416,10 @@ public class EventSceneManager : MonoBehaviour
         string[] priority = { KeyLogin7Days, KeyX2FirstTopUp, KeyAscensionRewards, KeyVisitWebsite };
         for (int i = 0; i < priority.Length; i++)
         {
+            if (priority[i] == KeyX2FirstTopUp &&
+                (x2TopUpTabButton == null || !x2TopUpTabButton.gameObject.activeSelf))
+                continue;
+
             var candidate = FindEvent(priority[i]);
             if (candidate != null && !IsEventFinishedOrEnded(candidate))
             {

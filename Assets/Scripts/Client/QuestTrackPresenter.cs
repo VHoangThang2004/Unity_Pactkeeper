@@ -121,6 +121,9 @@ public class QuestTrackPresenter : MonoBehaviour
                 OpenOnMenu("Match", scenes, menu);
                 break;
             case "Purchase":
+                OpenOnMenu("TopUp", scenes, menu);
+                break;
+            case "ShopPurchase":
                 OpenOnMenu("Shop", scenes, menu);
                 break;
         }
@@ -131,6 +134,7 @@ public class QuestTrackPresenter : MonoBehaviour
         if (menu != null)
         {
             if (pending == "Shop") menu.OpenShopTab();
+            else if (pending == "TopUp") menu.OpenTopUpTab();
             else menu.OpenMatchmodeMenu();
             return;
         }
@@ -246,6 +250,7 @@ public class QuestTrackPresenter : MonoBehaviour
             "GachaPull" => 1,
             "StoryProgress" => 2,
             "Purchase" => 3,
+            "ShopPurchase" => 3,
             _ => -1
         };
 

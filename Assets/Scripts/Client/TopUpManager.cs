@@ -39,6 +39,8 @@ public class TopUpManager : MonoBehaviour
     [SerializeField] private Button[] packageButtons;
     [Tooltip("Optional X2 tag RectTransforms matching each packageButton slot (auto-discovered by child name 'Tagx2' if omitted).")]
     [SerializeField] private RectTransform[] packageX2Tags;
+    [Tooltip("Enable X2 first top-up bonus tags on top-up packages.")]
+    [SerializeField] private bool enableX2Tags = false;
     [Tooltip("Fallback package IDs used only if catalog fetch fails.")]
     [SerializeField] private string[] packageIds;
 
@@ -279,7 +281,8 @@ public class TopUpManager : MonoBehaviour
 
         _boundPacks.Sort((a, b) => a.priceVnd.CompareTo(b.priceVnd));
 
-        yield return StartCoroutine(FetchX2BonusStatusRoutine());
+        if (enableX2Tags)
+            yield return StartCoroutine(FetchX2BonusStatusRoutine());
         BindPacksToSlots();
 
         _isFetchingPacks = false;
@@ -315,6 +318,8 @@ public class TopUpManager : MonoBehaviour
 
     private bool IsPackEligibleForX2(TopUpPackDto pack)
     {
+        if (!enableX2Tags)
+            return false;
         if (pack == null || pack.gemsAmount <= 0 || string.IsNullOrEmpty(pack.id))
             return false;
         if (!_x2EventActive || _x2AllPacksUsed)
@@ -584,7 +589,8 @@ public class TopUpManager : MonoBehaviour
             ClearPendingOrderTracking();
 
             // Refresh X2 tag visibility immediately after confirmed purchase
-            yield return StartCoroutine(FetchX2BonusStatusRoutine());
+            if (enableX2Tags)
+                yield return StartCoroutine(FetchX2BonusStatusRoutine());
             BindPacksToSlots();
 
             string packLabel = !string.IsNullOrEmpty(packName) ? $" ({packName})" : string.Empty;

@@ -28,6 +28,7 @@ public class EventBannerTicker : MonoBehaviour
         "7-Day Login Event is live! Log in daily to collect up to 1,600 free Gems!";
 
     [Header("2. X2 First Top-Up Message")]
+    [SerializeField] private bool showX2TopUpMessage = false;
     [TextArea(1, 2)]
     [SerializeField] private string x2TopUpAvailableMessage =
         "X2 First Top-Up Bonus is active! Double your Gems on your first purchase — come check it out!";
@@ -112,11 +113,14 @@ public class EventBannerTicker : MonoBehaviour
         }
 
         // Priority 2: X2 First Top Up
-        var x2Ev = FindEvent(overview.events, "x2_first_topup");
-        if (IsEventActionable(x2Ev))
+        if (showX2TopUpMessage)
         {
-            if (!string.IsNullOrWhiteSpace(x2TopUpAvailableMessage))
-                activeMessages.Add(x2TopUpAvailableMessage.Trim());
+            var x2Ev = FindEvent(overview.events, "x2_first_topup");
+            if (IsEventActionable(x2Ev))
+            {
+                if (!string.IsNullOrWhiteSpace(x2TopUpAvailableMessage))
+                    activeMessages.Add(x2TopUpAvailableMessage.Trim());
+            }
         }
 
         // Priority 3: Ascension Rewards

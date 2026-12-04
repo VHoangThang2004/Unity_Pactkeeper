@@ -383,7 +383,9 @@ public class MailboxManager : MonoBehaviour
                 || type.Equals("Maintenance", StringComparison.OrdinalIgnoreCase);
 
         return type.Equals("Announcement", StringComparison.OrdinalIgnoreCase)
-            || type.Equals("MatchResult", StringComparison.OrdinalIgnoreCase);
+            || type.Equals("MatchResult", StringComparison.OrdinalIgnoreCase)
+            || type.Equals("reward", StringComparison.OrdinalIgnoreCase)
+            || type.Equals("Quest", StringComparison.OrdinalIgnoreCase);
     }
 
     [System.Serializable]

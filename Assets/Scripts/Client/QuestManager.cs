@@ -409,8 +409,17 @@ public class QuestManager : MonoBehaviour
 
         var result = new List<QuestDisplayData>();
         foreach (var q in allQuests)
-            if (q.rule?.actionType == currentFilter) result.Add(q);
+            if (q.rule != null && MatchesFilter(q.rule.actionType, currentFilter)) result.Add(q);
         return result;
+    }
+
+    static bool MatchesFilter(string actionType, string filter)
+    {
+        if (string.IsNullOrEmpty(filter) || filter == "All")
+            return true;
+        if (filter == "Purchase")
+            return actionType == "Purchase" || actionType == "ShopPurchase";
+        return actionType == filter;
     }
 
     // ── Detail panel ──────────────────────────────────────────────────────────
@@ -558,7 +567,7 @@ public class QuestManager : MonoBehaviour
     {
         foreach (var quest in allQuests)
         {
-            if (quest.rule == null || quest.rule.actionType != actionType || quest.progress == null)
+            if (quest.rule == null || !MatchesFilter(quest.rule.actionType, actionType) || quest.progress == null)
                 continue;
             if (quest.progress.isCompleted && !quest.progress.isReceived)
                 return true;
@@ -657,6 +666,7 @@ public class QuestManager : MonoBehaviour
             "GachaPull"     => 1,
             "StoryProgress" => 2,
             "Purchase"      => 3,
+            "ShopPurchase"  => 3,
             _               => -1
         };
 
@@ -714,7 +724,13 @@ public class QuestManager : MonoBehaviour
             case "Purchase":
                 return string.Equals(rule.accumulateField, "gemsAmount", System.StringComparison.OrdinalIgnoreCase)
                     ? $"Spend a total of {t} gems on purchases."
-                    : $"Complete {t} purchase{s}.";
+                    : $"Complete {t} top-up purchase{s}.";
+
+            case "ShopPurchase":
+                return string.Equals(rule.accumulateField, "gemsSpent", System.StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(rule.accumulateField, "gemsAmount", System.StringComparison.OrdinalIgnoreCase)
+                    ? $"Spend a total of {t} gems in the shop."
+                    : $"Purchase {t} item{s} in the shop.";
 
             case "StoryProgress":
                 string ch = CondVal("chapterId");

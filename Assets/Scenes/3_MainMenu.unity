@@ -14283,6 +14283,8 @@ MonoBehaviour:
     icon: {fileID: 3921726884742297156, guid: 2fa183354c654584f89fdcce902628bb, type: 3}
   - type: MatchResult
     icon: {fileID: -568805570, guid: 2fa183354c654584f89fdcce902628bb, type: 3}
+  - type: reward
+    icon: {fileID: 560096695678873794, guid: 8af555f0b6bb4584d8c4a21dab7f5f0e, type: 3}
 --- !u!1 &922222567
 GameObject:
   m_ObjectHideFlags: 0
@@ -15750,6 +15752,7 @@ MonoBehaviour:
     \u2014 claim your daily tribute now!"
   loginOngoingMessage: 7-Day Login Event is live! Log in daily to collect up to 1,600
     free Gems!
+  showX2TopUpMessage: 0
   x2TopUpAvailableMessage: "X2 First Top-Up Bonus is active! Double your Gems on
     your first purchase \u2014 come check it out!"
   ascensionUnclaimedMessage: Ascension milestone reached! Claim your level-up Gem
@@ -17936,6 +17939,7 @@ MonoBehaviour:
   - {fileID: 2092089555}
   - {fileID: 1073876071}
   - {fileID: 1844688929}
+  enableX2Tags: 0
   packageIds:
   - 
   - 
