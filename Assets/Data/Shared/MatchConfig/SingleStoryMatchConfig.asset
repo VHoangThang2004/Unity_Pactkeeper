@@ -15,7 +15,7 @@ MonoBehaviour:
   maxInstant: 150
   instantDuration: 0.3
   effectsChangedWaitDuration: 1
-  actWaitWindowPerInstantPerReadyUnit: 10
+  actWaitWindowPerInstantPerReadyUnit: 3600
   maxWaitDurationMultiplier: 10
   overtimePerTeam: 10
   conseRegenCap: 5
