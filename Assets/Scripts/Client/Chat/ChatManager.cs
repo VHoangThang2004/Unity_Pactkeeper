@@ -348,6 +348,8 @@ public class ChatManager : MonoBehaviour
     void OnDirectMessageReceived(DirectChatMessageDto msg)
     {
         if (msg == null) return;
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.ChatPing);
 
         // If message is from currently open conversation
         if (msg.senderId == _selectedFriendId)
@@ -417,6 +419,8 @@ public class ChatManager : MonoBehaviour
 
     void OnBackClicked()
     {
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Cancel);
         SceneManager.LoadScene(sceneConfig.mainMenuScene);
     }
 }

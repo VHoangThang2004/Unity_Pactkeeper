@@ -394,6 +394,29 @@ MonoBehaviour:
   musicSource: {fileID: 578734679}
   sfxSource: {fileID: 578734678}
   audioMixer: {fileID: 24100000, guid: 0930823934703d3409537d139f1b12ff, type: 2}
+  defaultBgmFadeDuration: 0.65
+  loginBgm: {fileID: 8300000, guid: c426869d491894741b8d7b38dc6dfc6d, type: 3}
+  mainMenuBgm: {fileID: 8300000, guid: 1621f05dcda00624ca3f4db074115d2e, type: 3}
+  storyAmbientBgm: {fileID: 8300000, guid: 625e122f5a140fa488e5e78c3688ff38, type: 3}
+  preBattlePrepBgm: {fileID: 8300000, guid: fe697a6c93691b948bd006aa60ac0239, type: 3}
+  gachaBgm: {fileID: 8300000, guid: a161559eca651a84f8f557655064c9f9, type: 3}
+  storyBattleBgm: {fileID: 8300000, guid: 6a10f70662079684f89701ba9edf53c8, type: 3}
+  intenseBattleBgm: {fileID: 8300000, guid: 255e9143bb703ac4c86ecfc9c75eacb5, type: 3}
+  uiClickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  uiHoverSfx: {fileID: 8300000, guid: 1e9e302d5e2a059498d24b8c76af3b6b, type: 3}
+  uiConfirmSfx: {fileID: 8300000, guid: c31813c66bdc4cc4bbd2f52e49482c8a, type: 3}
+  uiCancelSfx: {fileID: 8300000, guid: 8d46b8fc485610143998fd36febd8d4a, type: 3}
+  uiWaitTurnSfx: {fileID: 8300000, guid: b5f457f94870cd442b0c7f2c353fd89b, type: 3}
+  uiErrorSfx: {fileID: 8300000, guid: c2d57dcb36c8156418573a079f761da7, type: 3}
+  uiTabOpenSfx: {fileID: 8300000, guid: a588427d5dc7c594a981c42b1c96c517, type: 3}
+  uiEquipSfx: {fileID: 8300000, guid: d8e2de10a84af904090329ce1be3d614, type: 3}
+  uiTabSwitchFallback: {fileID: 0}
+  uiRewardClaimSfx: {fileID: 8300000, guid: 64736d576a8ba964caa2b1dd1b6c6e7e, type: 3}
+  uiMatchFoundSfx: {fileID: 8300000, guid: 0843ebb9cf545394aa5207d570f0dab7, type: 3}
+  uiChatPingSfx: {fileID: 8300000, guid: d01d82800878f8046b3af6a5d6dfb6b8, type: 3}
+  combatUnitKoSfx: {fileID: 8300000, guid: 505051a5fff327e4193199d9c62c4a44, type: 3}
+  combatPassiveProcSfx: {fileID: 8300000, guid: 4ec689c6c25c91c42af4526818f89929, type: 3}
+  combatOvertimeTickSfx: {fileID: 8300000, guid: bab0d6cd3a4ea5b49bd71e739a35a508, type: 3}
 --- !u!4 &578734681
 Transform:
   m_ObjectHideFlags: 0

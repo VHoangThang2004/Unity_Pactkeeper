@@ -18,3 +18,5 @@ MonoBehaviour:
   aoePattern: {fileID: 11400000, guid: 235115d99fd872246920fa802a38bf9f, type: 2}
   isAoePatternFixed: 1
   buffEffectIds: 214e0000
+  drawSfx: {fileID: 8300000, guid: 300ee60e733661749b6adf6b29f4af10, type: 3}
+  lockSfx: {fileID: 8300000, guid: a15d0dc5dad31a6478a079b396bb0249, type: 3}

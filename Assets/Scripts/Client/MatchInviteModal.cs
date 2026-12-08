@@ -128,6 +128,8 @@ public class MatchInviteModal : MonoBehaviour
             incomingPromptText.text = $"{invite.senderUsername} has challenged you to a friendly match!";
 
         if (incomingModal != null) incomingModal.SetActive(true);
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.MatchFound);
 
         if (countdownCoroutine != null) StopCoroutine(countdownCoroutine);
         countdownCoroutine = StartCoroutine(IncomingCountdown(invite.expiresInSeconds > 0 ? invite.expiresInSeconds : 30));
@@ -174,6 +176,8 @@ public class MatchInviteModal : MonoBehaviour
     private void OnAcceptClicked()
     {
         if (string.IsNullOrEmpty(currentIncomingInviteId)) return;
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Confirm);
 
         if (incomingPromptText != null)
             incomingPromptText.text = "Accepting match...";
@@ -195,6 +199,8 @@ public class MatchInviteModal : MonoBehaviour
 
     private void OnDeclineClicked()
     {
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Cancel);
         if (!string.IsNullOrEmpty(currentIncomingInviteId))
         {
             StartCoroutine(LobbyHubClient.Instance.DeclineMatchInvite(currentIncomingInviteId));
@@ -204,6 +210,8 @@ public class MatchInviteModal : MonoBehaviour
 
     private void OnCancelClicked()
     {
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Cancel);
         if (!string.IsNullOrEmpty(currentOutgoingInviteId))
         {
             StartCoroutine(LobbyHubClient.Instance.CancelMatchInvite(currentOutgoingInviteId));

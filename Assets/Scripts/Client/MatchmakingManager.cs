@@ -210,6 +210,9 @@ public class MatchmakingManager : MonoBehaviour
         cancelButton.SetActive(false);
         matchmakingTimer?.StopTimer();
 
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.MatchFound);
+
         if (matchFoundPanel != null)
         {
             matchFoundPanel.SetActive(true);

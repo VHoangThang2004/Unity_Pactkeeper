@@ -252,6 +252,7 @@ public class EventSceneManager : MonoBehaviour
 
     public void BackToMainMenu()
     {
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Cancel);
         string targetScene = sceneConfig != null && !string.IsNullOrEmpty(sceneConfig.mainMenuScene)
             ? sceneConfig.mainMenuScene
             : "3_MainMenu";
@@ -263,6 +264,8 @@ public class EventSceneManager : MonoBehaviour
         if (string.IsNullOrEmpty(eventKey))
             return;
 
+        if (_selectedEventKey != eventKey && AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.TabOpen);
         _hasUserSelectedTab = true;
         _selectedEventKey = eventKey;
         RefreshUI();
@@ -366,9 +369,13 @@ public class EventSceneManager : MonoBehaviour
         if (req.result != UnityWebRequest.Result.Success)
         {
             Debug.LogWarning($"[EventScene] Action failed ({req.responseCode}): {req.downloadHandler?.text ?? req.error}");
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Error);
             RefreshUI();
             yield break;
         }
+
+        if (url != null && url.IndexOf("/claim", StringComparison.OrdinalIgnoreCase) >= 0 && AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
 
         var actionResult = JsonUtility.FromJson<EventActionResultDto>(req.downloadHandler.text);
         if (actionResult?.overview != null)

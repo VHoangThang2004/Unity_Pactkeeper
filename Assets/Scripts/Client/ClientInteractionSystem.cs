@@ -104,10 +104,14 @@ public class ClientInteractionSystem : MonoBehaviour
     }
 
     public bool isScrolling = false;
+    private Vector3Int lastHoveredTileCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
+
     public void OnScrollButtonClicked()
     {
         if (isScrolling) return;
         isScrolling = true;
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.TabOpen);
         StartCoroutine(scene.visualController.ShowCommandLog(!scene.CommandLogs[0].IsActive()));
     }
 
@@ -146,6 +150,13 @@ public class ClientInteractionSystem : MonoBehaviour
 
         session.isOnCell = true;
         Vector3 center = scene.movableTilemap.GetCellCenterWorld(session.currentCellMouseOn);
+
+        if (session.currentCellMouseOn != lastHoveredTileCell)
+        {
+            lastHoveredTileCell = session.currentCellMouseOn;
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.Hover, 0.7f);
+        }
 
         if (scene.hoverHighlight != null && !scene.hoverHighlight.activeSelf)
             scene.hoverHighlight.SetActive(true);

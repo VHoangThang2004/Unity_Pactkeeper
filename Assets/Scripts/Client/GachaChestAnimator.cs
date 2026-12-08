@@ -74,6 +74,10 @@ public class GachaChestAnimator : MonoBehaviour
         if (animationPanel != null)
             animationPanel.SetActive(true);
 
+        // Lower Gacha BGM while chest SFX plays so chest impact & reveal pop cleanly
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.SetBgmDuck(true, 0.22f, 0.2f);
+
         ResetChest();
         SetFlash(0f, false);
 
@@ -138,6 +142,8 @@ public class GachaChestAnimator : MonoBehaviour
             yield return null;
         }
         SetFlash(0f, false);
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.SetBgmDuck(false, 1f, 0.45f);
     }
 
     AudioSource sfxSource;

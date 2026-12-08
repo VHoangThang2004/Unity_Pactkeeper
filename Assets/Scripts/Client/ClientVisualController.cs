@@ -734,6 +734,7 @@ public class ClientVisualController : MonoBehaviour
     }
 
     private bool turnFlip = false;
+    private int lastOvertimeTickSecond = -1;
 
     IEnumerator UILoop()
     {
@@ -784,6 +785,21 @@ public class ClientVisualController : MonoBehaviour
                 overtimeBar.fillAmount = isInOvertime && session.maxOvertimeDur > 0
                     ? (float)session.overtimeDur / session.maxOvertimeDur
                     : 0f;
+            }
+
+            if (isMyTurn && isInOvertime && session.Timeline.isPaused && session.SyncState == SyncStateValue.Idle
+                && session.overtimeDur > 0 && session.overtimeDur <= 5)
+            {
+                if (lastOvertimeTickSecond != session.overtimeDur)
+                {
+                    lastOvertimeTickSecond = session.overtimeDur;
+                    if (AudioManager.Instance != null)
+                        AudioManager.Instance.PlayCombat(CombatSfxType.OvertimeTick);
+                }
+            }
+            else if (!isInOvertime || !isMyTurn)
+            {
+                lastOvertimeTickSecond = -1;
             }
 
             // Bar của người không đến lượt — ẩn cả 2

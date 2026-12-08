@@ -234,12 +234,19 @@ public class ClientMatchSession : MonoBehaviour
                 Debug.Log($"[Session] Ended resolving effect {effectVisual.effectId}");
             }
 
+            // Snapshot active passive/status effects before applying resolve data to detect passive procs
+            bool isDirectBuffCast = effectVisual is ApplyBuffEffectVisual;
+            var preProcStacks = CapturePassiveEffectStacks();
+
             // Apply data
             if (result.Partial.HasMapId && result.Partial.HasTeams &&
                 result.Partial.HasUnits && result.Partial.HasTimeline)
                 ApplyFullSnapshot(result.Partial);
             else
                 ApplyPartialSnapshot(result.Partial);
+
+            if (!isDirectBuffCast && HasNewPassiveProc(preProcStacks) && AudioManager.Instance != null)
+                AudioManager.Instance.PlayCombat(CombatSfxType.PassiveProc, 0.85f);
 
             // Sync scene with timeout
             SyncState = SyncStateValue.Syncing;
@@ -265,6 +272,38 @@ public class ClientMatchSession : MonoBehaviour
             }
         if (partial.HasTimeline)
             Timeline = partial.Timeline;
+    }
+
+    private Dictionary<(int unitId, int effectId), int> CapturePassiveEffectStacks()
+    {
+        var map = new Dictionary<(int, int), int>();
+        if (units == null) return map;
+        foreach (var u in units)
+        {
+            if (u?.ActiveEffects == null) continue;
+            foreach (var eff in u.ActiveEffects)
+            {
+                if (eff.EffectId < 20000) continue;
+                map[(u.Id, eff.EffectId)] = eff.Stacks;
+            }
+        }
+        return map;
+    }
+
+    private bool HasNewPassiveProc(Dictionary<(int unitId, int effectId), int> before)
+    {
+        if (units == null) return false;
+        foreach (var u in units)
+        {
+            if (u?.ActiveEffects == null) continue;
+            foreach (var eff in u.ActiveEffects)
+            {
+                if (eff.EffectId < 20000) continue;
+                if (!before.TryGetValue((u.Id, eff.EffectId), out int oldStacks) || eff.Stacks > oldStacks)
+                    return true;
+            }
+        }
+        return false;
     }
 
     void ApplyDecisionRequest(DecisionRequestData data)

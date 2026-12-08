@@ -77,6 +77,8 @@ public class FormationPrepManager : MonoBehaviour
     public void Begin(string mapId, int teamId, float secondsLeft)
     {
         IsActive = true;
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayPreBattleBGM();
         SyncTimer(secondsLeft);
         StartCoroutine(BeginSequence(mapId, teamId));
     }
@@ -180,6 +182,8 @@ public class FormationPrepManager : MonoBehaviour
                 return;
             }
             placed.Remove(current);
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.Cancel, 0.75f);
         }
         else
         {
@@ -191,10 +195,14 @@ public class FormationPrepManager : MonoBehaviour
             }
             else if (occupant == null && placed.Count >= MaxUnits)
             {
+                if (AudioManager.Instance != null)
+                    AudioManager.Instance.PlayUI(UISfxType.Error);
                 Refresh();
                 return;
             }
             placed[target] = unit;
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.Equip);
         }
 
         Refresh();
@@ -281,6 +289,8 @@ public class FormationPrepManager : MonoBehaviour
         if (ready || placed.Count == 0) return;
         ready = true;
         readyButton.interactable = false;
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Confirm);
         RequestSave();
     }
 

@@ -19,3 +19,5 @@ MonoBehaviour:
   isAoePatternFixed: 0
   sourceVFXname: SpellSourceVFX
   targetVFXname: ThornTargetVFX
+  shootSfx: {fileID: 8300000, guid: 1217699c397d81f40b9b2564d750d95c, type: 3}
+  impactSfx: {fileID: 8300000, guid: 43423a30cf2803a4aa348264d5396c2c, type: 3}

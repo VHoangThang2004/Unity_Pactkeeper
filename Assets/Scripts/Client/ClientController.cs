@@ -219,8 +219,8 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
 
         Debug.Log("[ClientController] Client initialized successfully.");
 
-        if (AudioManager.Instance != null && battleBGM != null)
-            AudioManager.Instance.PlayBGM(battleBGM);
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayBattleBGMForCurrentScene(battleBGM);
 
         //Start the statemachines that requires data from now on
         scene.visualController.StartUILoop();

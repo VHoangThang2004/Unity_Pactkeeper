@@ -85,7 +85,14 @@ public class TutorialDialogBoxUI : MonoBehaviour
 
         _panelButton.onClick.RemoveAllListeners();
         if (onClick != null)
-            _panelButton.onClick.AddListener(onClick);
+        {
+            _panelButton.onClick.AddListener(() =>
+            {
+                if (AudioManager.Instance != null)
+                    AudioManager.Instance.PlayUI(UISfxType.ChatPing, 0.7f);
+                onClick.Invoke();
+            });
+        }
     }
 
     public void SetPosition(DialogPosition position)

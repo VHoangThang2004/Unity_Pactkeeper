@@ -49,6 +49,8 @@ public class NoneState : IInteractionState
 
     public void ApplyWait()
     {
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.WaitTurn);
         scene.clientInteractionSystem.decisionSpamRoutine = session.StartCoroutine(SpamDecision());
     }
     private IEnumerator SpamDecision()

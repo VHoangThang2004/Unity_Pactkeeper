@@ -1675,12 +1675,14 @@ public class GachaManager : MonoBehaviour
 
     public void ShowErrorPopup(string message)
     {
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Error);
         if (errorText != null) errorText.text = message;
         if (errorPanel != null) errorPanel.SetActive(true);
     }
 
     public void OnClickCloseError()
     {
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Cancel);
         if (errorPanel != null) errorPanel.SetActive(false);
     }
 

@@ -427,6 +427,8 @@ public class UnitConfigManager : MonoBehaviour
             JsonUtility.ToJson(new UpdateSkillDto { skillId = skillId }));
         CurrentUnit.equippedMovementSkillId = skillId;
         CurrentUnitDataWithUnlockedClass.equippedMovementSkillId = skillId;
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Equip);
         movementSkillSlot?.Refresh();
         BindTutorialTargetsForC0S6();
         IsBusy = false;
@@ -439,6 +441,8 @@ public class UnitConfigManager : MonoBehaviour
             JsonUtility.ToJson(new UpdateSkillDto { skillId = skillId }));
         CurrentUnit.equippedClassSkillId = skillId;
         CurrentUnitDataWithUnlockedClass.equippedClassSkillId = skillId;
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Equip);
         classSkillSlot?.Refresh();
         BindTutorialTargetsForC0S6();
         IsBusy = false;
@@ -449,6 +453,8 @@ public class UnitConfigManager : MonoBehaviour
         IsBusy = true;
         yield return PatchRequest("weapon",
             JsonUtility.ToJson(new UpdateWeaponDto { ownedWeaponId = ownedWeaponId }));
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Equip);
         yield return FullInitSequence(null);
     }
 
@@ -457,6 +463,8 @@ public class UnitConfigManager : MonoBehaviour
         IsBusy = true;
         yield return PatchRequest("trinket",
             JsonUtility.ToJson(new UpdateTrinketDto { ownedTrinketId = ownedTrinketId }));
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Equip);
         yield return FullInitSequence(null);
     }
 

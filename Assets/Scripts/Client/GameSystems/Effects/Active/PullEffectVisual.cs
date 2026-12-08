@@ -4,6 +4,9 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "PullEffectVisual", menuName = "SRPG/Effects/Client/PullEffect")]
 public class PullEffectVisual : ClientActiveEffectBase
 {
+    [Header("Audio")]
+    [SerializeField] private AudioClip pullSfx;
+
     public override InstantType InstantType => InstantType.Instant;
     public override string GetDescription(UnitData unit,ClientEffectRegistry effectRegistry)
     {
@@ -34,6 +37,8 @@ public class PullEffectVisual : ClientActiveEffectBase
         Vector3 targetStartPos = targetSceneUnit.transform.position;
         Vector3 targetEndPos = scene.movableTilemap.GetCellCenterWorld(postTargetData.CurrentCell);
         //0. Rope extends from source toward target
+        if (AudioManager.Instance != null && pullSfx != null)
+            AudioManager.Instance.PlaySFX(pullSfx);
         scene.ropeLine.Show(sourceSceneUnit.transform.position, sourceSceneUnit.transform.position);
         float t = 0f;
         while (t < 1f)

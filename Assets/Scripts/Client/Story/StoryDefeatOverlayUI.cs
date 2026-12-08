@@ -46,6 +46,8 @@ public class StoryDefeatOverlayUI : MonoBehaviour
         audioSource.loop = false;
         audioSource.Stop();
         audioSource.clip = defeatClip;
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.DuckBGM(0.18f, Mathf.Max(2.2f, defeatClip.length + 0.3f), 0.2f);
         audioSource.Play();
     }
 

@@ -173,6 +173,8 @@ public class C0_S0 : MonoBehaviour
         string enteredName = nameInputField != null ? nameInputField.text.Trim() : string.Empty;
         if (string.IsNullOrEmpty(enteredName))
         {
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.Error);
             ShowFeedback("Please enter your name before continuing.");
             if (nameInputField != null && nameInputField.placeholder is TMP_Text placeholderTmp)
             {
@@ -211,6 +213,8 @@ public class C0_S0 : MonoBehaviour
                     ? req.downloadHandler.text.Trim('"')
                     : "Could not save name. Please try another name.";
                 Debug.LogWarning($"[C0_S0] Failed to update username: {serverMsg}");
+                if (AudioManager.Instance != null)
+                    AudioManager.Instance.PlayUI(UISfxType.Error);
                 ShowFeedback(serverMsg);
                 _isSubmitting = false;
                 UpdateConfirmButtonState(enteredName);
@@ -219,6 +223,8 @@ public class C0_S0 : MonoBehaviour
         }
 
         PlayerSession.Username = enteredName;
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Confirm);
 
         // Transition immediately from Phase 1 (Name Input) to Phase 2 (4-Slide Visual Novel Intro)
         _slidesStarted = true;

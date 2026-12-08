@@ -18,6 +18,8 @@ public class ApplyBuffEffectVisual : ClientActiveEffectBase
     [Tooltip("Optional extra VfxPlayer state played on the unit (e.g. ArrowSourceVFX). Empty = none.")]
     [SerializeField] protected string extraVfxState = "";
     [SerializeField] protected float extraVfxScale = 0.5f;
+    [Header("Audio")]
+    [SerializeField] protected AudioClip castSfx;
     public override string GetDescription(UnitData unit, ClientEffectRegistry effectRegistry)
     {
         if (!string.IsNullOrEmpty(descriptionOverride)) return descriptionOverride;
@@ -48,6 +50,9 @@ public class ApplyBuffEffectVisual : ClientActiveEffectBase
             sceneUnit.VFXAnimator.Play("SpellSourceVFX", 0, 0f);
 
         }
+
+        if (AudioManager.Instance != null && castSfx != null)
+            AudioManager.Instance.PlaySFX(castSfx);
 
         if (flashColor.a > 0f) sceneUnit.Flash(flashColor, flashTime);
         if (!string.IsNullOrEmpty(extraVfxState) && scene.vfx != null)

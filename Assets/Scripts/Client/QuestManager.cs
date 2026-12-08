@@ -245,11 +245,16 @@ public class QuestManager : MonoBehaviour
         }
     }
 
-    void OnCloseClick() => Close();
+    void OnCloseClick()
+    {
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Cancel);
+        Close();
+    }
 
     // BackButton: ở scene standalone chỉ tắt QuestTab (thoát scene dùng closeButton).
     void OnBackClick()
     {
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Cancel);
         if (isStandaloneScene && questTab != null) CloseQuestTab();
         else Close();
     }
@@ -259,6 +264,7 @@ public class QuestManager : MonoBehaviour
     /// <summary>Mở QuestTab và lọc theo actionType (MatchResult / GachaPull / StoryProgress / Purchase).</summary>
     public void OpenQuestTab(string filter)
     {
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.TabOpen);
         if (questTab != null) questTab.SetActive(true);
         SetFilter(filter);
     }
@@ -612,11 +618,13 @@ public class QuestManager : MonoBehaviour
         if (req.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError($"[Quest] Claim failed: {req.error}");
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Error);
             if (claimButton != null) claimButton.interactable = true;
             yield break;
         }
 
         data.progress.isReceived = true;
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
         ShowDetail(data);
         RenderList();
         RefreshEntryDots();

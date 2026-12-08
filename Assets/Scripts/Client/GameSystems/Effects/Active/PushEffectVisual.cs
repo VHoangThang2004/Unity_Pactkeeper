@@ -4,6 +4,9 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "PushEffectVisual", menuName = "SRPG/Effects/Client/PushEffect")]
 public class PushEffectVisual : ClientActiveEffectBase
 {
+    [Header("Audio")]
+    [SerializeField] private AudioClip pushSfx;
+
     public override InstantType InstantType => InstantType.Instant;
     public override string GetDescription(UnitData unit,ClientEffectRegistry effectRegistry)
     {
@@ -39,6 +42,8 @@ public class PushEffectVisual : ClientActiveEffectBase
         Vector3 dir = (targetStartPos - sourceStartPos).normalized;
         Vector3 midPos = targetStartPos - dir * stopDistance;
         yield return sourceToTarget(sourceSceneUnit, sourceStartPos, targetStartPos);
+        if (AudioManager.Instance != null && pushSfx != null)
+            AudioManager.Instance.PlaySFX(pushSfx);
         yield return new WaitForSeconds(UnitAnimationSpeed.Duration(resolveDuration * 0.1f));
         scene.StartCoroutine(targetToNewPos(targetSceneUnit, targetStartPos, scene.movableTilemap.GetCellCenterWorld(postTargetData.CurrentCell)));
         yield return new WaitForSeconds(UnitAnimationSpeed.Duration(resolveDuration * 0.1f));

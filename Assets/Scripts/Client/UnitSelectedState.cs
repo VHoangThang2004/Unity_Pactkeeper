@@ -52,6 +52,8 @@ public class UnitSelectedState : IInteractionState
         {
             session.currentPreviewCell = cell;
             session.isTargetLocked = true;
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.Click);
             CalculateAoECells(cell);
             scene.visualController.UpdateVisualOnStateChange();
             return;
@@ -105,6 +107,8 @@ public class UnitSelectedState : IInteractionState
         }
 
         scene.clientInteractionSystem.StopDecisionSpam(); // guard against double-start
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Confirm);
 
         scene.clientInteractionSystem.decisionSpamRoutine = session.StartCoroutine(SpamDecision(
             unitId,
@@ -181,6 +185,8 @@ public class UnitSelectedState : IInteractionState
 
     public void Cancel()
     {
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.Cancel);
         sm.GoToNone();
     }
 

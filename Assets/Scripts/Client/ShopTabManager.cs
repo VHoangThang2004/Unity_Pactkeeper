@@ -417,6 +417,7 @@ public class ShopTabManager : MonoBehaviour
 
     void OnConfirmYes()
     {
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Confirm);
         if (confirmPopup != null) confirmPopup.SetActive(false);
         if (selectedItem == null || selectedShop == null) return;
         StartCoroutine(PurchaseCoroutine(selectedShop.id, selectedItem));
@@ -424,6 +425,7 @@ public class ShopTabManager : MonoBehaviour
 
     void OnConfirmNo()
     {
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Cancel);
         if (confirmPopup != null) confirmPopup.SetActive(false);
     }
 
@@ -448,6 +450,7 @@ public class ShopTabManager : MonoBehaviour
         if (req.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError($"[Shop] Purchase failed: {req.error}");
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Error);
             ShowResult($"Purchase failed.\n{req.error}");
             yield break;
         }
@@ -456,9 +459,12 @@ public class ShopTabManager : MonoBehaviour
 
         if (!response.success)
         {
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Error);
             ShowResult("Purchase failed.");
             yield break;
         }
+
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
 
         // ── Update local & MainMenu gem state ──────────────────────────────
         ApplyGemBalance(response.gemsRemaining);

@@ -401,6 +401,10 @@ public class MatchResultManager : MonoBehaviour
             return;
         musicPlayed = true;
 
+        // Fade out any active battle BGM so victory/defeat fanfare never overlaps with it
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.StopBGM(0.25f);
+
         if (musicSource == null)
         {
             musicSource = gameObject.AddComponent<AudioSource>();
