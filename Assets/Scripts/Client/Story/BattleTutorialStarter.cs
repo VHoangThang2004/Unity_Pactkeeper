@@ -38,8 +38,11 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private bool _tutorialStarted = false;
     private bool _outcomeHandled = false;
+    private bool _winOverlayShown = false;
     private bool _isTransitioning = false;
     private bool _serverConfirmedScriptedVictory = false;
+    private int _serverVictoryInstants = -1;
+    private int _serverVictoryUnitsLost = 0;
 
     private int _chapterId = -1;
     private int _sceneId = -1;
@@ -52,6 +55,7 @@ public class BattleTutorialStarter : MonoBehaviour
     private Button _demoSkipButton;
     private StoryObjectiveUI _objectiveUI;
     private TutorialReplayUIController _replayUI;
+    private readonly List<(CanvasGroup group, float originalAlpha)> _dimmedSecondaryHud = new List<(CanvasGroup, float)>();
 
     void Start()
     {
@@ -81,8 +85,14 @@ public class BattleTutorialStarter : MonoBehaviour
         StartCoroutine(InitBattleOverlayRoutine());
     }
 
+    void OnDisable()
+    {
+        RestoreSecondaryHudAlpha();
+    }
+
     void OnDestroy()
     {
+        RestoreSecondaryHudAlpha();
         if (controller != null)
         {
             controller.OnMatchReady -= StartTutorial;
@@ -442,6 +452,7 @@ public class BattleTutorialStarter : MonoBehaviour
             _replayUI.NotifySceneReady();
 
         EnsureObjectivePanelShown();
+        ApplyC0S1ProgressiveHudDimming(chapterId, sceneId);
         CreateDemoSkipButtonIfEligible(chapterId, sceneId);
 
         if (!_hasPlotSteps || sequencer == null)
@@ -467,10 +478,14 @@ public class BattleTutorialStarter : MonoBehaviour
                 if (_outcomeHandled) return;
                 _outcomeHandled = true;
                 TutorialContext.HasBattleEnded = true;
+                _objectiveUI?.MarkTutorialCompleted();
+                RestoreSecondaryHudAlpha();
                 HideDemoSkipButton();
                 Debug.Log("[BattleTutorialStarter] Scripted tutorial plot complete - notifying server and presenting Story Win Overlay.");
-                int curInstant = controller != null && controller.session != null ? controller.session.Timeline.currentInstant : 0;
-                StartCoroutine(NotifyServerTutorialCompleteAndShowWin(curInstant));
+                int curInstant = _serverVictoryInstants >= 0
+                    ? _serverVictoryInstants
+                    : (controller != null && controller.session != null ? controller.session.Timeline.currentInstant : 0);
+                StartCoroutine(NotifyServerTutorialCompleteAndShowWin(curInstant, _serverVictoryUnitsLost));
             },
             onReleasedToFreePlay: () =>
             {
@@ -478,9 +493,12 @@ public class BattleTutorialStarter : MonoBehaviour
             });
     }
 
-    private IEnumerator NotifyServerTutorialCompleteAndShowWin(int curInstant)
+    private IEnumerator NotifyServerTutorialCompleteAndShowWin(int curInstant, int unitsLost = 0)
     {
-        if (controller != null && controller.bridge != null &&
+        // Guard: if server already confirmed real-kill victory (e.g. C0_S3 enemy died 3 -> 0 HP),
+        // skip redundant CompleteTutorialStageServerRpc and proceed directly to single Victory overlay.
+        if (!_serverConfirmedScriptedVictory &&
+            controller != null && controller.bridge != null &&
             NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
         {
             Debug.Log("[BattleTutorialStarter] Sending CompleteTutorialStageServerRpc to headless server.");
@@ -495,7 +513,7 @@ public class BattleTutorialStarter : MonoBehaviour
             }
         }
 
-        ShowWinOverlay(BuildVictorySubtitle(isScriptedTutorial: true), curInstant, 0);
+        ShowWinOverlay(BuildVictorySubtitle(isScriptedTutorial: true), curInstant, unitsLost);
     }
 
     // -------------------------------------------------------
@@ -504,6 +522,14 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private void CreateDemoSkipButtonIfEligible(int chapterId, int sceneId)
     {
+        // In Story Replay mode (Ch.0-Ch.4), TutorialReplayUIController already renders its own ReplayBar Skip button.
+        // Never spawn a second Skip button during Replay, and never spawn outside C0_S1..C0_S3.
+        if (PlayerSession.IsStoryReplay)
+        {
+            HideDemoSkipButton();
+            return;
+        }
+
         int ch = chapterId >= 0 ? chapterId : ResolveChapterId();
         int sc = sceneId > 0 ? sceneId : ResolveSceneId();
         if (ch != 0 || (sc != 1 && sc != 2 && sc != 3))
@@ -526,9 +552,8 @@ public class BattleTutorialStarter : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        // Reuse the existing ReplayBarPrefab -> SkipSceneButton visual template as a completely
-        // independent GameObject so the Replay button/controller remains 100% untouched.
-        Button btn = CloneExistingSkipButtonVisual(canvasGo.transform, "Skip Scene", new Vector2(-16f, -280f), new Vector2(156f, 44f));
+        // Place cleanly below StoryObjectivePanel (-16, -278, height ~100) so it never overlaps the objective box.
+        Button btn = CloneExistingSkipButtonVisual(canvasGo.transform, "Skip Scene", new Vector2(-16f, -396f), new Vector2(156f, 44f));
         if (btn == null)
         {
             var btnGo = new GameObject("DemoSkipButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
@@ -537,7 +562,7 @@ public class BattleTutorialStarter : MonoBehaviour
             btnRt.anchorMin = new Vector2(1f, 1f);
             btnRt.anchorMax = new Vector2(1f, 1f);
             btnRt.pivot = new Vector2(1f, 1f);
-            btnRt.anchoredPosition = new Vector2(-16f, -280f);
+            btnRt.anchoredPosition = new Vector2(-16f, -396f);
             btnRt.sizeDelta = new Vector2(156f, 44f);
 
             var btnImg = btnGo.GetComponent<Image>();
@@ -639,6 +664,7 @@ public class BattleTutorialStarter : MonoBehaviour
         _isTransitioning = true;
         TutorialContext.HasBattleEnded = true;
 
+        RestoreSecondaryHudAlpha();
         HideDemoSkipButton();
         if (_replayUI != null)
             _replayUI.Hide();
@@ -678,16 +704,22 @@ public class BattleTutorialStarter : MonoBehaviour
     private void HandleStoryMatchEnded(bool playerWon, string failReason, int instantsUsed, int unitsLost)
     {
         if (playerWon)
+        {
             _serverConfirmedScriptedVictory = true;
+            _serverVictoryInstants = instantsUsed;
+            _serverVictoryUnitsLost = unitsLost;
+        }
 
         if (_outcomeHandled) return;
 
         // Safeguard 1: If still running a guided PlotSequencer flow (not yet released to Free Play)
-        // and the player won, do NOT cut off the final CompleteAndExit dialogue node — let PlotSequencer advance!
+        // and the player won (e.g. C0_S3 real kill 3 -> 0 HP), mark objective complete and let
+        // PlotSequencer finish its final CompleteAndExit dialogue node so Victory opens ONCE ONLY.
         if (playerWon && TutorialContext.IsActive && !TutorialContext.IsFreePlayBattle && HasCompleteAndExitNode())
         {
             _serverConfirmedScriptedVictory = true;
             TutorialContext.HasBattleEnded = true;
+            _objectiveUI?.MarkTutorialCompleted();
             Debug.Log("[BattleTutorialStarter] Server confirmed scripted tutorial victory — letting PlotSequencer finish final CompleteAndExit node.");
             return;
         }
@@ -779,6 +811,7 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private void StopBattleVisualsAndShowTransitionCurtain(string message = "Loading...")
     {
+        RestoreSecondaryHudAlpha();
         if (controller != null && controller.Scene != null)
         {
             controller.Scene.eyesCanvasUI?.StopAndHide();
@@ -835,6 +868,12 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private void ShowWinOverlay(string subtitle, int instantsUsed, int unitsLost)
     {
+        // Strict single-show guard (prevents double Victory popup in C0_S3 when server kill + Plot CompleteAndExit converge)
+        if (_winOverlayShown)
+            return;
+        _winOverlayShown = true;
+
+        RestoreSecondaryHudAlpha();
         HideDemoSkipButton();
         if (_replayUI != null)
             _replayUI.Hide();
@@ -850,6 +889,11 @@ public class BattleTutorialStarter : MonoBehaviour
             controller.Scene.clientInteractionSystem.ForceNoneState();
         }
 
+        int ch = _chapterId >= 0 ? _chapterId : ResolveChapterId();
+        int sc = _sceneId > 0 ? _sceneId : ResolveSceneId();
+        bool isTrainingDrill = (ch == 0 && (sc == 1 || sc == 2));
+        string customTitle = isTrainingDrill ? "DRILL COMPLETE" : null;
+
         int maxInstants = ResolveMaxInstants();
         int maxDeaths = ResolveMaxAllyDeathsAllowed();
         string clearSummary = BuildClearConditionSummary(maxInstants, maxDeaths);
@@ -858,7 +902,7 @@ public class BattleTutorialStarter : MonoBehaviour
         {
             var existingUi = _winOverlayRoot.GetComponent<StoryWinOverlayUI>();
             if (existingUi != null)
-                existingUi.Show(subtitle, instantsUsed, unitsLost, OnWinContinueClicked, clearSummary, maxInstants, maxDeaths);
+                existingUi.Show(subtitle, instantsUsed, unitsLost, OnWinContinueClicked, clearSummary, maxInstants, maxDeaths, customTitle, isTrainingDrill);
             else
                 _winOverlayRoot.SetActive(true);
             return;
@@ -868,7 +912,7 @@ public class BattleTutorialStarter : MonoBehaviour
         {
             var instance = Instantiate(winOverlayPrefab);
             _winOverlayRoot = instance.gameObject;
-            instance.Show(subtitle, instantsUsed, unitsLost, OnWinContinueClicked, clearSummary, maxInstants, maxDeaths);
+            instance.Show(subtitle, instantsUsed, unitsLost, OnWinContinueClicked, clearSummary, maxInstants, maxDeaths, customTitle, isTrainingDrill);
             return;
         }
 
@@ -923,7 +967,30 @@ public class BattleTutorialStarter : MonoBehaviour
     {
         int ch = _chapterId >= 0 ? _chapterId : ResolveChapterId();
         int sc = _sceneId > 0 ? _sceneId : ResolveSceneId();
-        if (ch < 1 || objectivePanelPrefab == null)
+        if (objectivePanelPrefab == null)
+            return;
+
+        if (ch == 0)
+        {
+            if (sc != 1 && sc != 2 && sc != 3)
+                return;
+
+            if (_objectiveUI == null)
+                _objectiveUI = Instantiate(objectivePanelPrefab);
+
+            string header = sc == 3 ? "TACTICAL FINISH" : "DRILL GOAL";
+            string objectiveText = sc switch
+            {
+                1 => "Move Assassin to marked tile & Wait",
+                2 => "Queue Axe Swing & close both Eyes",
+                _ => "Limit Break + Ambush (2x) to finish enemy"
+            };
+            _objectiveUI.ConfigureTutorial(controller, ch, sc, header, objectiveText);
+            _objectiveUI.Show();
+            return;
+        }
+
+        if (ch < 1)
             return;
 
         if (_objectiveUI == null)
@@ -931,6 +998,64 @@ public class BattleTutorialStarter : MonoBehaviour
 
         _objectiveUI.Configure(controller, ch, sc, ResolveMaxAllyDeathsAllowed());
         _objectiveUI.Show();
+    }
+
+    // -------------------------------------------------------
+    // Stage 4: Safe Progressive HUD Disclosure in C0_S1
+    // -------------------------------------------------------
+
+    private void ApplyC0S1ProgressiveHudDimming(int chapterId, int sceneId)
+    {
+        RestoreSecondaryHudAlpha();
+        if (chapterId != 0 || sceneId != 1)
+            return;
+
+        var vc = controller?.Scene?.visualController;
+        if (vc == null)
+            return;
+
+        // Gently dim secondary HUD clusters not taught yet in C0_S1 (Command Log button + Timer bars)
+        if (vc.LeftCommandLogAnimator != null && vc.LeftCommandLogAnimator.transform.parent != null)
+        {
+            var scrollBtn = vc.LeftCommandLogAnimator.transform.parent.Find("ScrollButton");
+            if (scrollBtn != null)
+                DimHudObject(scrollBtn.gameObject, 0.25f);
+        }
+
+        var waitingLayout = GameObject.Find("WaitingTimeLayout");
+        if (waitingLayout != null)
+            DimHudObject(waitingLayout, 0.25f);
+    }
+
+    private void DimHudObject(GameObject target, float dimmedAlpha)
+    {
+        if (target == null) return;
+        var cg = target.GetComponent<CanvasGroup>();
+        if (cg == null)
+            cg = target.AddComponent<CanvasGroup>();
+
+        for (int i = 0; i < _dimmedSecondaryHud.Count; i++)
+        {
+            if (_dimmedSecondaryHud[i].group == cg)
+                return;
+        }
+
+        _dimmedSecondaryHud.Add((cg, cg.alpha));
+        cg.alpha = dimmedAlpha;
+    }
+
+    private void RestoreSecondaryHudAlpha()
+    {
+        if (_dimmedSecondaryHud.Count == 0)
+            return;
+
+        for (int i = 0; i < _dimmedSecondaryHud.Count; i++)
+        {
+            var entry = _dimmedSecondaryHud[i];
+            if (entry.group != null)
+                entry.group.alpha = entry.originalAlpha;
+        }
+        _dimmedSecondaryHud.Clear();
     }
 
     private int ResolveMaxInstants()

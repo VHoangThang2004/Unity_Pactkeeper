@@ -40,7 +40,7 @@ MonoBehaviour:
     delay: 0.5
     targetWaitTimeout: 15
   - type: 1
-    text: Magnificent! Druid and Tier-2 armaments have joined your inventory. Confirm to close the summon results.
+    text: Magnificent! Druid and Tier-2 gear have joined your roster—weapons like Sharp Dagger (+5 Speed) let units act earlier on the Timeline, while Iron Boots (+1 HP) help survive counterattacks. Confirm to close.
     tutorialTargetId: C0S4_CLOSE_RESULT
     targetCell: {x: 0, y: 0}
     delay: 0.4

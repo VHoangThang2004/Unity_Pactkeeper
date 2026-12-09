@@ -19,28 +19,28 @@ MonoBehaviour:
     text: 
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
-    delay: 0.25
+    delay: 0.2
     targetWaitTimeout: 10
   - type: 0
-    text: The Paladin's cleave left the ambusher wounded at 3/4 HP, and our Assassin has banked SP for Limit Break! Let us bound twice onto the high row above him to trigger Ambush (2x damage) and finish him!
+    text: The ambusher is wounded at 3/4 HP. Spend 1 SP on Limit Break! to bound twice onto the High Ground above him, trigger Ambush (2x DMG), and finish him with our Paladin!
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Assassin first.
+    text: Select your Assassin to start the combo.
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click her Movement Skill slot to ready her first bound.
+    text: Arm her Movement Skill for her first bound.
     tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Leap forward to the highlighted tile to begin closing the gap.
+    text: Leap forward to the highlighted tile.
     tutorialTargetId: 
     targetCell: {x: 0, y: -1}
     delay: 0
@@ -49,34 +49,22 @@ MonoBehaviour:
     text: Confirm her first bound.
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
-    delay: 2.5
+    delay: 1
     targetWaitTimeout: 10
   - type: 1
-    text: A unit can normally move only once per Instant - unless it shatters its own limit. Select your Assassin again.
+    text: Select your Assassin again—spend 1 SP on Limit Break! to refresh Movement within the same Instant.
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
-  - type: 2
-    text: Right-click the Class Skill (Limit Break!) to inspect its effect.
-    tutorialTargetId: CSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: Spending 1 SP on Limit Break! immediately refreshes your Movement Skill within the same Instant!
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
   - type: 6
-    text: Left-click Limit Break! to arm it.
+    text: Arm Limit Break! (Class Skill, costs 1 SP).
     tutorialTargetId: CSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target your Assassin on the highlighted tile.
+    text: Cast Limit Break! on your Assassin.
     tutorialTargetId: 
     targetCell: {x: 0, y: -1}
     delay: 0
@@ -85,97 +73,88 @@ MonoBehaviour:
     text: Activate Limit Break!
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
-    delay: 2.5
+    delay: 1
     targetWaitTimeout: 10
   - type: 1
-    text: Footwork restored! Select your Assassin again.
+    text: Movement refreshed! Select your Assassin to vault onto the High Ground.
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click her refreshed Movement Skill slot to vault onto the high ground.
+    text: Arm her refreshed Movement Skill.
     tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Vault overhead to the highlighted high ground directly above the target!
+    text: Vault onto the High Ground directly above the enemy to enable Ambush (2x DMG)!
     tutorialTargetId: 
     targetCell: {x: 1, y: 1}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm your second bound.
+    text: Confirm your High-Ground vault.
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
-    delay: 2.5
+    delay: 1
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Assassin on the high ground to prepare the execution.
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 2
-    text: Right-click the Unique Passive icon (Ambush) first.
-    tutorialTargetId: PSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: Ambush doubles your Assassin's damage whenever striking downward onto a
-      lower row!
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: Left-click Dagger Thrust to strike from above.
-    tutorialTargetId: WSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: Aim downward at the highlighted enemy for Critical Ambush damage!
-    tutorialTargetId: 
-    targetCell: {x: 1, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: Lock in the Assassin's strike.
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 1.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: Now select your Paladin - he has shifted to the front of the Ready Bar
-      - to seal the kill!
+    text: Select your Assassin on the High Ground—striking downward triggers Ambush for 2x damage!
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Axe Swing.
+    text: Arm Dagger Thrust (Weapon Skill).
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the highlighted enemy.
+    text: Target the enemy below for Critical Ambush (2x DMG)!
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm! With every ready unit committed, the Instant resolves automatically!
+    text: Lock in the Assassin's Ambush strike.
     tutorialTargetId: ConfirmButton
+    targetCell: {x: 0, y: 0}
+    delay: 0.8
+    targetWaitTimeout: 10
+  - type: 1
+    text: Select your Paladin on the Ready Bar to seal the kill!
+    tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
+  - type: 6
+    text: Arm Axe Swing.
+    tutorialTargetId: WSKILL
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 3
+    text: Target the ambusher to coordinate a lethal combo.
+    tutorialTargetId: 
+    targetCell: {x: 1, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 1
+    text: Confirm! With every ready unit committed, both Eyes close and the lethal combo resolves!
+    tutorialTargetId: ConfirmButton
+    targetCell: {x: 0, y: 0}
+    delay: 0.4
+    targetWaitTimeout: 10
+  - type: 4
+    text: 
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0.35
+    targetWaitTimeout: 15
   - type: 5
-    text: Flawless execution! Return to the Sanctum - it is time to inspect your
-      roster and armaments.
+    text: Flawless tactical finish! Limit Break and High-Ground Ambush (2x DMG) eliminated the ambusher—return to the Sanctum to recruit and gear your squad.
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0

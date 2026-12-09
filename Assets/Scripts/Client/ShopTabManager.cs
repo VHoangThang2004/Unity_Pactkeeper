@@ -77,6 +77,14 @@ public class ShopTabManager : MonoBehaviour
         public int    quantity;
     }
 
+    [System.Serializable]
+    private class ApiErrorDto
+    {
+        public string message;
+        public string error;
+        public string title;
+    }
+
     // ── Inspector ─────────────────────────────────────────────────────────────
 
     [Header("Config")]
@@ -449,18 +457,20 @@ public class ShopTabManager : MonoBehaviour
 
         if (req.result != UnityWebRequest.Result.Success)
         {
-            Debug.LogError($"[Shop] Purchase failed: {req.error}");
+            string rawBody = req.downloadHandler != null ? req.downloadHandler.text : string.Empty;
+            Debug.LogError($"[Shop] Purchase failed ({req.responseCode}): {req.error} | Body: {rawBody}");
             if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Error);
-            ShowResult($"Purchase failed.\n{req.error}");
+            string friendlyReason = ExtractFriendlyErrorMessage(req, rawBody);
+            ShowResult($"Purchase failed.\n{friendlyReason}");
             yield break;
         }
 
         var response = JsonUtility.FromJson<ShopPurchaseResponseDto>(req.downloadHandler.text);
 
-        if (!response.success)
+        if (response == null || !response.success)
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Error);
-            ShowResult("Purchase failed.");
+            ShowResult("Purchase failed.\nUnable to complete purchase. Please try again.");
             yield break;
         }
 
@@ -498,6 +508,39 @@ public class ShopTabManager : MonoBehaviour
     {
         if (resultMessageText != null) resultMessageText.text = message;
         if (resultPopup       != null) resultPopup.SetActive(true);
+    }
+
+    private static string ExtractFriendlyErrorMessage(UnityWebRequest req, string rawBody)
+    {
+        if (!string.IsNullOrWhiteSpace(rawBody))
+        {
+            string trimmed = rawBody.Trim();
+            if (trimmed.StartsWith("{"))
+            {
+                try
+                {
+                    var err = JsonUtility.FromJson<ApiErrorDto>(trimmed);
+                    if (err != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(err.message)) return err.message.Trim();
+                        if (!string.IsNullOrWhiteSpace(err.error))   return err.error.Trim();
+                        if (!string.IsNullOrWhiteSpace(err.title))   return err.title.Trim();
+                    }
+                }
+                catch { }
+            }
+            else if (!trimmed.StartsWith("<") && trimmed.Length <= 180)
+            {
+                return trimmed.Trim('"');
+            }
+        }
+
+        if (req.result == UnityWebRequest.Result.ConnectionError)
+            return "Unable to connect to the server. Please check your connection.";
+        if (req.responseCode == 401 || req.responseCode == 403)
+            return "Session expired. Please sign in again.";
+
+        return "Unable to complete purchase. Please try again.";
     }
 
     void OnResultOk()

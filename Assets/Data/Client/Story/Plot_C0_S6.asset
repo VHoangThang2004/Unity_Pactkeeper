@@ -22,7 +22,7 @@ MonoBehaviour:
     delay: 0.3
     targetWaitTimeout: 10
   - type: 0
-    text: Review HP, Speed, and SP capacity carefully. Higher Speed determines who strikes first when delayed attacks resolve.
+    text: Compare HP, Speed, and SP carefully: +5 Speed (like Sharp Dagger) moves your unit earlier on the Timeline to strike first, while +1 HP (like Iron Boots) helps survive counterattacks.
     tutorialTargetId: StatPanel
     targetCell: {x: 0, y: 0}
     delay: 0.3

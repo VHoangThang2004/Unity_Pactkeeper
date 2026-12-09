@@ -26,6 +26,20 @@ public class StoryObjectiveUI : MonoBehaviour
     private int _initialEnemyCount = -1;
     private int _initialAllyCount = -1;
     private bool _isExplicitlyHidden = false;
+    private bool _isTutorialObjectiveMode = false;
+    private string _tutorialHeader = "DRILL GOAL";
+    private string _tutorialObjectiveText = string.Empty;
+    private bool _tutorialObjectiveCompleted = false;
+    private string _lastAppliedPrimaryText = null;
+
+    private void EnsurePrimaryTextWrap()
+    {
+        if (primaryObjectiveText == null) return;
+        primaryObjectiveText.textWrappingMode = TextWrappingModes.Normal;
+        primaryObjectiveText.enableAutoSizing = true;
+        primaryObjectiveText.fontSizeMin = 13f;
+        primaryObjectiveText.fontSizeMax = 18f;
+    }
 
     public void Configure(ClientController controller, int chapterId, int sceneId, int maxAllyDeathsAllowed)
     {
@@ -36,10 +50,42 @@ public class StoryObjectiveUI : MonoBehaviour
         _initialEnemyCount = -1;
         _initialAllyCount = -1;
         _isExplicitlyHidden = false;
+        _isTutorialObjectiveMode = false;
+        _tutorialObjectiveCompleted = false;
+        _lastAppliedPrimaryText = null;
 
-        if (headerText != null && string.IsNullOrEmpty(headerText.text))
+        EnsurePrimaryTextWrap();
+        if (headerText != null)
             headerText.text = "STAGE OBJECTIVE";
 
+        RefreshDisplay();
+    }
+
+    public void ConfigureTutorial(ClientController controller, int chapterId, int sceneId, string header, string objectiveText)
+    {
+        _controller = controller;
+        _chapterId = chapterId;
+        _sceneId = sceneId;
+        _maxAllyDeathsAllowed = -1;
+        _initialEnemyCount = -1;
+        _initialAllyCount = -1;
+        _isExplicitlyHidden = false;
+        _isTutorialObjectiveMode = true;
+        _tutorialHeader = string.IsNullOrEmpty(header) ? "DRILL GOAL" : header;
+        _tutorialObjectiveText = objectiveText ?? string.Empty;
+        _tutorialObjectiveCompleted = false;
+        _lastAppliedPrimaryText = null;
+
+        EnsurePrimaryTextWrap();
+        if (headerText != null)
+            headerText.text = _tutorialHeader;
+
+        RefreshDisplay();
+    }
+
+    public void MarkTutorialCompleted()
+    {
+        _tutorialObjectiveCompleted = true;
         RefreshDisplay();
     }
 
@@ -109,6 +155,33 @@ public class StoryObjectiveUI : MonoBehaviour
             _initialAllyCount = currentAllies;
         else if (currentAllies > _initialAllyCount)
             _initialAllyCount = currentAllies;
+
+        if (_isTutorialObjectiveMode)
+        {
+            if (panelContainer != null && !panelContainer.gameObject.activeSelf)
+                panelContainer.gameObject.SetActive(true);
+
+            if (headerText != null)
+                headerText.text = _tutorialHeader;
+
+            bool completed = _tutorialObjectiveCompleted || (_sceneId == 3 && _initialEnemyCount > 0 && currentEnemies == 0);
+            if (primaryObjectiveText != null)
+            {
+                if (_lastAppliedPrimaryText != _tutorialObjectiveText)
+                {
+                    _lastAppliedPrimaryText = _tutorialObjectiveText;
+                    primaryObjectiveText.text = _tutorialObjectiveText;
+                    if (panelContainer != null)
+                        LayoutRebuilder.ForceRebuildLayoutImmediate(panelContainer);
+                }
+                primaryObjectiveText.color = completed ? CompletedPrimaryColor : NormalPrimaryColor;
+            }
+
+            if (casualtyObjectiveText != null && casualtyObjectiveText.gameObject.activeSelf)
+                casualtyObjectiveText.gameObject.SetActive(false);
+
+            return;
+        }
 
         if (_initialEnemyCount <= 0)
             return;

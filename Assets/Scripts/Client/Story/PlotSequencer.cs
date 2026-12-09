@@ -462,22 +462,29 @@ public class PlotSequencer : MonoBehaviour
             bool resolveCompleted = !expectsResolveBeforeNextInstant ||
                                     matchSession.CompletedResolveCount > _resolveCountAtLastDecision;
 
-            bool busy = matchSession.SyncState != SyncStateValue.Idle ||
-                        matchSession.IsSceneSyncing ||
-                        HasPendingSnapshots() ||
-                        IsEyeSequencePlaying() ||
-                        interactionSystem.decisionSpamRoutine != null ||
-                        unlockedCheck ||
-                        !instantAdvanced ||
-                        !resolveCompleted ||
-                        !matchSession.Timeline.isPaused ||
-                        !matchSession.IsMyTurn() ||
-                        !hasReadyOwnedUnits;
+            bool visualsBusy = matchSession.SyncState != SyncStateValue.Idle ||
+                               matchSession.IsSceneSyncing ||
+                               HasPendingSnapshots() ||
+                               IsEyeSequencePlaying() ||
+                               interactionSystem.decisionSpamRoutine != null;
+
+            // If the battle already ended via real kill (e.g. C0_S3 enemy died 3 -> 0 HP),
+            // wait strictly for combat/KO visuals and eye animations to settle — do not wait for another turn.
+            bool busy = TutorialContext.HasBattleEnded
+                ? visualsBusy
+                : (visualsBusy ||
+                   unlockedCheck ||
+                   !instantAdvanced ||
+                   !resolveCompleted ||
+                   !matchSession.Timeline.isPaused ||
+                   !matchSession.IsMyTurn() ||
+                   !hasReadyOwnedUnits);
 
             if (!busy)
             {
+                float targetStable = TutorialContext.HasBattleEnded ? 0.35f : requiredStableDuration;
                 stableTimer += Time.deltaTime;
-                if (stableTimer >= requiredStableDuration)
+                if (stableTimer >= targetStable)
                     break;
             }
             else

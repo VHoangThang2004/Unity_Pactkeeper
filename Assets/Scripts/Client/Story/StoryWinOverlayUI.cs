@@ -31,9 +31,36 @@ public class StoryWinOverlayUI : MonoBehaviour
     Coroutine entrance;
     AudioSource audioSource;
     RectTransform _textStackRect;
+    GameObject _drillBannerRoot;
+    TMP_Text _drillBannerText;
+    bool _isTrainingDrill;
+
+    private void OnDisable()
+    {
+        // Safety reset: never leave training-drill banner state leaking into C1-C4 or PvP
+        ResetBannerToDefaultVictory();
+    }
+
+    private void ResetBannerToDefaultVictory()
+    {
+        _isTrainingDrill = false;
+        if (_drillBannerRoot != null)
+            _drillBannerRoot.SetActive(false);
+        if (winLoseImage != null)
+            winLoseImage.gameObject.SetActive(true);
+        if (titleText != null)
+            titleText.text = "VICTORY";
+    }
 
     void PlayClip()
     {
+        if (_isTrainingDrill)
+        {
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
+            return;
+        }
+
         if (victoryClip == null)
             return;
         if (audioSource == null)
@@ -58,16 +85,24 @@ public class StoryWinOverlayUI : MonoBehaviour
         UnityAction onContinue,
         string clearConditionSummary = null,
         int maxInstants = 150,
-        int maxAllyDeathsAllowed = -1)
+        int maxAllyDeathsAllowed = -1,
+        string customTitle = null,
+        bool isTrainingDrill = false)
     {
+        _isTrainingDrill = isTrainingDrill;
         gameObject.SetActive(true);
+        ApplyHeaderBanner(customTitle, isTrainingDrill);
         PlayClip();
         if (entrance != null)
             StopCoroutine(entrance);
-        entrance = StartCoroutine(ResultEntrance.Play(resultContentPanel, winLoseImage, slideDistance, slideDuration));
 
-        if (titleText != null && string.IsNullOrEmpty(titleText.text))
-            titleText.text = "VICTORY";
+        RectTransform headerRect = (isTrainingDrill && _drillBannerRoot != null)
+            ? _drillBannerRoot.GetComponent<RectTransform>()
+            : winLoseImage;
+        entrance = StartCoroutine(ResultEntrance.Play(resultContentPanel, headerRect, slideDistance, slideDuration));
+
+        if (titleText != null)
+            titleText.text = !string.IsNullOrEmpty(customTitle) ? customTitle : (isTrainingDrill ? "DRILL COMPLETE" : "VICTORY");
 
         if (subtitleText != null)
         {
@@ -173,6 +208,90 @@ public class StoryWinOverlayUI : MonoBehaviour
 
         Canvas.ForceUpdateCanvases();
         LayoutRebuilder.ForceRebuildLayoutImmediate(_textStackRect);
+    }
+
+    private void ApplyHeaderBanner(string customTitle, bool isTrainingDrill)
+    {
+        if (!isTrainingDrill)
+        {
+            if (_drillBannerRoot != null)
+                _drillBannerRoot.SetActive(false);
+            if (winLoseImage != null)
+                winLoseImage.gameObject.SetActive(true);
+            return;
+        }
+
+        if (winLoseImage != null)
+            winLoseImage.gameObject.SetActive(false);
+
+        EnsureDrillBannerCreated();
+        if (_drillBannerRoot != null)
+            _drillBannerRoot.SetActive(true);
+        if (_drillBannerText != null)
+            _drillBannerText.text = string.IsNullOrEmpty(customTitle) ? "DRILL COMPLETE" : customTitle;
+    }
+
+    private void EnsureDrillBannerCreated()
+    {
+        if (_drillBannerRoot != null)
+            return;
+
+        Transform parent = winLoseImage != null && winLoseImage.parent != null
+            ? winLoseImage.parent
+            : (resultContentPanel != null ? resultContentPanel : transform);
+
+        _drillBannerRoot = new GameObject("DrillCompleteBanner", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        _drillBannerRoot.transform.SetParent(parent, false);
+
+        var rt = _drillBannerRoot.GetComponent<RectTransform>();
+        if (winLoseImage != null)
+        {
+            rt.anchorMin = winLoseImage.anchorMin;
+            rt.anchorMax = winLoseImage.anchorMax;
+            rt.pivot = winLoseImage.pivot;
+            rt.anchoredPosition = winLoseImage.anchoredPosition;
+            rt.sizeDelta = new Vector2(540f, 84f);
+        }
+        else
+        {
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0f, 185f);
+            rt.sizeDelta = new Vector2(540f, 84f);
+        }
+        rt.localScale = Vector3.one;
+
+        var bg = _drillBannerRoot.GetComponent<Image>();
+        bg.color = new Color32(0x2A, 0x1D, 0x14, 0xEB);
+        bg.raycastTarget = false;
+
+        var outline = _drillBannerRoot.AddComponent<Outline>();
+        outline.effectColor = new Color32(0xD8, 0xA8, 0x4E, 0xFF);
+        outline.effectDistance = new Vector2(3f, -3f);
+
+        var textGo = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        textGo.transform.SetParent(_drillBannerRoot.transform, false);
+        var textRt = textGo.GetComponent<RectTransform>();
+        textRt.anchorMin = Vector2.zero;
+        textRt.anchorMax = Vector2.one;
+        textRt.offsetMin = new Vector2(20f, 8f);
+        textRt.offsetMax = new Vector2(-20f, -8f);
+
+        var tmp = textGo.GetComponent<TextMeshProUGUI>();
+        if (subtitleText != null && subtitleText.font != null)
+            tmp.font = subtitleText.font;
+        tmp.text = "DRILL COMPLETE";
+        tmp.color = new Color32(0xF8, 0xDF, 0x9C, 0xFF);
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 24f;
+        tmp.fontSizeMax = 42f;
+        tmp.raycastTarget = false;
+
+        _drillBannerText = tmp;
     }
 
     private static void ConfigureStackedText(TMP_Text tmp, float minFontSize, float maxFontSize, float minHeight)

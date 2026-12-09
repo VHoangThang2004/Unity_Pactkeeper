@@ -376,7 +376,7 @@ public class LobbyHubClient : MonoBehaviour
         yield return req.SendWebRequest();
 
         if (req.result != UnityWebRequest.Result.Success)
-            onError?.Invoke(req.error);
+            onError?.Invoke(ExtractFriendlyHttpError(req, "Unable to send match invite. Please try again."));
         else
         {
             var res = JsonUtility.FromJson<InviteResponse>(req.downloadHandler.text);
@@ -396,12 +396,50 @@ public class LobbyHubClient : MonoBehaviour
         yield return req.SendWebRequest();
 
         if (req.result != UnityWebRequest.Result.Success)
-            onError?.Invoke(req.error);
+            onError?.Invoke(ExtractFriendlyHttpError(req, "Unable to accept match invite. Please try again."));
         else
         {
             var joinInfo = JsonUtility.FromJson<MatchReadyData>(req.downloadHandler.text);
             onSuccess?.Invoke(joinInfo);
         }
+    }
+
+    [Serializable]
+    private class ApiErrorResponse
+    {
+        public string message;
+        public string error;
+    }
+
+    private static string ExtractFriendlyHttpError(UnityWebRequest req, string fallback)
+    {
+        string body = req.downloadHandler != null ? req.downloadHandler.text : null;
+        if (!string.IsNullOrWhiteSpace(body))
+        {
+            string trimmed = body.Trim();
+            if (trimmed.StartsWith("{"))
+            {
+                try
+                {
+                    var parsed = JsonUtility.FromJson<ApiErrorResponse>(trimmed);
+                    if (parsed != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(parsed.message)) return parsed.message.Trim();
+                        if (!string.IsNullOrWhiteSpace(parsed.error))   return parsed.error.Trim();
+                    }
+                }
+                catch { }
+            }
+            else if (!trimmed.StartsWith("<") && trimmed.Length <= 160)
+            {
+                return trimmed.Trim('"');
+            }
+        }
+
+        if (req.result == UnityWebRequest.Result.ConnectionError)
+            return "Unable to connect to the server. Please check your connection.";
+
+        return fallback;
     }
 
     public IEnumerator DeclineMatchInvite(string inviteId, Action onDone = null)
