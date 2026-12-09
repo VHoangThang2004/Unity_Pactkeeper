@@ -5,9 +5,10 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Automatically attaches subtle Hover + non-conflicting fallback Click SFX to UI Buttons
-/// across all client scenes (including scenes without manual UIButtonSound components),
-/// without ever double-playing over existing UIButtonSound or semantic SFX (Confirm/Cancel/Wait/Tab/Equip/Claim).
+/// Automatically attaches:
+/// 1) Subtle Hover + non-conflicting fallback Click SFX to UI Buttons without UIButtonSound.
+/// 2) Safe LayoutGroup/ScrollRect-friendly UIButtonVisualFeedback (localScale hover/press + silhouette brightness lift/sheen)
+///    to all eligible UI Buttons (skipping overlays, TutorialDialogBoxUI, and ReplayBar).
 /// </summary>
 public class ClientUIAudioAutoBinder : MonoBehaviour
 {
@@ -37,7 +38,7 @@ public class ClientUIAudioAutoBinder : MonoBehaviour
 
     private void Start()
     {
-        StartCoroutine(BindAfterFrame());
+        StartCoroutine(BindAfterSceneLoad());
     }
 
     private void OnDestroy()
@@ -52,14 +53,18 @@ public class ClientUIAudioAutoBinder : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (Application.isBatchMode) return;
-        StartCoroutine(BindAfterFrame());
+        StartCoroutine(BindAfterSceneLoad());
     }
 
-    private IEnumerator BindAfterFrame()
+    private IEnumerator BindAfterSceneLoad()
     {
-        // Wait 1 frame so scene Awake/Start register semantic listeners first;
+        // Pass 1: Wait 1 frame so scene Awake/Start register semantic listeners first;
         // fallback click listener then runs last and stays silent if a semantic SFX fired this frame.
         yield return null;
+        BindAllSceneButtons();
+
+        // Pass 2: Catch dynamically populated list rows (Quest/Shop/UnitList/Ranking/Inventory) after async UI build.
+        yield return new WaitForSecondsRealtime(0.55f);
         BindAllSceneButtons();
     }
 
@@ -70,12 +75,26 @@ public class ClientUIAudioAutoBinder : MonoBehaviour
         {
             var btn = buttons[i];
             if (btn == null) continue;
-            if (btn.GetComponent<UIButtonSound>() != null) continue;
-            if (btn.GetComponent<AutoUIButtonAudioHook>() != null) continue;
-            if (btn.GetComponentInParent<TutorialDialogBoxUI>(true) != null) continue;
 
-            var hook = btn.gameObject.AddComponent<AutoUIButtonAudioHook>();
-            hook.Init(btn);
+            bool isTutorialDialog = btn.GetComponentInParent<TutorialDialogBoxUI>(true) != null;
+            bool isReplayBar = btn.GetComponentInParent<StoryReplayBarUI>(true) != null
+                            || btn.GetComponentInParent<TutorialReplayUIController>(true) != null;
+
+            // Attach fallback audio hook if no manual UIButtonSound exists (skip TutorialDialogBox & ReplayBar)
+            if (!isTutorialDialog && !isReplayBar
+                && btn.GetComponent<UIButtonSound>() == null
+                && btn.GetComponent<AutoUIButtonAudioHook>() == null)
+            {
+                var audioHook = btn.gameObject.AddComponent<AutoUIButtonAudioHook>();
+                audioHook.Init(btn);
+            }
+
+            // Attach safe visual hover/press feedback to all eligible buttons (including ones with UIButtonSound)
+            if (btn.GetComponent<UIButtonVisualFeedback>() == null && UIButtonVisualFeedback.IsEligible(btn))
+            {
+                var visualHook = btn.gameObject.AddComponent<UIButtonVisualFeedback>();
+                visualHook.Init(btn);
+            }
         }
     }
 }
@@ -106,7 +125,7 @@ public class AutoUIButtonAudioHook : MonoBehaviour, IPointerEnterHandler
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (AudioManager.Instance == null) return;
-        if (button != null && !button.interactable) return;
+        if (button != null && !button.IsInteractable()) return;
         AudioManager.Instance.PlayUI(UISfxType.Hover);
     }
 }

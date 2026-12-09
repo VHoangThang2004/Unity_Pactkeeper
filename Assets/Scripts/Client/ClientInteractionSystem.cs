@@ -105,6 +105,39 @@ public class ClientInteractionSystem : MonoBehaviour
 
     public bool isScrolling = false;
     private Vector3Int lastHoveredTileCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
+    private TileHoverHighlighter tileHoverHighlighter;
+
+    private TileHoverHighlighter GetOrAttachTileHighlighter()
+    {
+        if (scene == null || scene.hoverHighlight == null) return null;
+        if (tileHoverHighlighter == null || tileHoverHighlighter.gameObject != scene.hoverHighlight)
+        {
+            tileHoverHighlighter = scene.hoverHighlight.GetComponent<TileHoverHighlighter>();
+            if (tileHoverHighlighter == null)
+                tileHoverHighlighter = scene.hoverHighlight.AddComponent<TileHoverHighlighter>();
+            tileHoverHighlighter.EnsureConfigured();
+        }
+        return tileHoverHighlighter;
+    }
+
+    private TileHoverContext ResolveTileHoverContext(Vector3Int cell, out UnitData unitAtCell)
+    {
+        unitAtCell = session.GetUnitDataAt(cell);
+        if (unitAtCell != null)
+            return session.IsMyUnit(unitAtCell.Id) ? TileHoverContext.Ally : TileHoverContext.Enemy;
+
+        if (session.CurrentTargetableCells != null)
+        {
+            for (int i = 0; i < session.CurrentTargetableCells.Count; i++)
+            {
+                var c = session.CurrentTargetableCells[i];
+                if (c.x == cell.x && c.y == cell.y && c.z == 1)
+                    return TileHoverContext.ValidTarget;
+            }
+        }
+
+        return TileHoverContext.Neutral;
+    }
 
     public void OnScrollButtonClicked()
     {
@@ -122,6 +155,7 @@ public class ClientInteractionSystem : MonoBehaviour
         if (TutorialContext.IsGuidedBattleTutorial && !TutorialContext.AllowGuidedBoardInput)
         {
             session.isOnCell = false;
+            lastHoveredTileCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
             if (scene.hoverHighlight != null && scene.hoverHighlight.activeSelf)
                 scene.hoverHighlight.SetActive(false);
             return;
@@ -138,31 +172,51 @@ public class ClientInteractionSystem : MonoBehaviour
 
         if (scene.IsCenteringCell)
         {
-            scene.hoverHighlight.SetActive(true);
+            if (scene.hoverHighlight != null && !scene.hoverHighlight.activeSelf)
+                scene.hoverHighlight.SetActive(true);
             return;
         }
         if (!scene.movableTilemap.HasTile(session.currentCellMouseOn) || EventSystem.current.IsPointerOverGameObject())
         {
             session.isOnCell = false;
-            scene.hoverHighlight.SetActive(false);
+            lastHoveredTileCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
+            if (scene.hoverHighlight != null && scene.hoverHighlight.activeSelf)
+                scene.hoverHighlight.SetActive(false);
             return;
         }
 
         session.isOnCell = true;
         Vector3 center = scene.movableTilemap.GetCellCenterWorld(session.currentCellMouseOn);
 
-        if (session.currentCellMouseOn != lastHoveredTileCell)
+        bool wasHidden = scene.hoverHighlight != null && !scene.hoverHighlight.activeSelf;
+        bool isNewCell = session.currentCellMouseOn != lastHoveredTileCell;
+
+        TileHoverContext hoverContext = ResolveTileHoverContext(session.currentCellMouseOn, out UnitData hoveredUnit);
+
+        if (isNewCell)
         {
             lastHoveredTileCell = session.currentCellMouseOn;
             if (AudioManager.Instance != null)
                 AudioManager.Instance.PlayUI(UISfxType.Hover, 0.7f);
+
+            // Safe ally hover bounce: animates child visual localPosition.y only, never root transform.position
+            if (hoveredUnit != null && session.IsMyUnit(hoveredUnit.Id) && session.SyncState == SyncStateValue.Idle)
+            {
+                scene.GetSceneUnitById(hoveredUnit.Id)?.PlayHoverBounce();
+            }
         }
 
         if (scene.hoverHighlight != null && !scene.hoverHighlight.activeSelf)
             scene.hoverHighlight.SetActive(true);
 
         if (scene.hoverHighlight != null)
-            scene.hoverHighlight.transform.position = center + scene.offset;
+        {
+            var hl = GetOrAttachTileHighlighter();
+            if (hl != null)
+                hl.SetTarget(center + scene.offset, hoverContext, isNewCell, snapImmediately: wasHidden);
+            else
+                scene.hoverHighlight.transform.position = center + scene.offset;
+        }
 
         stateMachine.OnTileHover(session.currentCellMouseOn);
     }

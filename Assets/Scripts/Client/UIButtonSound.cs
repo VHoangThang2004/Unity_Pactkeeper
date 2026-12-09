@@ -28,7 +28,7 @@ public class UIButtonSound : MonoBehaviour, IPointerEnterHandler
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (!playHover || AudioManager.Instance == null) return;
-        if (cachedButton != null && !cachedButton.interactable) return;
+        if (cachedButton != null && !cachedButton.IsInteractable()) return;
         AudioManager.Instance.PlayUI(UISfxType.Hover);
     }
 }

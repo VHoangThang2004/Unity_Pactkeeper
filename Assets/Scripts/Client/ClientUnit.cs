@@ -130,6 +130,7 @@ public class ClientUnit : MonoBehaviour
     void OnDisable()
     {
         UnitAnimationSpeed.Changed -= ApplyAnimationSpeed;
+        StopHoverBounce();
     }
 
     public void ApplyAnimationSpeed()
@@ -201,11 +202,85 @@ public class ClientUnit : MonoBehaviour
     }
 
     // -------------------------------------------------------
+    // Safe Ally Hover Bounce (visual child localPosition.y ONLY — never touches root transform.position)
+    // -------------------------------------------------------
+    private Coroutine hoverBounceRoutine;
+    private bool visualBaseYCaptured;
+    private float visualBaseLocalY;
+
+    public void PlayHoverBounce()
+    {
+        if (!isActiveAndEnabled || isResolvingAnimation) return;
+        if (session != null && session.SyncState != SyncStateValue.Idle) return;
+
+        Transform visualRoot = UnitAnimator != null ? UnitAnimator.transform : null;
+        if (visualRoot == null) return;
+
+        if (!visualBaseYCaptured)
+        {
+            visualBaseLocalY = visualRoot.localPosition.y;
+            visualBaseYCaptured = true;
+        }
+
+        StopHoverBounce();
+        hoverBounceRoutine = StartCoroutine(HoverBounceRoutine(visualRoot));
+    }
+
+    public void StopHoverBounce()
+    {
+        if (hoverBounceRoutine != null)
+        {
+            StopCoroutine(hoverBounceRoutine);
+            hoverBounceRoutine = null;
+        }
+
+        Transform visualRoot = UnitAnimator != null ? UnitAnimator.transform : null;
+        if (visualRoot != null && visualBaseYCaptured)
+        {
+            Vector3 lp = visualRoot.localPosition;
+            lp.y = visualBaseLocalY;
+            visualRoot.localPosition = lp;
+        }
+    }
+
+    private IEnumerator HoverBounceRoutine(Transform visualRoot)
+    {
+        const float duration = 0.12f;
+        const float height = 0.11f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            if (visualRoot == null || isResolvingAnimation || (session != null && session.SyncState != SyncStateValue.Idle))
+                break;
+
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float offsetY = Mathf.Sin(t * Mathf.PI) * height;
+
+            Vector3 lp = visualRoot.localPosition;
+            lp.y = visualBaseLocalY + offsetY;
+            visualRoot.localPosition = lp;
+            yield return null;
+        }
+
+        if (visualRoot != null)
+        {
+            Vector3 lp = visualRoot.localPosition;
+            lp.y = visualBaseLocalY;
+            visualRoot.localPosition = lp;
+        }
+
+        hoverBounceRoutine = null;
+    }
+
+    // -------------------------------------------------------
     // Position
     // -------------------------------------------------------
 
     public void SyncPositionToCurrentSession()
     {
+        StopHoverBounce();
         if (session == null || scene == null || scene.movableTilemap == null) return;
         UnitData data = session.GetUnitDataById(unitId);
         if (data == null) return;
