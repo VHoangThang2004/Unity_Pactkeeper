@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -51,6 +52,11 @@ public class UIButtonVisualFeedback : MonoBehaviour,
 
     private bool sheenActive;
     private float sheenElapsed;
+
+    public static bool IsLeftMousePressed()
+    {
+        return Mouse.current != null && Mouse.current.leftButton.isPressed;
+    }
 
     public static bool IsEligible(Button btn)
     {
@@ -193,7 +199,10 @@ public class UIButtonVisualFeedback : MonoBehaviour,
     public void OnPointerExit(PointerEventData eventData)
     {
         isHovered = false;
-        isPressed = false;
+        // Keep isPressed latched while LMB is still held so shrinking to 0.95x near a button's
+        // outer edge cannot cause Exit -> unshrink -> Enter -> Hover SFX flutter loops.
+        if (!IsLeftMousePressed())
+            isPressed = false;
         isAnimating = true;
     }
 
@@ -222,6 +231,9 @@ public class UIButtonVisualFeedback : MonoBehaviour,
             ResetVisualImmediate();
             return;
         }
+
+        if (isPressed && !IsLeftMousePressed())
+            isPressed = false;
 
         float targetScale = 1f;
         float targetBoost = 0f;

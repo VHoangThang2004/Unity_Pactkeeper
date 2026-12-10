@@ -76,36 +76,51 @@ public class ClientUIAudioAutoBinder : MonoBehaviour
             var btn = buttons[i];
             if (btn == null) continue;
 
-            bool isTutorialDialog = btn.GetComponentInParent<TutorialDialogBoxUI>(true) != null;
-            bool isReplayBar = btn.GetComponentInParent<StoryReplayBarUI>(true) != null
-                            || btn.GetComponentInParent<TutorialReplayUIController>(true) != null;
+            // Skip full-screen backdrop click-catchers (e.g. BackGround Button in 8_UnitConfig),
+            // invisible hit-catchers, TutorialDialogBox, and ReplayBar for BOTH audio and visual hooks.
+            if (!UIButtonVisualFeedback.IsEligible(btn))
+                continue;
 
-            // Attach fallback audio hook if no manual UIButtonSound exists (skip TutorialDialogBox & ReplayBar)
-            if (!isTutorialDialog && !isReplayBar
-                && btn.GetComponent<UIButtonSound>() == null
+            // Attach fallback audio hook if no manual UIButtonSound exists.
+            // Disable Hover SFX on OptionItem / ScrollRect list rows so scrolling or sweeping
+            // across dense item lists never spams hover audio or interferes with BGM.
+            if (btn.GetComponent<UIButtonSound>() == null
                 && btn.GetComponent<AutoUIButtonAudioHook>() == null)
             {
+                bool allowHoverSfx = ShouldPlayHoverSfx(btn);
                 var audioHook = btn.gameObject.AddComponent<AutoUIButtonAudioHook>();
-                audioHook.Init(btn);
+                audioHook.Init(btn, allowHoverSfx);
             }
 
             // Attach safe visual hover/press feedback to all eligible buttons (including ones with UIButtonSound)
-            if (btn.GetComponent<UIButtonVisualFeedback>() == null && UIButtonVisualFeedback.IsEligible(btn))
+            if (btn.GetComponent<UIButtonVisualFeedback>() == null)
             {
                 var visualHook = btn.gameObject.AddComponent<UIButtonVisualFeedback>();
                 visualHook.Init(btn);
             }
         }
     }
+
+    public static bool ShouldPlayHoverSfx(Button btn)
+    {
+        if (btn == null) return false;
+        // Mute Hover SFX on UnitConfig equipment/skill option rows and any ScrollRect list items
+        if (btn.GetComponentInParent<OptionItem>(true) != null) return false;
+        if (btn.GetComponentInParent<ScrollRect>(true) != null) return false;
+        return true;
+    }
 }
 
 public class AutoUIButtonAudioHook : MonoBehaviour, IPointerEnterHandler
 {
     private Button button;
+    private bool allowHoverSfx = true;
+    private float lastSelfHoverTime = -10f;
 
-    public void Init(Button target)
+    public void Init(Button target, bool allowHover = true)
     {
         button = target;
+        allowHoverSfx = allowHover;
         if (button != null)
             button.onClick.AddListener(OnClicked);
     }
@@ -124,8 +139,15 @@ public class AutoUIButtonAudioHook : MonoBehaviour, IPointerEnterHandler
 
     public void OnPointerEnter(PointerEventData eventData)
     {
+        if (!allowHoverSfx) return;
         if (AudioManager.Instance == null) return;
         if (button != null && !button.IsInteractable()) return;
+        // Skip hover SFX while dragging a ScrollRect or holding mouse button down
+        if (eventData != null && eventData.dragging) return;
+        if (UIButtonVisualFeedback.IsLeftMousePressed()) return;
+        if (Time.unscaledTime - lastSelfHoverTime < 0.18f) return;
+
+        lastSelfHoverTime = Time.unscaledTime;
         AudioManager.Instance.PlayUI(UISfxType.Hover);
     }
 }

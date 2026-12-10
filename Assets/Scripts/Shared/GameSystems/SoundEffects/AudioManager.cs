@@ -87,12 +87,16 @@ public class AudioManager : MonoBehaviour
     private float duckFadeSpeed = 5f;
     private Coroutine duckHoldRoutine;
 
-    // Dedicated SFX source for subtle pitch variations without disturbing sfxSource
+    // Dedicated SFX sources:
+    // - hoverSfxSource: monophonic Hover channel (stops previous hover before changing pitch -> zero overlap/buzz)
+    // - pitchedSfxSource: one-shot channel for pitch-varied SFX (never bends pitch mid-voice)
+    private AudioSource hoverSfxSource;
     private AudioSource pitchedSfxSource;
 
     // Anti-spam timestamps
     private float lastHoverTime = -10f;
     private float lastClickTime = -10f;
+    private float lastEquipTime = -10f;
     private float lastPassiveProcTime = -10f;
     private float lastUnitKoTime = -10f;
     private float lastOvertimeTickTime = -10f;
@@ -171,13 +175,18 @@ public class AudioManager : MonoBehaviour
         {
             musicSource.loop = true;
             musicSource.spatialBlend = 0f;
+            musicSource.priority = 0; // Highest priority so SFX voices can never evict BGM
             if (musicGroup != null) musicSource.outputAudioMixerGroup = musicGroup;
         }
+
+        if (sfxSource != null)
+            sfxSource.priority = 128;
 
         musicSourceB = gameObject.AddComponent<AudioSource>();
         musicSourceB.playOnAwake = false;
         musicSourceB.loop = true;
         musicSourceB.spatialBlend = 0f;
+        musicSourceB.priority = 0; // Highest priority so SFX voices can never evict BGM
         musicSourceB.volume = 0f;
         if (musicGroup != null) musicSourceB.outputAudioMixerGroup = musicGroup;
 
@@ -188,10 +197,18 @@ public class AudioManager : MonoBehaviour
         if (activeMusicDeck != null && activeMusicDeck.isPlaying)
             currentTargetBgm = activeMusicDeck.clip;
 
+        hoverSfxSource = gameObject.AddComponent<AudioSource>();
+        hoverSfxSource.playOnAwake = false;
+        hoverSfxSource.loop = false;
+        hoverSfxSource.spatialBlend = 0f;
+        hoverSfxSource.priority = 160;
+        if (sfxGroup != null) hoverSfxSource.outputAudioMixerGroup = sfxGroup;
+
         pitchedSfxSource = gameObject.AddComponent<AudioSource>();
         pitchedSfxSource.playOnAwake = false;
         pitchedSfxSource.loop = false;
         pitchedSfxSource.spatialBlend = 0f;
+        pitchedSfxSource.priority = 140;
         if (sfxGroup != null) pitchedSfxSource.outputAudioMixerGroup = sfxGroup;
     }
 
@@ -507,7 +524,9 @@ public class AudioManager : MonoBehaviour
     {
         if (sfxClip == null) return;
 
-        if (Mathf.Approximately(pitch, 1f) || pitchedSfxSource == null)
+        // Never mutate AudioSource.pitch while another PlayOneShot voice is still active on it,
+        // otherwise Unity bends every active voice mid-playback and creates digital buzz/jitter.
+        if (Mathf.Approximately(pitch, 1f) || pitchedSfxSource == null || pitchedSfxSource.isPlaying)
         {
             if (sfxSource != null)
                 sfxSource.PlayOneShot(sfxClip, Mathf.Clamp01(volumeScale));
@@ -530,18 +549,32 @@ public class AudioManager : MonoBehaviour
         switch (type)
         {
             case UISfxType.Click:
-                if (now - lastClickTime < 0.04f) return;
+                if (now - lastClickTime < 0.06f) return;
                 lastClickTime = now;
                 clip = uiClickSfx;
+                defaultScale = 0.72f;
                 break;
 
             case UISfxType.Hover:
-                if (now - lastHoverTime < 0.06f) return;
+                if (now - lastHoverTime < 0.085f) return;
+                if (uiHoverSfx == null) return;
                 lastHoverTime = now;
-                clip = uiHoverSfx;
-                defaultScale = 0.35f;
-                pitch = UnityEngine.Random.Range(0.96f, 1.04f);
-                break;
+                float hoverVol = Mathf.Clamp01(volumeScale * 0.28f);
+                float hoverPitch = UnityEngine.Random.Range(0.97f, 1.03f);
+                if (hoverSfxSource != null)
+                {
+                    // Monophonic hover playback: stop any residual voice BEFORE updating pitch -> zero buzz/stacking.
+                    hoverSfxSource.Stop();
+                    hoverSfxSource.clip = uiHoverSfx;
+                    hoverSfxSource.pitch = hoverPitch;
+                    hoverSfxSource.volume = hoverVol;
+                    hoverSfxSource.Play();
+                }
+                else if (sfxSource != null)
+                {
+                    sfxSource.PlayOneShot(uiHoverSfx, hoverVol);
+                }
+                return;
 
             case UISfxType.Confirm:
                 clip = uiConfirmSfx;
@@ -561,11 +594,14 @@ public class AudioManager : MonoBehaviour
 
             case UISfxType.TabOpen:
                 clip = uiTabOpenSfx != null ? uiTabOpenSfx : uiTabSwitchFallback;
-                defaultScale = 0.85f;
+                defaultScale = 0.80f;
                 break;
 
             case UISfxType.Equip:
+                if (now - lastEquipTime < 0.08f) return;
+                lastEquipTime = now;
                 clip = uiEquipSfx;
+                defaultScale = 0.85f;
                 break;
 
             case UISfxType.RewardClaim:

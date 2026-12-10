@@ -3179,7 +3179,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 5230030337962131242, guid: 1d3f7b722f87b5e4e8a398f891e25aa6, type: 3}
+  m_Sprite: {fileID: -3733284078221701428, guid: 388613bb5e9f47c4f9cdaccbfd544727, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3445,6 +3445,7 @@ GameObject:
   - component: {fileID: 5225773635877668595}
   - component: {fileID: 7077834451281798444}
   - component: {fileID: 70512556554481377}
+  - component: {fileID: 950001002}
   m_Layer: 5
   m_Name: BackGround
   m_TagString: Untagged
@@ -3452,6 +3453,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!95 &950001002
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5062537635986571879}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: d1e2f3a4b5c6478990123456789abc04, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 2
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!224 &5225773635877668595
 RectTransform:
   m_ObjectHideFlags: 0

@@ -2977,6 +2977,7 @@ GameObject:
   - component: {fileID: 1896058825736927546}
   - component: {fileID: 1352013767526254436}
   - component: {fileID: 2533271001013261114}
+  - component: {fileID: 950001005}
   m_Layer: 5
   m_Name: QuestPanel
   m_TagString: Untagged
@@ -2984,6 +2985,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!95 &950001005
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4224311273338337749}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: d1e2f3a4b5c6478990123456789abc06, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 2
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!224 &8747352145783591453
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3037,7 +3060,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d30f943d0d5d6ca4fb27fb4b3b1457e8, type: 3}
+  m_Sprite: {fileID: 6536292605469077257, guid: 5603dac41e9b6b846a222af6fd161921, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
