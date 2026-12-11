@@ -10,11 +10,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1a57f33ab94e537409418c20a3c0e299, type: 3}
-  m_Name: ES10010_ApplyBuff_HoriVertiMove_EffectServer
+  m_Name: ES10015_ApplyBuff_VerticalMove_EffectServer
   m_EditorClassIdentifier: Assembly-CSharp::ApplyBuffEffectServer
-  effectId: 10010
+  effectId: 10015
   resolveDuration: 1
   baseValue: 1
   aoePattern: {fileID: 11400000, guid: c9991631c7114104d95f5d45dc0edfe7, type: 2}
   isAoePatternFixed: 1
-  buffEffectIds: 244e0000254e0000
+  buffEffectIds: 254e0000

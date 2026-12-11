@@ -455,9 +455,9 @@ public class ServerAIController : MonoBehaviour
         if (alreadyAttacked)
             return -1f;
 
-        // 4003 Turbo! (+1 horizontal/vertical movement reach):
+        // 4003 Turbo! (+1 horizontal movement reach) & 4001 Strut! (+1 vertical movement reach):
         // Never use when already in attack range, after moving, or when normal movement already reaches an attack cell.
-        if (skill.skillId == 4003)
+        if (skill.skillId == 4003 || skill.skillId == 4001)
         {
             if (canAttackNow || alreadyMoved || CanAnyCurrentMoveReachAttack(unit))
                 return -1f;
@@ -1041,8 +1041,8 @@ public class ServerAIController : MonoBehaviour
         if (attacker.PassiveSkillId == 5001 && targetCell.y < attacker.CurrentCell.y)
             estDamage *= 2;
 
-        // Active x2 damage buffs: Momentum (20010), Critical Hit (20012), Piercing Shot (20015), Slayer Fury (20021)
-        if (HasActiveEffect(attacker.Id, 20010) ||
+        // Active x2 damage buffs: Warrior Charging Strike (20022, x2 per stack — estimated as x2), Critical Hit (20012), Piercing Shot (20015), Slayer Fury (20021)
+        if (HasActiveEffect(attacker.Id, 20022) ||
             HasActiveEffect(attacker.Id, 20012) ||
             HasActiveEffect(attacker.Id, 20015) ||
             HasActiveEffect(attacker.Id, 20021))

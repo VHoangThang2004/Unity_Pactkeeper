@@ -17,7 +17,7 @@ MonoBehaviour:
   targetPattern: {fileID: 11400000, guid: c9991631c7114104d95f5d45dc0edfe7, type: 2}
   isTargetPatternFixed: 1
   targeting: 3
-  skillPointCost: 0
+  skillPointCost: 1
   stepCostMultiplier: 0.25
   useLimitPerInstant: 1
   useLimitTotal: -1

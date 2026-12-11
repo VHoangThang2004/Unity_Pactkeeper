@@ -31,6 +31,53 @@ public class UnitSelectedState : IInteractionState
         scene.visualController.RedrawRange();
 
         Debug.Log($"[State] → UnitSelected (unit {unitId} owned={session.IsMyUnit(session.selectedUnitId)})");
+
+        if (unit != null && session.IsMyUnit(unit.Id) && session.ownedReadyUnitIds.Contains(unit.Id))
+            AutoSelectSkill(unit);
+    }
+
+    // Convenience: preselect the first usable skill in slot order Movement → Weapon → Class → Trinket.
+    // Usable = affordable, under its use limits (same rules as server ServerMatchSession.CanUseSkill) and has a selectable target.
+    void AutoSelectSkill(UnitData unit)
+    {
+        foreach (int skillId in new[] { unit.MovementSkillId, unit.WeaponSkillId, unit.ClassSkillId, unit.TrinketSkillId })
+        {
+            if (skillId <= 0) continue;
+            SkillDefinition skill = scene.skillLibrary.Get(skillId);
+            if (skill == null || skill.targetPattern == null) continue;
+            if (unit.CurrentSkillPoint < skill.skillPointCost) continue;
+            if (!UnderUseLimits(unit, skill)) continue;
+            if (!HasSelectableTarget(unit, skillId)) continue;
+
+            OnDecision(skillId);
+            return;
+        }
+    }
+
+    static bool UnderUseLimits(UnitData unit, SkillDefinition skill)
+    {
+        if (unit.SkillUsages == null) return true;
+        foreach (var usage in unit.SkillUsages)
+        {
+            if (usage.SkillId != skill.skillId) continue;
+            if (skill.useLimitPerInstant != -1 && usage.UsageThisInstant >= skill.useLimitPerInstant) return false;
+            if (skill.useLimitTotal != -1 && usage.UsageTotal >= skill.useLimitTotal) return false;
+            return true;
+        }
+        return true; // no usage record = never used
+    }
+
+    static bool HasSelectableTarget(UnitData unit, int skillId)
+    {
+        if (unit.SkillPatterns == null) return false;
+        foreach (var p in unit.SkillPatterns)
+        {
+            if (p.SkillId != skillId || p.TargetCells == null) continue;
+            foreach (var c in p.TargetCells)
+                if (c.z == 1) return true;
+            return false;
+        }
+        return false;
     }
 
     public void OnExit()

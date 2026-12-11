@@ -53,6 +53,13 @@ public class SyncedBridge : NetworkBehaviour
         server?.HandleDecision(rpcParams.Receive.SenderClientId, unitId, target, decisionType, skillCardId, clientToken);
     }
 
+    // Client finished applying (and animating) every snapshot up to `token`
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void VisualsDoneServerRpc(int token, RpcParams rpcParams = default)
+    {
+        server?.HandleVisualsDone(rpcParams.Receive.SenderClientId, token);
+    }
+
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void AdvanceTutorialPhaseServerRpc(int newSceneId, bool forceCleanReset = false)
     {
@@ -97,12 +104,6 @@ public class SyncedBridge : NetworkBehaviour
     public void SpawnUnitClientRpc(UnitData unitData, ClientRpcParams clientRpcParams = default)
     {
         client?.OnUnitSpawned(unitData);
-    }
-
-    [ClientRpc]
-    public void BroadcastTimelineTickClientRpc(TimelineData timelineData)
-    {
-        client?.OnTimelineTick(timelineData);
     }
 
     [ClientRpc]

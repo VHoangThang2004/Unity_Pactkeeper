@@ -5,11 +5,11 @@ public class MatchConfig : ScriptableObject
 {
     [Header("Timeline")]
     public int maxInstant = 100;
-    public float instantDuration = 2f;
-    public float effectsChangedWaitDuration = 2f;
 
     [Header("Decision Timeouts")]
     public float actWaitWindowPerInstantPerReadyUnit = 15f;
+    [Tooltip("Every time a team's turn opens, its decision time is topped up to at least this many seconds")]
+    public int minWaitPerTurn = 10;
     public int maxWaitDurationMultiplier = 5;
     public float overtimePerTeam = 200f;
 
@@ -19,8 +19,9 @@ public class MatchConfig : ScriptableObject
     [Header("Command Log")]
     public int maxLogCount = 10;
 
-    [Header("Animation")]
-    public float eyeAnimDur = 2f;
+    [Header("Client Visuals")]
+    [Tooltip("Max seconds the server waits for clients to finish showing a snapshot before moving on")]
+    public float clientVisualsTimeout = 20f;
 
     [Header("Session")]
     public int requiredClients = 2;

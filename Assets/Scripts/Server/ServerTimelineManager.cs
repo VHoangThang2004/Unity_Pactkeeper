@@ -89,10 +89,9 @@ public class ServerTimelineManager : MonoBehaviour
     /// Resolve broadcast — snapshotBefore captured before effects applied.
     /// </summary>
     // Runs queued passive triggers (FIFO, including ones they queue) and appends their results right after the
-    // result that caused them; returns their server resolveDuration
-    float ResolveTriggers(List<ResolveResult> into)
+    // result that caused them
+    void ResolveTriggers(List<ResolveResult> into)
     {
-        float duration = 0f;
         while (session.PendingTriggers.Count > 0)
         {
             var trigger = session.PendingTriggers[0];
@@ -100,9 +99,7 @@ public class ServerTimelineManager : MonoBehaviour
             var r = trigger();
             if (r.EffectId == -1) continue;
             into.Add(r);
-            duration += session.effectRegistry.Get(r.EffectId)?.resolveDuration ?? 0f;
         }
-        return duration;
     }
 
     void PackResolve(SessionSnapshotData snapshotBefore, ResolveData resolve)
@@ -211,32 +208,19 @@ public class ServerTimelineManager : MonoBehaviour
 
             // Tick
             TickAllUnits();
-            bool effectsChanged = TickAllEffects();
+            TickAllEffects();
             PassiveHooks.InstantStart(session); // after the tick, so 1-instant buffs have already expired
             bool newUnitsReady = UpdateReadyQueue();
             // Reset per-instant tracking
             foreach (var team in teams)
                 team.WaitDuration = (int)session.matchConfig.actWaitWindowPerInstantPerReadyUnit * session.OwnedReadyUnitCount(team.teamId);
 
-            // Broadcast — full pack if something changed, cheap tick otherwise
-            if (effectsChanged)
-            {
-                PackFinal();
-                BroadcastSnapshot();
-                yield return new WaitForSeconds(2f);
-            }
-            else
-            {
-                BroadcastTick();
-            }
-
-            if (gen != timelineGenerationId) yield break;
-
+            // Flowing instants are computed back to back with no broadcast and no delay: the next paused-instant
+            // snapshot carries the final state, and the client shows the whole flow as one "time flows" beat.
             bool allReady = session.units.Count > 0 && session.ReadyUnitIds.Count >= session.units.Count;
             if (!newUnitsReady && !allReady)
             {
                 session.CurrentInstant++;
-                yield return new WaitForSeconds(session.matchConfig.instantDuration);
                 continue;
             }
 
@@ -301,7 +285,6 @@ public class ServerTimelineManager : MonoBehaviour
             }
 
             session.CurrentInstant++;
-            yield return new WaitForSeconds(session.matchConfig.instantDuration);
         }
 
         // Match end
@@ -351,6 +334,9 @@ public class ServerTimelineManager : MonoBehaviour
             yield break;
         }
 
+        // Never open a turn with only a few seconds left (e.g. after burning the window on the previous decision)
+        currentTeam.WaitDuration = Mathf.Max(currentTeam.WaitDuration, session.matchConfig.minWaitPerTurn);
+
         TransitionTo(ServerSessionState.DecisionWaiting);
         PackFinal();
         BroadcastSnapshot(); // broadcast ONCE when turn opens
@@ -367,7 +353,7 @@ public class ServerTimelineManager : MonoBehaviour
                 currentTeam.isInstantEnded = true;
                 PackFinal();
                 BroadcastSnapshot();
-                yield return new WaitForSeconds(session.matchConfig.eyeAnimDur);
+                yield return WaitForClientVisuals(gen);
                 yield break;
             }
 
@@ -390,12 +376,13 @@ public class ServerTimelineManager : MonoBehaviour
 
     IEnumerator WaitForDecision(int team, int gen)
     {
-        float decisionDelay = (isPvE && team == 1) ? 0.7f : 2f;
-        // Open the window BEFORE the delay: a decision sent during it is latched (no client spam needed)
+        // Open the window BEFORE waiting: a decision sent meanwhile is latched (no client spam needed)
         pendingDecision = null;
         acceptingDecision = true;
         session.CurrentTeamTurnId = team;
-        yield return new WaitForSeconds(decisionDelay);
+        yield return WaitForClientVisuals(gen); // the decision timer starts only once every player has seen the turn open
+        if (isPvE && team == 1)
+            yield return new WaitForSeconds(0.7f); // AI beat after the player's view settles
         if (gen != timelineGenerationId) yield break;
         List<TeamData> teams = session.GetAllTeamData();
         waitingForDecision = acceptingDecision; // already decided during the delay => skip the wait (timer never ticks)
@@ -485,7 +472,6 @@ public class ServerTimelineManager : MonoBehaviour
 
         var snapshotBefore = GetSnapshot();
 
-        float totalDuration = 0f;
         foreach (var effectId in immediateEffectIds)
         {
             var effect = session.effectRegistry.Get(effectId);
@@ -497,8 +483,7 @@ public class ServerTimelineManager : MonoBehaviour
                     yield break;
                 }
                 actionResults.Add(result);
-                totalDuration += effect.resolveDuration;
-                totalDuration += ResolveTriggers(actionResults);
+                ResolveTriggers(actionResults);
             }
         }
         lastDecisionResolved = true;
@@ -529,7 +514,7 @@ public class ServerTimelineManager : MonoBehaviour
                 SourceCell = sourceCell,
                 TargetCell = targetCell,
             });
-            totalDuration += ResolveTriggers(actionResults);
+            ResolveTriggers(actionResults);
         }
 
         // Checked after the command hook (Triage/passives may re-add ready units).
@@ -545,7 +530,7 @@ public class ServerTimelineManager : MonoBehaviour
         });
         BroadcastSnapshot();
 
-        yield return new WaitForSeconds(totalDuration + 0.5f);
+        yield return WaitForClientVisuals(timelineGenerationId);
     }
 
     // -------------------------------------------------------
@@ -564,7 +549,6 @@ public class ServerTimelineManager : MonoBehaviour
         TransitionTo(ServerSessionState.Resolving);
 
         var allResults = new List<ResolveResult>();
-        float totalDuration = 0f;
 
         foreach (var (unitId, sourceCell, targetCell, effectId, skillCardId) in effectRecord)
         {
@@ -574,8 +558,7 @@ public class ServerTimelineManager : MonoBehaviour
                 var result = serverEffect.Apply(session, unitId, sourceCell, targetCell);
                 if (result.EffectId == -1) continue;
                 allResults.Add(result);
-                totalDuration += effect.resolveDuration;
-                totalDuration += ResolveTriggers(allResults);
+                ResolveTriggers(allResults);
             }
         }
 
@@ -586,7 +569,7 @@ public class ServerTimelineManager : MonoBehaviour
         });
         BroadcastSnapshot();
 
-        yield return new WaitForSeconds(totalDuration + 0.5f);
+        yield return WaitForClientVisuals(timelineGenerationId);
     }
 
     // -------------------------------------------------------
@@ -830,19 +813,6 @@ public class ServerTimelineManager : MonoBehaviour
     // Broadcasts
     // -------------------------------------------------------
 
-    void BroadcastTick()
-    {
-        bridge.BroadcastTimelineTickClientRpc(new TimelineData
-        {
-            currentInstant = session.CurrentInstant,
-            maxInstant = session.GetEffectiveMaxInstant(),
-            flag = session.FlaggedTeamId,
-            isPaused = session.TimelineState != ServerSessionState.Flowing,
-            consecutivePassInstants = session.ConsecutivePassInstants,
-            timelinelog = session.GetTimelineLog()
-        });
-    }
-
     SessionSnapshotData GetSnapshot() => session.FullSnapshot();
 
     public void SendSnapshotToClient(ulong clientId) => SendSnapshot(clientId);
@@ -867,6 +837,40 @@ public class ServerTimelineManager : MonoBehaviour
             }
 
         bridge.SendSnapshotToClientRpc(snapshot, session.LastResolve, secret, session.LastDecision, Token, rpcParams);
+    }
+
+    // -------------------------------------------------------
+    // Client visuals ack — the server never runs ahead of what players have seen
+    // -------------------------------------------------------
+
+    readonly Dictionary<ulong, int> visualsDoneToken = new();
+
+    public void HandleVisualsDone(ulong clientId, int token)
+    {
+        if (!visualsDoneToken.TryGetValue(clientId, out int prev) || token > prev)
+            visualsDoneToken[clientId] = token;
+    }
+
+    // Waits until every connected player client (the set BroadcastSnapshot sends to) has acked the current Token,
+    // capped by clientVisualsTimeout. No player clients (AI vs AI) → returns at once; a disconnected client leaves the set.
+    IEnumerator WaitForClientVisuals(int gen)
+    {
+        int token = Token;
+        float elapsed = 0f;
+        while (elapsed < session.matchConfig.clientVisualsTimeout)
+        {
+            if (gen != timelineGenerationId) yield break;
+            bool allDone = true;
+            foreach (var clientId in NetworkManager.Singleton.ConnectedClientsIds)
+            {
+                if (clientId == NetworkManager.Singleton.LocalClientId) continue;
+                if (!visualsDoneToken.TryGetValue(clientId, out int acked) || acked < token) { allDone = false; break; }
+            }
+            if (allDone) yield break;
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+        Debug.LogWarning($"[Timeline] Client visuals ack for token {token} timed out after {session.matchConfig.clientVisualsTimeout}s — continuing.");
     }
 
     public void BroadcastSnapshot()

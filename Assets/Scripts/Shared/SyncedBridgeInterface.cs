@@ -12,6 +12,7 @@ public interface ISyncedBridgeServer
 {
     void HandleAllInitialStateRequest(ulong senderClientId);
     void HandleDecision(ulong senderClientId, int unitId, Vector3Int target, DecisionType decisionType, int skillCardId, int clientToken);
+    void HandleVisualsDone(ulong senderClientId, int token);
     void HandleAdvanceTutorialPhase(int newSceneId, bool forceCleanReset = false);
     void HandlePrepSubmit(ulong senderClientId, int[] uIds, int[] spawnIndices, bool ready);
     void HandleForfeit(ulong senderClientId);
@@ -22,7 +23,6 @@ public interface ISyncedBridgeServer
 public interface ISyncedBridgeClient
 {
     void OnUnitSpawned(UnitData unitData);
-    void OnTimelineTick(TimelineData timelineData);
     void OnSnapshotReceived(SessionSnapshotData before, ResolveData resolve, SecretData secret, DecisionRequestData decision, int token);
     void OnPrepInfo(string mapId, int teamId, float secondsLeft);
     void OnPrepEnded();

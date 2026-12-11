@@ -340,11 +340,6 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
             yield return null;
         }
     }
-    public void OnTimelineTick(TimelineData data)
-    {
-        session.ApplyTimelineTick(data);
-        Debug.Log($"[Client] Tick {data.currentInstant}/{data.maxInstant}");
-    }
 
     // Server answers RequestInitialState with this while formation prep runs (repeats every ~1s)
     public void OnPrepInfo(string mapId, int teamId, float secondsLeft)

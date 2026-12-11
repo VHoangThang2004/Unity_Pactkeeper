@@ -9,16 +9,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 437d8d78e067b1b40a3aa9365220e040, type: 3}
-  m_Name: ESP20010_Momentum
-  m_EditorClassIdentifier: Server::DamageMultiplierBuff
+  m_Script: {fileID: 11500000, guid: 906bf40f5e1481949bd62ea668b805e0, type: 3}
+  m_Name: ESP20010_Momentum_Warrior_MarkerStatus
+  m_EditorClassIdentifier: Server::MarkerStatus
   effectId: 20010
   resolveDuration: 0
   baseValue: 1
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
   isPermanent: 0
-  durationInstants: 1
+  durationInstants: 4
   maxStacks: 3
-  stacksLostPerInstant: -1
-  multiplierPercent: 200
+  stacksLostPerInstant: 0
+  stacksLostOnTrigger: 0

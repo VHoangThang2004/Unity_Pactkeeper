@@ -226,6 +226,8 @@ public class ServerController : MonoBehaviour, ISyncedBridgeServer
         timeline.HandleDecision(clientId, unitId, target, decisionType, skillCardId, clientToken);
     }
 
+    public void HandleVisualsDone(ulong clientId, int token) => timeline.HandleVisualsDone(clientId, token);
+
     public void HandleAdvanceTutorialPhase(int newSceneId, bool forceCleanReset = false)
     {
         if (backendClient != null && newSceneId > 0)

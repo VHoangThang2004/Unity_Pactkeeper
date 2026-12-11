@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::StatusEffectVisual
   effectId: 20010
   resolveDuration: 0
-  baseValue: 200
+  baseValue: 0
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
   statusIcon: {fileID: 5395825728034878220, guid: 3d6104bc4fb494449b25a64f20f4ff9f, type: 3}
   statusName: Momentum
   isDebuff: 0
-  relatedEffectIds: 
-  description: Doubles next attack's damage per stack.
+  relatedEffectIds: 364e0000
+  description: Gained each time the Warrior moves. Lasts 4 instants; at 3 stacks, converts into 1 "Charging Strike"

@@ -13,9 +13,5 @@ MonoBehaviour:
   m_Name: TP03_TargetPattern_Axe
   m_EditorClassIdentifier: Assembly-CSharp::SkillPattern
   cells:
-  - {x: 1, y: -1}
   - {x: 1, y: 0}
-  - {x: 1, y: 1}
-  - {x: -1, y: -1}
   - {x: -1, y: 0}
-  - {x: -1, y: 1}

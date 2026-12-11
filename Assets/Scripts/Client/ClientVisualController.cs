@@ -604,7 +604,7 @@ public class ClientVisualController : MonoBehaviour
         }
     }
 
-    public IEnumerator ApplyLogs(TimelineData timeline)
+    public IEnumerator ApplyLogs(TimelineData timeline, int fromInstant = -1)
     {
         int myTeam = session.GetMyTeam();
 
@@ -671,8 +671,12 @@ public class ClientVisualController : MonoBehaviour
 
         if (lastLog.Contains("paused"))
         {
-            Debug.Log("Timeline paused, playing eye sequence with animation");
-            yield return scene.eyesCanvasUI.PlayEyeSequence(!session.GetOwnedTeamData().isInstantEnded, !session.GetEnemyTeamData().isInstantEnded, !session.GetOwnedTeamData().isInstantEnded, !session.GetEnemyTeamData().isInstantEnded, myInstantStatus, enemyInstantStatus);
+            Debug.Log($"Timeline paused, playing eye sequence (time flowed {fromInstant} → {timeline.currentInstant})");
+            string turnLabel = session.IsMyTurn()
+                ? Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.YourTurn)
+                : Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.EnemyTurn);
+            yield return scene.eyesCanvasUI.PlayEyeSequence(!session.GetOwnedTeamData().isInstantEnded, !session.GetEnemyTeamData().isInstantEnded, session.IsMyTurn(),
+                myInstantStatus, enemyInstantStatus, fromInstant, timeline.currentInstant, turnLabel);
         }
         else
         {

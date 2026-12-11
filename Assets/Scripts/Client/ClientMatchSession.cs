@@ -130,6 +130,9 @@ public class ClientMatchSession : MonoBehaviour
             yield break;
         }
 
+        // Where time stood before this snapshot (the "time flows" beat rolls from here). First snapshot = nothing to roll from.
+        int fromInstant = SyncState == SyncStateValue.Uninitialized ? -1 : Timeline.currentInstant;
+
         SyncState = SyncStateValue.Syncing;
         PendingToken = token;
 
@@ -149,7 +152,7 @@ public class ClientMatchSession : MonoBehaviour
         ApplyDecisionRequest(decision);
         scene.visualController.UpdateReadyUnitBar();
 
-        yield return scene.visualController.ApplyLogs(before.Timeline);
+        yield return scene.visualController.ApplyLogs(before.Timeline, fromInstant);
         Debug.Log($"[ClientMatchSession] Logs applied for snapshot token {token}");
 
         if (resolve.HasResolve)
@@ -162,6 +165,7 @@ public class ClientMatchSession : MonoBehaviour
         LastResolve = default;
         CurrentToken = PendingToken;
         SyncState = SyncStateValue.Idle;
+        scene.controller?.bridge?.VisualsDoneServerRpc(CurrentToken); // server waits for this before moving on
         if (TutorialContext.IsGuidedBattleTutorial)
             scene.clientInteractionSystem?.ForceLockedInputState();
         else
@@ -354,19 +358,6 @@ public class ClientMatchSession : MonoBehaviour
         MapId = mapId;
         Map = new GridMap();
         Map.Init(MapAsset);
-    }
-
-    // -------------------------------------------------------
-    // Timeline Tick
-    // -------------------------------------------------------
-
-    public void ApplyTimelineTick(TimelineData data)
-    {
-        int instantDelta = data.currentInstant - Timeline.currentInstant;
-        if (instantDelta > 0)
-            foreach (UnitData unit in units)
-                unit.CurrentStep = Mathf.Max(0, unit.CurrentStep - instantDelta);
-        Timeline = data;
     }
 
     // -------------------------------------------------------

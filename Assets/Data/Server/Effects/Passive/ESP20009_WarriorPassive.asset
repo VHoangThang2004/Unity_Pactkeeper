@@ -20,4 +20,5 @@ MonoBehaviour:
   isPermanent: 1
   durationInstants: 1
   maxStacks: 1
-  afterMoveBuffEffectId: 20010
+  momentumEffectId: 20010
+  chargingStrikeEffectId: 20022
