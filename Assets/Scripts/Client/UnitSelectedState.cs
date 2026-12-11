@@ -32,7 +32,7 @@ public class UnitSelectedState : IInteractionState
 
         Debug.Log($"[State] → UnitSelected (unit {unitId} owned={session.IsMyUnit(session.selectedUnitId)})");
 
-        if (unit != null && session.IsMyUnit(unit.Id) && session.ownedReadyUnitIds.Contains(unit.Id))
+        if (unit != null && session.IsMyUnit(unit.Id) && session.ownedReadyUnitIds.Contains(unit.Id) && !TutorialContext.IsGuidedBattleTutorial)
             AutoSelectSkill(unit);
     }
 

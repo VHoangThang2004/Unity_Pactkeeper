@@ -22,8 +22,8 @@ MonoBehaviour:
     delay: 1.5
     targetWaitTimeout: 10
   - type: 0
-    text: An Iron Warlord anchors the center at (0, 0) with 8 HP. Right now, neither
-      your Archer at (1, -2) nor your Tank at (2, 0) can reach him.
+    text: An Iron Warlord anchors the center at (0, 0) with 6 HP. Right now, neither
+      your Archer at (1, -2) nor your Tank at (1, 1) can reach him.
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -86,7 +86,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Advance onto (0, 0) to close in and ignite Momentum!
+    text: Advance onto (0, 0) to close in and build 1 stack of Momentum!
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -98,7 +98,7 @@ MonoBehaviour:
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Warrior at (0, 0) to queue a Momentum-charged cleave.
+    text: Select your Warrior at (0, 0) to queue a horizontal Axe cleave.
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -110,7 +110,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the Warlord at (1, 0) for 2 damage.
+    text: Target the Warlord at (1, 0) for 1 damage.
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
@@ -147,7 +147,8 @@ MonoBehaviour:
     delay: 1.5
     targetWaitTimeout: 10
   - type: 1
-    text: Finally, select your Tank at (2, 0) to deliver the finishing blow!
+    text: Finally, select your Tank at (1, 1) to strike straight south with Sword
+      & Shield!
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0

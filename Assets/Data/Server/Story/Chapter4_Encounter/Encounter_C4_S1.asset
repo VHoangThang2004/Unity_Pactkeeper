@@ -22,11 +22,11 @@ MonoBehaviour:
     weaponSkillId: 2002
     classSkillId: 3002
     trinketSkillId: 4003
-    maxHP: 6
-    currentHP: 6
+    maxHP: 7
+    currentHP: 7
     maxSkillPoint: 3
-    currentSkillPoint: 1
-    speed: 115
+    currentSkillPoint: 2
+    speed: 130
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
@@ -38,11 +38,11 @@ MonoBehaviour:
     weaponSkillId: 2003
     classSkillId: 3003
     trinketSkillId: 4003
-    maxHP: 5
-    currentHP: 5
+    maxHP: 6
+    currentHP: 6
     maxSkillPoint: 3
-    currentSkillPoint: 1
-    speed: 120
+    currentSkillPoint: 2
+    speed: 135
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
@@ -54,11 +54,11 @@ MonoBehaviour:
     weaponSkillId: 2004
     classSkillId: 3004
     trinketSkillId: 4002
-    maxHP: 4
-    currentHP: 4
+    maxHP: 5
+    currentHP: 5
     maxSkillPoint: 3
-    currentSkillPoint: 2
-    speed: 130
+    currentSkillPoint: 3
+    speed: 135
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
@@ -70,11 +70,11 @@ MonoBehaviour:
     weaponSkillId: 2005
     classSkillId: 3005
     trinketSkillId: -1
-    maxHP: 4
-    currentHP: 4
+    maxHP: 5
+    currentHP: 5
     maxSkillPoint: 4
-    currentSkillPoint: 2
-    speed: 125
+    currentSkillPoint: 3
+    speed: 140
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
@@ -87,10 +87,10 @@ MonoBehaviour:
     weaponSkillId: 2003
     classSkillId: 3003
     trinketSkillId: -1
-    maxHP: 8
-    currentHP: 8
+    maxHP: 7
+    currentHP: 7
     maxSkillPoint: 3
-    currentSkillPoint: 0
+    currentSkillPoint: 1
     speed: 95
     damageMultiplier: 100
     damageReduction: 0
@@ -106,7 +106,7 @@ MonoBehaviour:
     maxHP: 4
     currentHP: 4
     maxSkillPoint: 3
-    currentSkillPoint: 0
+    currentSkillPoint: 1
     speed: 105
     damageMultiplier: 100
     damageReduction: 0
@@ -122,7 +122,7 @@ MonoBehaviour:
     maxHP: 3
     currentHP: 3
     maxSkillPoint: 3
-    currentSkillPoint: 0
+    currentSkillPoint: 1
     speed: 120
     damageMultiplier: 100
     damageReduction: 0

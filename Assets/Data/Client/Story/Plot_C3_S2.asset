@@ -23,7 +23,7 @@ MonoBehaviour:
     targetWaitTimeout: 10
   - type: 0
     text: This is your final Chapter 3 trial, Pactkeeper. The Corrupt Tactician cowers
-      on the far eastern edge at (3, 0) with 8 HP.
+      on the far eastern edge at (3, 0) with 5 HP.
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -62,7 +62,7 @@ MonoBehaviour:
     targetWaitTimeout: 10
   - type: 1
     text: He is snared at (1, 0)! Because Pull! is Instant, your Druid stays ready
-      on the bar — select your Assassin next to open the high-ground Ambush.
+      on the bar — select your Assassin at (-1, 0) next to open the high-ground Ambush.
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -110,21 +110,21 @@ MonoBehaviour:
     delay: 1.5
     targetWaitTimeout: 10
   - type: 1
-    text: Now select your Warrior at (-2, -1) to bring the hammer down!
+    text: Now select your Warrior at (0, -1) to close the eastern pincer!
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Turbo! (0 SP Trinket) to extend your Warrior's stride.
+    text: Left-click Turbo! (1 SP Trinket) to extend your Warrior's horizontal stride.
     tutorialTargetId: TSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target your Warrior at (-2, -1).
+    text: Target your Warrior at (0, -1).
     tutorialTargetId: 
-    targetCell: {x: -2, y: -1}
+    targetCell: {x: 0, y: -1}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
@@ -134,21 +134,22 @@ MonoBehaviour:
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Warrior again to charge into melee range.
+    text: Select your Warrior again to charge behind the Tactician.
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click his Movement Skill slot to charge into melee range.
+    text: Left-click his Movement Skill slot to preview his Turbo-boosted reach.
     tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Surge east onto (0, -1) - vacated by your Assassin - to ignite Momentum!
+    text: Surge 2 columns east onto (2, 0) - directly behind the Tactician - to build
+      1 stack of Momentum!
     tutorialTargetId: 
-    targetCell: {x: 0, y: -1}
+    targetCell: {x: 2, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
@@ -158,7 +159,7 @@ MonoBehaviour:
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Warrior at (0, -1) to deliver the Pact's judgment!
+    text: Select your Warrior at (2, 0) to deliver the Pact's judgment!
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -170,7 +171,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the Corrupt Tactician diagonally at (1, 0) for 2 Momentum damage!
+    text: Target the Corrupt Tactician horizontally at (1, 0) for 1 damage!
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0

@@ -22,8 +22,8 @@ MonoBehaviour:
     weaponSkillId: 2004
     classSkillId: 3004
     trinketSkillId: -1
-    maxHP: 3
-    currentHP: 3
+    maxHP: 4
+    currentHP: 4
     maxSkillPoint: 3
     currentSkillPoint: 2
     speed: 150
@@ -49,10 +49,10 @@ MonoBehaviour:
     weaponSkillId: 2002
     classSkillId: 3002
     trinketSkillId: -1
-    maxHP: 6
-    currentHP: 6
+    maxHP: 5
+    currentHP: 5
     maxSkillPoint: 3
-    currentSkillPoint: 0
+    currentSkillPoint: 1
     speed: 100
     damageMultiplier: 100
     damageReduction: 0
@@ -60,7 +60,7 @@ MonoBehaviour:
   aiMode: 1
   behaviorProfile: 2
   scriptedActions:
-  - instantIndex: 28
+  - instantIndex: 18
     unitSlotIndex: 1
     skillSlot: 0
     hasCustomTarget: 0

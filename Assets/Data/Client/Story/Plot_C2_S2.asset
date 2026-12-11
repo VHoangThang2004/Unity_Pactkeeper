@@ -30,8 +30,8 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: When SP is scarce, Trinket Skills turn the tide - spending zero SP to reshape
-      your reach!
+    text: When 2 SP Class Skills are out of reach, 1 SP Trinket Skills turn the tide
+      - reshaping your reach on a tight SP budget!
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -49,7 +49,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: Far Sight! is an Instant Trinket costing 0 SP - extending horizontal weapon
+    text: Far Sight! is an Instant Trinket costing 1 SP - extending horizontal weapon
       reach by +1 tile for 10 Instants!
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
@@ -110,8 +110,8 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: Turbo! costs 0 SP and expands both horizontal and vertical outer movement
-      reach by +1 tile - letting a heavy Warrior cross half the board in a single
+    text: Turbo! costs 1 SP and expands your outer horizontal movement reach by +1
+      column - letting a heavy Warrior surge 2 columns across the board in a single
       bound!
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
@@ -148,7 +148,8 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Surge across 2 columns onto (0, 0) to close the gap and trigger Momentum!
+    text: Surge across 2 columns onto (0, 0) to close the gap and build 1 stack of
+      Momentum!
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -172,7 +173,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the sentinel at (1, 0) for 2 Momentum damage!
+    text: Target the sentinel at (1, 0) for 1 damage!
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0

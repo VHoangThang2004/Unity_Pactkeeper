@@ -93,7 +93,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Step forward onto (0, 0) to trigger Momentum!
+    text: Step forward onto (0, 0) to build 1 stack of Momentum!
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -117,7 +117,7 @@ MonoBehaviour:
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the enemy executioner at (1, 0) for 2 damage.
+    text: Target the enemy executioner at (1, 0) for 1 damage.
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0

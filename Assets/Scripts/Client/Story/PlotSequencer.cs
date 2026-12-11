@@ -526,7 +526,7 @@ public class PlotSequencer : MonoBehaviour
             ? _resolveCountAtLastDecision
             : matchSession.CompletedResolveCount;
 
-        float maxWait = expectsVictoryKill ? 12f : (expectsCombatResolve ? 10f : 6f);
+        float maxWait = expectsVictoryKill ? 18f : (expectsCombatResolve ? 16f : 12f);
         float elapsed = 0f;
         float settleTimer = 0f;
 
@@ -738,7 +738,7 @@ public class PlotSequencer : MonoBehaviour
             yield break;
         }
 
-        float maxWait = Mathf.Max(timeout, 5f);
+        float maxWait = Mathf.Max(timeout, 12f);
         float waited = 0f;
         TutorialTarget target = null;
 
