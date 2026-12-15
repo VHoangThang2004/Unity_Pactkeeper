@@ -56,6 +56,50 @@ public class ClientVisualController : MonoBehaviour
     public CanvasGroup[] OwnedReadyUnitCanvasGroups => OwnedReadyUnitCanvasGroup;
     public CanvasGroup[] EnemyReadyUnitCanvasGroups => EnemyReadyUnitCanvasGroup;
 
+    private void Start()
+    {
+        AttachActionButtonTooltips();
+    }
+
+    private void AttachActionButtonTooltips()
+    {
+        if (waitButtonLayer != null)
+        {
+            var waitBtn = waitButtonLayer.GetComponentInChildren<Button>(true);
+            GameObject waitGo = waitBtn != null ? waitBtn.gameObject : waitButtonLayer;
+            RectTransform waitAnchor = waitGo.transform as RectTransform;
+            UIHoverTooltipTrigger.Attach(
+                waitGo,
+                () => CombatTooltipBuilder.BuildWaitButtonTooltip(session, waitBtn, waitAnchor),
+                delay: 0.06f,
+                anchor: waitAnchor);
+        }
+
+        if (confirmButtonCanvasGroup != null)
+        {
+            var confirmBtn = confirmButtonCanvasGroup.GetComponentInChildren<Button>(true);
+            GameObject confirmGo = confirmBtn != null ? confirmBtn.gameObject : confirmButtonCanvasGroup.gameObject;
+            RectTransform confirmAnchor = confirmGo.transform as RectTransform;
+            UIHoverTooltipTrigger.Attach(
+                confirmGo,
+                () => CombatTooltipBuilder.BuildConfirmButtonTooltip(session, scene, confirmBtn, confirmAnchor),
+                delay: 0.06f,
+                anchor: confirmAnchor);
+        }
+
+        if (cancelButtonLayer != null)
+        {
+            var cancelBtn = cancelButtonLayer.GetComponentInChildren<Button>(true);
+            GameObject cancelGo = cancelBtn != null ? cancelBtn.gameObject : cancelButtonLayer;
+            RectTransform cancelAnchor = cancelGo.transform as RectTransform;
+            UIHoverTooltipTrigger.Attach(
+                cancelGo,
+                () => CombatTooltipBuilder.BuildCancelButtonTooltip(cancelAnchor),
+                delay: 0.06f,
+                anchor: cancelAnchor);
+        }
+    }
+
 
 
 

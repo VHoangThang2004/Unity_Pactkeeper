@@ -550,6 +550,12 @@ public class ShopTabManager : MonoBehaviour
 
     // ── Public helpers used by ShopItemEntry ──────────────────────────────────
 
+    public TooltipData BuildItemTooltip(PlayerShopItemDto item)
+    {
+        return EquipmentTooltipBuilder.BuildShopItemTooltip(
+            this, item, localGems, weaponRegistry, trinketRegistry, unitPrefabRegistry);
+    }
+
     public string GetRewardName(RewardDto reward)
     {
         if (reward == null) return string.Empty;

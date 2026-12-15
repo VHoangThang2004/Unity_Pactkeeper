@@ -106,6 +106,16 @@ public class ClientInteractionSystem : MonoBehaviour
     public bool isScrolling = false;
     private Vector3Int lastHoveredTileCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
     private TileHoverHighlighter tileHoverHighlighter;
+    private readonly object _gridTooltipOwner = new object();
+    private int _lastTooltipUnitId = -1;
+    private int _lastTooltipSkillId = -1;
+
+    private void HideGridUnitTooltip()
+    {
+        _lastTooltipUnitId = -1;
+        _lastTooltipSkillId = -1;
+        HoverTooltipUI.HideIfOwner(_gridTooltipOwner);
+    }
 
     private TileHoverHighlighter GetOrAttachTileHighlighter()
     {
@@ -156,6 +166,7 @@ public class ClientInteractionSystem : MonoBehaviour
         {
             session.isOnCell = false;
             lastHoveredTileCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
+            HideGridUnitTooltip();
             if (scene.hoverHighlight != null && scene.hoverHighlight.activeSelf)
                 scene.hoverHighlight.SetActive(false);
             return;
@@ -165,21 +176,24 @@ public class ClientInteractionSystem : MonoBehaviour
         worldPos.z = 0;
 
         session.currentCellMouseOn = scene.movableTilemap.WorldToCell(worldPos);
-        if (!EventSystem.current.IsPointerOverGameObject())
+        bool pointerOverUi = EventSystem.current != null && (EventSystem.current.IsPointerOverGameObject() || IsPointerOverUI());
+        if (!pointerOverUi)
         {
             scene.IsCenteringCell = false;
         }
 
         if (scene.IsCenteringCell)
         {
+            HideGridUnitTooltip();
             if (scene.hoverHighlight != null && !scene.hoverHighlight.activeSelf)
                 scene.hoverHighlight.SetActive(true);
             return;
         }
-        if (!scene.movableTilemap.HasTile(session.currentCellMouseOn) || EventSystem.current.IsPointerOverGameObject())
+        if (!scene.movableTilemap.HasTile(session.currentCellMouseOn) || pointerOverUi)
         {
             session.isOnCell = false;
             lastHoveredTileCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
+            HideGridUnitTooltip();
             if (scene.hoverHighlight != null && scene.hoverHighlight.activeSelf)
                 scene.hoverHighlight.SetActive(false);
             return;
@@ -206,6 +220,25 @@ public class ClientInteractionSystem : MonoBehaviour
             }
         }
 
+        // Grid unit hover tooltip + live tactical combat forecast
+        if (hoveredUnit != null && session.SyncState == SyncStateValue.Idle)
+        {
+            if (isNewCell || hoveredUnit.Id != _lastTooltipUnitId || session.currentSkillId != _lastTooltipSkillId)
+            {
+                _lastTooltipUnitId = hoveredUnit.Id;
+                _lastTooltipSkillId = session.currentSkillId;
+                int capturedUnitId = hoveredUnit.Id;
+                HoverTooltipUI.Show(
+                    _gridTooltipOwner,
+                    () => CombatTooltipBuilder.BuildGridUnitTooltip(session, scene, session.GetUnitDataById(capturedUnitId)),
+                    0.08f);
+            }
+        }
+        else
+        {
+            HideGridUnitTooltip();
+        }
+
         if (scene.hoverHighlight != null && !scene.hoverHighlight.activeSelf)
             scene.hoverHighlight.SetActive(true);
 
@@ -223,6 +256,7 @@ public class ClientInteractionSystem : MonoBehaviour
 
     public void ForceLockedInputState()
     {
+        HideGridUnitTooltip();
         stateMachine.GoToLocked();
     }
 
@@ -291,6 +325,7 @@ public class ClientInteractionSystem : MonoBehaviour
     //Important function, fire the decision to server
     public void HandleDecisionMoveOrSkill()
     {
+        HideGridUnitTooltip();
         if (stateMachine.currentState is UnitSelectedState)
         {
             stateMachine?.OnDecision();
@@ -299,15 +334,23 @@ public class ClientInteractionSystem : MonoBehaviour
     }
     public void HandleWait()
     {
+        HideGridUnitTooltip();
         stateMachine?.OnWait();
     }
     public void HandleCancel()
     {
+        HideGridUnitTooltip();
         stateMachine?.OnCancel();
+    }
+    void OnDisable()
+    {
+        HideGridUnitTooltip();
     }
     void OnDestroy()
     {
-        scene.input.OnLeftClick -= HandleClick;
+        HideGridUnitTooltip();
+        if (scene != null && scene.input != null)
+            scene.input.OnLeftClick -= HandleClick;
     }
 
 }

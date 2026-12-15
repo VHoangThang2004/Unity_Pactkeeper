@@ -187,7 +187,23 @@ public class SlotConfig : MonoBehaviour
     {
         CloseAll();
         UpdateSlotDisplay();
+        AttachEquippedSlotTooltip();
         RebuildOptions();
+    }
+
+    private void AttachEquippedSlotTooltip()
+    {
+        Button slotBtn = FindButtonCallingMethod("OnClickSlot");
+        GameObject targetGo = slotBtn != null
+            ? slotBtn.gameObject
+            : (slotIcon != null ? slotIcon.gameObject : gameObject);
+        RectTransform anchor = targetGo != null ? targetGo.transform as RectTransform : null;
+
+        UIHoverTooltipTrigger.Attach(
+            targetGo,
+            () => EquipmentTooltipBuilder.BuildEquippedSlotTooltip(manager, slotType, anchor),
+            delay: 0.15f,
+            anchor: anchor);
     }
 
     // -------------------------------------------------------
@@ -309,8 +325,10 @@ public class SlotConfig : MonoBehaviour
                     string name = skill?.skillName ?? $"Skill {s.skillId}";
                     bool equipped = s.skillId == manager.CurrentUnit.equippedMovementSkillId;
                     int id = s.skillId;
+                    int cId = s.classId;
                     SpawnOption(name, equipped, false, skill?.icon ?? emptyIndicator.GetComponent<Image>()?.sprite,
-                        () => manager.StartCoroutine(manager.PatchMovementSkill(id)));
+                        () => manager.StartCoroutine(manager.PatchMovementSkill(id)),
+                        () => EquipmentTooltipBuilder.BuildSkillOptionTooltip(manager, id, cId, equipped));
                 }
                 if (manager.CurrentUnit.equippedMovementSkillId != -1)
                     SpawnUnequipOption(() => manager.StartCoroutine(manager.PatchMovementSkill(-1)));
@@ -323,8 +341,10 @@ public class SlotConfig : MonoBehaviour
                     string name = skill?.skillName ?? $"Skill {s.skillId}";
                     bool equipped = s.skillId == manager.CurrentUnit.equippedClassSkillId;
                     int id = s.skillId;
+                    int cId = s.classId;
                     SpawnOption(name, equipped, false, skill?.icon ?? emptyIndicator.GetComponent<Image>()?.sprite,
-                        () => manager.StartCoroutine(manager.PatchClassSkill(id)));
+                        () => manager.StartCoroutine(manager.PatchClassSkill(id)),
+                        () => EquipmentTooltipBuilder.BuildSkillOptionTooltip(manager, id, cId, equipped));
                 }
                 if (manager.CurrentUnit.equippedClassSkillId != -1)
                     SpawnUnequipOption(() => manager.StartCoroutine(manager.PatchClassSkill(-1)));
@@ -338,8 +358,10 @@ public class SlotConfig : MonoBehaviour
                     bool isThisUnit = w.ownedWeaponId == manager.CurrentUnitDataWithUnlockedClass.equippedOwnedWeaponId;
                     bool equippedByOther = w.isEquipped && !isThisUnit;
                     string id = w.ownedWeaponId;
+                    WeaponDefinitionDto capturedDef = def;
                     SpawnOption(name, isThisUnit, equippedByOther, manager.weaponRegistry.GetIcon(w.weaponDefinitionId) ?? emptyIndicator.GetComponent<Image>()?.sprite,
-                        () => manager.StartCoroutine(manager.PatchWeapon(id)));
+                        () => manager.StartCoroutine(manager.PatchWeapon(id)),
+                        () => EquipmentTooltipBuilder.BuildWeaponOptionTooltip(manager, capturedDef, isThisUnit, equippedByOther));
 
                 }
                 if (HasEquippedItem())
@@ -354,8 +376,10 @@ public class SlotConfig : MonoBehaviour
                     string tId = t.ownedTrinketId;
                     bool isThisUnit = tId == manager.CurrentUnitDataWithUnlockedClass.equippedOwnedTrinketId;
                     bool equippedByOther = t.isEquipped && !isThisUnit;
+                    TrinketDefinitionDto capturedDef = def;
                     SpawnOption(name, isThisUnit, equippedByOther, manager.trinketRegistry.GetIcon(t.trinketDefinitionId) ?? emptyIndicator.GetComponent<Image>()?.sprite,
-                        () => manager.StartCoroutine(manager.PatchTrinket(tId)));
+                        () => manager.StartCoroutine(manager.PatchTrinket(tId)),
+                        () => EquipmentTooltipBuilder.BuildTrinketOptionTooltip(manager, capturedDef, isThisUnit, equippedByOther));
                     // Debug.Log($"Slot config: {manager.CurrentUnit.uId} equipped trinket = {manager.CurrentUnit.equippedTrinket} trinketId = {manager.CurrentUnit.equippedTrinket?.ownedItemId} | toggling trinket {tId} (isThisUnit: {isThisUnit}, equippedByOther: {equippedByOther})");
                 }
                 if (HasEquippedItem())
@@ -370,7 +394,7 @@ public class SlotConfig : MonoBehaviour
         }
     }
 
-    void SpawnOption(string name, bool isEquipped, bool equippedByOther, Sprite icon, Action onEquip)
+    void SpawnOption(string name, bool isEquipped, bool equippedByOther, Sprite icon, Action onEquip, Func<TooltipData> tooltipProvider = null)
     {
         var go = Instantiate(optionItemPrefab, optionsContainer);
         var opt = go.GetComponent<OptionItem>();
@@ -381,6 +405,11 @@ public class SlotConfig : MonoBehaviour
                 CloseAll();
                 onEquip();
             });
+            if (tooltipProvider != null)
+            {
+                GameObject hoverTarget = opt.EquipButton != null ? opt.EquipButton.gameObject : opt.gameObject;
+                UIHoverTooltipTrigger.Attach(hoverTarget, tooltipProvider, delay: 0.15f);
+            }
             _spawnedOptions.Add(opt);
         }
     }
@@ -396,6 +425,11 @@ public class SlotConfig : MonoBehaviour
                 CloseAll();
                 onUnequip();
             }, true);
+            GameObject hoverTarget = opt.EquipButton != null ? opt.EquipButton.gameObject : opt.gameObject;
+            UIHoverTooltipTrigger.Attach(
+                hoverTarget,
+                () => EquipmentTooltipBuilder.BuildUnequipOptionTooltip(manager, slotType),
+                delay: 0.15f);
             _spawnedOptions.Add(opt);
         }
     }

@@ -58,6 +58,11 @@ public class ShopItemEntry : MonoBehaviour, IPointerClickHandler, IPointerEnterH
         SetSelected(false);
         if (cardImage != null)
             cardImage.color = normalColor;
+
+        UIHoverTooltipTrigger.Attach(
+            gameObject,
+            () => manager != null ? manager.BuildItemTooltip(itemData) : default,
+            delay: 0.15f);
     }
 
     public void OnClick()

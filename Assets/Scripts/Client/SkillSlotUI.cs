@@ -16,7 +16,32 @@ public class SkillSlotUI : MonoBehaviour
 
     public enum SkillSlotType { Weapon, Class, Trinket, UniquePassive, Movement }
 
+    private Selectable _selectable;
+
     public int BoundSkillId => GetSkillId();
+
+    private void Awake()
+    {
+        EnsureHoverTooltip();
+    }
+
+    private void OnEnable()
+    {
+        EnsureHoverTooltip();
+    }
+
+    private void EnsureHoverTooltip()
+    {
+        if (_selectable == null)
+            _selectable = GetComponent<Selectable>() ?? GetComponentInParent<Selectable>();
+
+        RectTransform anchor = transform as RectTransform;
+        UIHoverTooltipTrigger.Attach(
+            gameObject,
+            () => CombatTooltipBuilder.BuildSkillSlotTooltip(session, scene, slotType, GetSkillId(), _selectable, anchor),
+            delay: 0.06f,
+            anchor: anchor);
+    }
 
     int GetSkillId()
     {
@@ -63,6 +88,7 @@ public class SkillSlotUI : MonoBehaviour
 
     public void RefreshIcon()
     {
+        EnsureHoverTooltip();
         int skillId = GetSkillId();
         if (skillId <= 0)
         {

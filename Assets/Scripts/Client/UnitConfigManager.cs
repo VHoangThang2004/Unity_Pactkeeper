@@ -414,6 +414,17 @@ public class UnitConfigManager : MonoBehaviour
             string effects = skill != null ? effectRegistry.Describe(skill.effectIds, unit) : "";
             passiveDescription.text = ((skill?.description ?? "") + "\n" + effects).Trim();
         }
+
+        GameObject passiveHoverTarget = passiveIcon != null ? passiveIcon.gameObject : (passiveName != null ? passiveName.gameObject : null);
+        if (passiveHoverTarget != null)
+        {
+            RectTransform passiveAnchor = passiveHoverTarget.transform as RectTransform;
+            UIHoverTooltipTrigger.Attach(
+                passiveHoverTarget,
+                () => EquipmentTooltipBuilder.BuildUnitPassiveTooltip(this, passiveAnchor),
+                delay: 0.15f,
+                anchor: passiveAnchor);
+        }
     }
 
     // -------------------------------------------------------
