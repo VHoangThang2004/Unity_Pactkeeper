@@ -249,6 +249,8 @@ public class ClientMatchSession : MonoBehaviour
             else
                 ApplyPartialSnapshot(result.Partial);
 
+            RefreshAllSceneUnitBars();
+
             if (!isDirectBuffCast && HasNewPassiveProc(preProcStacks) && AudioManager.Instance != null)
                 AudioManager.Instance.PlayCombat(CombatSfxType.PassiveProc, 0.85f);
 
@@ -276,6 +278,18 @@ public class ClientMatchSession : MonoBehaviour
             }
         if (partial.HasTimeline)
             Timeline = partial.Timeline;
+    }
+
+    private void RefreshAllSceneUnitBars()
+    {
+        if (scene == null) return;
+        var sceneUnits = scene.GetAllSceneUnits();
+        if (sceneUnits == null) return;
+        for (int i = 0; i < sceneUnits.Count; i++)
+        {
+            if (sceneUnits[i] != null)
+                sceneUnits[i].UpdateBars();
+        }
     }
 
     private Dictionary<(int unitId, int effectId), int> CapturePassiveEffectStacks()

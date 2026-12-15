@@ -183,12 +183,20 @@ public class ClientUnit : MonoBehaviour
     // -------------------------------------------------------
     // UI
     // -------------------------------------------------------
-    void UpdateBars()
+    public void UpdateBars()
     {
+        if (session == null) return;
         UnitData data = session.GetUnitDataById(unitId);
         if (data == null || hpBar == null) return;
         hpBar.UpdateValue(data.CurrentHP, data.MaxHP);
-        spBar.UpdateValue(data.CurrentSkillPoint, data.MaxSkillPoint);
+        if (spBar != null)
+            spBar.UpdateValue(data.CurrentSkillPoint, data.MaxSkillPoint);
+    }
+
+    public void NotifyEliminated()
+    {
+        if (hpBar != null)
+            hpBar.SpawnEliminationPopupIfNeeded(transform.position + Vector3.up * 0.45f);
     }
 
     public void UpdateStepUI()

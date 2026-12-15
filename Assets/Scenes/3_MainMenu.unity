@@ -7667,6 +7667,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!114 &504978698
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12547,6 +12548,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!114 &823334951 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 255895703847312670, guid: 5f43762c0235cd747aaa41952f54b3de, type: 3}
@@ -14681,6 +14683,28 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
+--- !u!95 &950001001
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6788044446341608444}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: d1e2f3a4b5c6478990123456789abc02, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 2
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &953460163
 GameObject:
   m_ObjectHideFlags: 0
@@ -15626,6 +15650,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!114 &996471568
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20551,6 +20576,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!1 &1301067202
 GameObject:
   m_ObjectHideFlags: 0
@@ -20976,6 +21002,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!1 &1315232351
 GameObject:
   m_ObjectHideFlags: 0
@@ -29903,6 +29930,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!1 &1971336790
 GameObject:
   m_ObjectHideFlags: 0
@@ -34781,6 +34809,7 @@ GameObject:
   - component: {fileID: 4976382327499833497}
   - component: {fileID: 5732947950989758784}
   - component: {fileID: 7025926991842958664}
+  - component: {fileID: 7025926991842958665}
   m_Layer: 5
   m_Name: GachaButton
   m_TagString: Untagged
@@ -36725,6 +36754,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!224 &4450734973417241933
 RectTransform:
   m_ObjectHideFlags: 0
@@ -37161,7 +37191,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 2293414576582401398, guid: d0164419cbc864248b443d02875ea00f, type: 3}
+  m_Sprite: {fileID: 9180251791023625898, guid: b2ce9e06a49069b498ea2a9ef405c567, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -37761,6 +37791,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!1 &5558732030622333328
 GameObject:
   m_ObjectHideFlags: 0
@@ -37840,6 +37871,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!114 &5702117402144911685
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -37886,7 +37918,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -280464981183087129, guid: d0164419cbc864248b443d02875ea00f, type: 3}
+  m_Sprite: {fileID: -855298285791758126, guid: b2ce9e06a49069b498ea2a9ef405c567, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -38711,6 +38743,7 @@ GameObject:
   - component: {fileID: 5727555572236452116}
   - component: {fileID: 5503050291078165429}
   - component: {fileID: 8809946935898870472}
+  - component: {fileID: 8809946935898870473}
   m_Layer: 5
   m_Name: ShopButton
   m_TagString: Untagged
@@ -38834,28 +38867,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!95 &950001001
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6788044446341608444}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: d1e2f3a4b5c6478990123456789abc02, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 2
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!114 &6840448323205197251
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -38937,6 +38948,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!114 &6840480787440520715
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39169,6 +39181,52 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
+--- !u!114 &7025926991842958665
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2603129583858723303}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b2f0c7a9e4d4a3c8f61d7e2a1b09c43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Client::QuestButtonFrameAnimator
+  targetImage: {fileID: 4976382327499833497}
+  frames:
+  - {fileID: 9180251791023625898, guid: b2ce9e06a49069b498ea2a9ef405c567, type: 3}
+  - {fileID: 3191122964850554743, guid: 6c367634626bf5f4ea2fbedb87601d2b, type: 3}
+  - {fileID: 6623151957235123224, guid: 20593f8a4c6ba7042909dbf74443dc36, type: 3}
+  - {fileID: 8982099749623107299, guid: ca9dc178ff5c8fd4eab3295821c80df2, type: 3}
+  - {fileID: -7200132072931614835, guid: 56c9827fe9dc6e349a6a31e4a22ed58c, type: 3}
+  - {fileID: 6653994858678897968, guid: 5f415c7ad40ed224998e2d83799ad396, type: 3}
+  - {fileID: -922402802239089382, guid: 46775be8bf946774bbe2d32ec5424d7c, type: 3}
+  - {fileID: -2681809406195053031, guid: 0c63a5721d076444cba2082c51915b3c, type: 3}
+  - {fileID: -215640629934891304, guid: 484ff11ff8b41e24ea155ac7a0f4cf0d, type: 3}
+  - {fileID: -6666162448854811074, guid: 220f4821e37bd9343b1ab9cc7387277b, type: 3}
+  - {fileID: 6218123344806412219, guid: 859db5ddc455c8b4387e4a080b807d63, type: 3}
+  - {fileID: 6771243069604559848, guid: c055f70692082364ba27e65ec7118290, type: 3}
+  - {fileID: -4511638393055099938, guid: 3ca3b9d947180f84eb17cf86992978b6, type: 3}
+  - {fileID: 4394673570059883492, guid: 316c72b2b54619248aa9f929b032baaa, type: 3}
+  - {fileID: -8095896006545369725, guid: f1eb09d131674e5448fb0ae0d387ce50, type: 3}
+  - {fileID: 7659589428111286360, guid: b9be191dbffe5254082962313e08bec5, type: 3}
+  - {fileID: 3996735682004513073, guid: 038a471ea71b24a48a815abfb4886f21, type: 3}
+  - {fileID: 3464714492496936398, guid: 392dc5723bacb294db95a968516a8e6a, type: 3}
+  - {fileID: -5344560350128605328, guid: 8fb2615fe8f07694ba8df857df26f096, type: 3}
+  - {fileID: -1618876010602653056, guid: 634ece42fb57c144fb37c339ae041297, type: 3}
+  - {fileID: -4687263629476269884, guid: 2c95fe72c02faf64f91414c8786a77f0, type: 3}
+  - {fileID: 7727623748462305008, guid: 1a91e8c5510d67c4d91ea307f2acd666, type: 3}
+  - {fileID: -7542644075435838252, guid: a540d6a4625d2a64fbe86f64da7d0fbf, type: 3}
+  - {fileID: 2958841276277619583, guid: 3adb9a11dcb8c5b48b77bbf26f4b6c09, type: 3}
+  - {fileID: 9133569703002954677, guid: d9f5692603c03fd4393a1d1d14296bad, type: 3}
+  - {fileID: 8432595051499932652, guid: 67a0bb518bf2ecf43811614eeb0a64aa, type: 3}
+  - {fileID: 6393303234226741781, guid: 9a4a7385a44f5e047b27e8b85ce854b2, type: 3}
+  - {fileID: -8841179508272151079, guid: 5df55c35d109c85468e7e953883bd554, type: 3}
+  - {fileID: -2129540830080489608, guid: 69a59d7f3c8584d4c87341044a558461, type: 3}
+  - {fileID: -5023399773449032848, guid: 1033ab68de46c8a47a6c69257b96bd4f, type: 3}
+  framesPerSecond: 6
 --- !u!1 &7027200487125950825
 GameObject:
   m_ObjectHideFlags: 0
@@ -39309,6 +39367,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!224 &7252412521926909367
 RectTransform:
   m_ObjectHideFlags: 0
@@ -40178,6 +40237,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!114 &8015044173686802338
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -40423,6 +40483,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!222 &8445950328432579220
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -40482,6 +40543,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!224 &8566104129871128915
 RectTransform:
   m_ObjectHideFlags: 0
@@ -40797,6 +40859,52 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
+--- !u!114 &8809946935898870473
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6635883740138239138}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b2f0c7a9e4d4a3c8f61d7e2a1b09c43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Client::QuestButtonFrameAnimator
+  targetImage: {fileID: 5727555572236452116}
+  frames:
+  - {fileID: -855298285791758126, guid: b2ce9e06a49069b498ea2a9ef405c567, type: 3}
+  - {fileID: 6937817954938267909, guid: 6c367634626bf5f4ea2fbedb87601d2b, type: 3}
+  - {fileID: -6470460504253458178, guid: 20593f8a4c6ba7042909dbf74443dc36, type: 3}
+  - {fileID: -4178046375966092550, guid: ca9dc178ff5c8fd4eab3295821c80df2, type: 3}
+  - {fileID: 4130640169021434097, guid: 56c9827fe9dc6e349a6a31e4a22ed58c, type: 3}
+  - {fileID: 3465286685962602723, guid: 5f415c7ad40ed224998e2d83799ad396, type: 3}
+  - {fileID: 7028616704906629411, guid: 46775be8bf946774bbe2d32ec5424d7c, type: 3}
+  - {fileID: 8288426215254106694, guid: 0c63a5721d076444cba2082c51915b3c, type: 3}
+  - {fileID: 4113829005332862926, guid: 484ff11ff8b41e24ea155ac7a0f4cf0d, type: 3}
+  - {fileID: -5099292496197868168, guid: 220f4821e37bd9343b1ab9cc7387277b, type: 3}
+  - {fileID: -2966200626249415253, guid: 859db5ddc455c8b4387e4a080b807d63, type: 3}
+  - {fileID: -1540426309290004842, guid: c055f70692082364ba27e65ec7118290, type: 3}
+  - {fileID: 8389134475083476877, guid: 3ca3b9d947180f84eb17cf86992978b6, type: 3}
+  - {fileID: -6270953770400647376, guid: 316c72b2b54619248aa9f929b032baaa, type: 3}
+  - {fileID: 4349915267927364619, guid: f1eb09d131674e5448fb0ae0d387ce50, type: 3}
+  - {fileID: 7680820834086852892, guid: b9be191dbffe5254082962313e08bec5, type: 3}
+  - {fileID: 6660783624410144326, guid: 038a471ea71b24a48a815abfb4886f21, type: 3}
+  - {fileID: 2960402581040015946, guid: 392dc5723bacb294db95a968516a8e6a, type: 3}
+  - {fileID: 7157561037332017152, guid: 8fb2615fe8f07694ba8df857df26f096, type: 3}
+  - {fileID: 4164744761163438241, guid: 634ece42fb57c144fb37c339ae041297, type: 3}
+  - {fileID: -5750353039905602045, guid: 2c95fe72c02faf64f91414c8786a77f0, type: 3}
+  - {fileID: -7371509505491802261, guid: 1a91e8c5510d67c4d91ea307f2acd666, type: 3}
+  - {fileID: 2720535173406242035, guid: a540d6a4625d2a64fbe86f64da7d0fbf, type: 3}
+  - {fileID: 8102358098348255977, guid: 3adb9a11dcb8c5b48b77bbf26f4b6c09, type: 3}
+  - {fileID: 6894999169920593895, guid: d9f5692603c03fd4393a1d1d14296bad, type: 3}
+  - {fileID: -1045133410153605164, guid: 67a0bb518bf2ecf43811614eeb0a64aa, type: 3}
+  - {fileID: -5622901713081898559, guid: 9a4a7385a44f5e047b27e8b85ce854b2, type: 3}
+  - {fileID: -796155573255488767, guid: 5df55c35d109c85468e7e953883bd554, type: 3}
+  - {fileID: 5181654206020448988, guid: 69a59d7f3c8584d4c87341044a558461, type: 3}
+  - {fileID: -8038976213705442086, guid: 1033ab68de46c8a47a6c69257b96bd4f, type: 3}
+  framesPerSecond: 6
 --- !u!224 &8818963040646539999
 RectTransform:
   m_ObjectHideFlags: 0
@@ -40869,6 +40977,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!1 &8861823936042208876
 GameObject:
   m_ObjectHideFlags: 0
@@ -40902,6 +41011,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!224 &8868864876948322867
 RectTransform:
   m_ObjectHideFlags: 0
@@ -41096,6 +41206,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::UIButtonSound
   clickSfx: {fileID: 8300000, guid: 89a21b6dfbdfd8242bcab2f05224c40a, type: 3}
+  playHover: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

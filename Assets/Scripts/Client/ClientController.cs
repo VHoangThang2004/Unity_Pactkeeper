@@ -150,18 +150,114 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
         UnityEngine.SceneManagement.SceneManager.LoadScene(dest);
     }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void AutoBootstrapNetworkManagerInEditor()
+    {
+#if UNITY_EDITOR
+        if (NetworkManager.Singleton != null)
+            return;
+
+        if (FindAnyObjectByType<NetworkManager>(FindObjectsInactive.Include) != null)
+            return;
+
+        CreateFallbackEditorNetworkManager();
+#endif
+    }
+
+#if UNITY_EDITOR
+    private static NetworkManager CreateFallbackEditorNetworkManager()
+    {
+        var go = new GameObject("NetworkManager (EditorAutoBootstrap)");
+        go.SetActive(false);
+
+        var transport = go.AddComponent<UnityTransport>();
+        transport.UseWebSockets = true;
+        transport.UseEncryption = false;
+        transport.MaxPacketQueueSize = 1024;
+        transport.MaxPayloadSize = 6144;
+        transport.HeartbeatTimeoutMS = 500;
+        transport.ConnectTimeoutMS = 1000;
+        transport.MaxConnectAttempts = 60;
+        transport.DisconnectTimeoutMS = 30000;
+
+        var nm = go.AddComponent<NetworkManager>();
+        nm.RunInBackground = true;
+
+        var config = new NetworkConfig
+        {
+            ProtocolVersion = 0,
+            NetworkTransport = transport,
+            TickRate = 30,
+            ClientConnectionBufferTimeout = 10,
+            ConnectionApproval = true,
+            EnableTimeResync = false,
+            TimeResyncInterval = 30,
+            EnsureNetworkVariableLengthSafety = false,
+            EnableSceneManagement = false,
+            ForceSamePrefabs = false,
+            RecycleNetworkIds = true,
+            NetworkIdRecycleDelay = 120,
+            RpcHashSize = HashSize.VarIntFourBytes,
+            LoadSceneTimeOut = 120,
+            SpawnTimeout = 10,
+            EnableNetworkLogs = true,
+            AutoSpawnPlayerPrefabClientSide = true
+        };
+
+        var prefabsList = UnityEditor.AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>(
+            "Assets/Prefabs/Network/MyNetworkPrefabsList.asset");
+        if (prefabsList != null)
+        {
+            config.Prefabs.NetworkPrefabsLists.Add(prefabsList);
+        }
+        else
+        {
+            Debug.LogWarning("[ClientController] Could not find Assets/Prefabs/Network/MyNetworkPrefabsList.asset for Editor auto-bootstrap.");
+        }
+
+        nm.NetworkConfig = config;
+        go.AddComponent<PersistentObject>();
+        go.SetActive(true);
+
+        Debug.Log("[ClientController] Play Mode started outside 0_Bootstrap — auto-created Editor NetworkManager (WebSockets + MyNetworkPrefabsList).");
+        return nm;
+    }
+#endif
+
     bool ConnectToServer()
     {
-        var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+        var nm = NetworkManager.Singleton;
+#if UNITY_EDITOR
+        if (nm == null)
+            nm = CreateFallbackEditorNetworkManager();
+#endif
+        if (nm == null)
+        {
+            Debug.LogError("[ClientController] NetworkManager.Singleton is null! Make sure the game starts from 0_Bootstrap.");
+            return false;
+        }
+
+        var transport = nm.GetComponent<UnityTransport>();
+        if (transport == null)
+        {
+            Debug.LogError("[ClientController] UnityTransport component is missing on NetworkManager!");
+            return false;
+        }
+
+        if (string.IsNullOrEmpty(PlayerSession.ServerIp) || PlayerSession.ServerPort <= 0)
+        {
+            Debug.LogError($"[ClientController] Invalid battle server endpoint '{PlayerSession.ServerIp}:{PlayerSession.ServerPort}'.");
+            return false;
+        }
 
         transport.SetConnectionData(
             PlayerSession.ServerIp,
             (ushort)PlayerSession.ServerPort);
 
-        NetworkManager.Singleton.NetworkConfig.ConnectionData =
-            Encoding.UTF8.GetBytes(PlayerSession.Token);
+        nm.NetworkConfig.ConnectionData =
+            Encoding.UTF8.GetBytes(PlayerSession.Token ?? string.Empty);
 
-        return NetworkManager.Singleton.StartClient();
+        return nm.StartClient();
     }
 
     

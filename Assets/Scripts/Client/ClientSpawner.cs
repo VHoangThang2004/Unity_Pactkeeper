@@ -39,6 +39,8 @@ public class ClientSpawner : MonoBehaviour
             if (!sessionUnitIds.Contains(cu.unitId))
             {
                 anyUnitEliminated = true;
+                if (session.CurrentToken > 0)
+                    cu.NotifyEliminated();
                 scene.UnregisterUnit(cu);
                 Destroy(cu.gameObject);
                 Debug.Log($"[ClientSpawner] Removed unit {cu.unitId} from scene.");
