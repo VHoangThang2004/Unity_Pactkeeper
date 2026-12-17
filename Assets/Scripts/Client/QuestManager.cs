@@ -139,6 +139,7 @@ public class QuestManager : MonoBehaviour
     // ── Runtime ───────────────────────────────────────────────────────────────
 
     private List<QuestDisplayData>  allQuests    = new();
+    private readonly List<QuestItem> _spawnedItems = new();
     private QuestItem               selectedItem;
     private QuestDisplayData        selectedData;
     private Dictionary<string, int> questNumberMap = new();
@@ -285,11 +286,7 @@ public class QuestManager : MonoBehaviour
     {
         currentFilter = filter;
         UpdateTabSprites();
-        RenderList();
-        // Ẩn detail khi đổi filter
-        HideDetailPanel();
-        selectedItem = null;
-        selectedData = null;
+        RenderList(preferredRuleId: null, autoSelectFirst: true);
     }
 
     void UpdateTabSprites()
@@ -388,35 +385,103 @@ public class QuestManager : MonoBehaviour
             allQuests.Add(new QuestDisplayData { rule = rule, progress = progress });
         }
 
-        UpdateTabSprites();
-        RenderList();
+        string pendingFocusId = QuestTrackPresenter.ConsumePendingFocusRuleId();
+        if (!string.IsNullOrEmpty(pendingFocusId) && HasQuestRule(pendingFocusId))
+        {
+            if (questTab != null && !questTab.activeSelf)
+                questTab.SetActive(true);
+            currentFilter = "All";
+            UpdateTabSprites();
+            RenderList(preferredRuleId: pendingFocusId, autoSelectFirst: true);
+        }
+        else
+        {
+            bool tabOpen = questTab == null || questTab.activeInHierarchy;
+            UpdateTabSprites();
+            RenderList(preferredRuleId: null, autoSelectFirst: tabOpen);
+        }
+
         RefreshEntryDots();
     }
 
-    void RenderList()
+    bool HasQuestRule(string ruleId)
+    {
+        if (string.IsNullOrEmpty(ruleId)) return false;
+        for (int i = 0; i < allQuests.Count; i++)
+        {
+            if (allQuests[i]?.rule != null && allQuests[i].rule.id == ruleId)
+                return true;
+        }
+        return false;
+    }
+
+    void RenderList(string preferredRuleId = null, bool autoSelectFirst = false)
     {
         ClearList();
+        selectedItem = null;
+        selectedData = null;
 
         var filtered = GetFilteredQuests();
-        if (filtered.Count == 0) { ShowEmptyState(); return; }
+        if (filtered.Count == 0)
+        {
+            ShowEmptyState();
+            HideDetailPanel();
+            return;
+        }
         HideEmptyState();
 
+        QuestItem targetItem = null;
         foreach (var questData in filtered)
         {
             var obj  = Instantiate(questItemPrefab, questListContainer);
             var item = obj.GetComponent<QuestItem>();
-            item?.Setup(questData, this);
+            if (item == null) continue;
+
+            item.Setup(questData, this);
+            _spawnedItems.Add(item);
+
+            if (targetItem == null && !string.IsNullOrEmpty(preferredRuleId) && item.RuleId == preferredRuleId)
+                targetItem = item;
         }
+
+        if (targetItem == null && autoSelectFirst && _spawnedItems.Count > 0)
+            targetItem = _spawnedItems[0];
+
+        if (targetItem != null)
+            OnQuestSelected(targetItem, targetItem.Data);
+        else
+            HideDetailPanel();
     }
 
     List<QuestDisplayData> GetFilteredQuests()
     {
-        if (currentFilter == "All") return allQuests;
-
-        var result = new List<QuestDisplayData>();
+        var result = new List<QuestDisplayData>(allQuests.Count);
         foreach (var q in allQuests)
-            if (q.rule != null && MatchesFilter(q.rule.actionType, currentFilter)) result.Add(q);
+        {
+            if (q?.rule == null) continue;
+            if (currentFilter == "All" || MatchesFilter(q.rule.actionType, currentFilter))
+                result.Add(q);
+        }
+
+        result.Sort((a, b) =>
+        {
+            int pa = GetQuestSortPriority(a);
+            int pb = GetQuestSortPriority(b);
+            if (pa != pb) return pa.CompareTo(pb);
+            return GetQuestNumber(a.rule?.id ?? string.Empty).CompareTo(GetQuestNumber(b.rule?.id ?? string.Empty));
+        });
+
         return result;
+    }
+
+    static int GetQuestSortPriority(QuestDisplayData q)
+    {
+        var p = q?.progress;
+        if (p != null && p.isCompleted && !p.isReceived) return 0; // Claimable first
+        if (p != null && p.isReceived)                   return 4; // Claimed last
+        if (QuestTrackPresenter.IsTracking(q?.rule?.id)) return 1; // Currently tracked
+        if (p != null && p.currentCount > 0)             return 2; // In progress
+        return 3;                                                  // Not started
     }
 
     static bool MatchesFilter(string actionType, string filter)
@@ -493,11 +558,12 @@ public class QuestManager : MonoBehaviour
             RememberTextColor(label, ref _trackTextColor, ref _trackTextColorSaved);
             bool tracking = QuestTrackPresenter.IsTracking(data?.rule?.id);
             label.text = tracking ? "Untrack" : "Track";
-            label.color = tracking ? DoneTextColor : _trackTextColor;
+            label.color = tracking ? TrackedTextColor : _trackTextColor;
         }
     }
 
-    static readonly Color DoneTextColor = new Color(0.25f, 0.8f, 0.3f, 1f);
+    static readonly Color DoneTextColor    = new Color(0.25f, 0.8f, 0.3f, 1f);
+    static readonly Color TrackedTextColor = new Color32(0xFF, 0xE0, 0x7D, 0xFF); // #FFE07D readable warm gold
     Color _claimTextColor;
     Color _trackTextColor;
     bool _claimTextColorSaved;
@@ -519,16 +585,33 @@ public class QuestManager : MonoBehaviour
             return;
 
         if (QuestTrackPresenter.IsTracking(selectedData.rule.id))
+        {
             QuestTrackPresenter.Forget();
+            CombatActionNoticeUI.Show("Stopped tracking quest", CombatNoticeTone.Warning, playSoftSfx: false);
+        }
         else
         {
+            string title = GetQuestTitle(selectedData.rule);
             string body = !string.IsNullOrWhiteSpace(selectedData.rule.description)
                 ? selectedData.rule.description
-                : GetQuestTitle(selectedData.rule);
+                : title;
             QuestTrackPresenter.Remember(selectedData.rule.id, selectedData.rule.actionType, body);
+            CombatActionNoticeUI.Show($"Tracking quest: {title}", CombatNoticeTone.Warning, playSoftSfx: false);
         }
 
+        RefreshTrackedBadges();
         RefreshQuestActions(selectedData);
+    }
+
+    void RefreshTrackedBadges()
+    {
+        for (int i = 0; i < _spawnedItems.Count; i++)
+        {
+            var item = _spawnedItems[i];
+            if (item == null) continue;
+            bool completed = item.Data?.progress != null && item.Data.progress.isCompleted;
+            item.SetTracked(!completed && QuestTrackPresenter.IsTracking(item.RuleId));
+        }
     }
 
     void OnClickGo()
@@ -619,47 +702,79 @@ public class QuestManager : MonoBehaviour
         {
             Debug.LogError($"[Quest] Claim failed: {req.error}");
             if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Error);
+            CombatActionNoticeUI.Show("Failed to claim reward. Please try again.", CombatNoticeTone.Error, playSoftSfx: false);
             if (claimButton != null) claimButton.interactable = true;
             yield break;
         }
 
         data.progress.isReceived = true;
         if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
-        ShowDetail(data);
-        RenderList();
+
+        if (QuestTrackPresenter.IsTracking(data.rule?.id))
+            QuestTrackPresenter.Forget();
+
+        ResolveRewardSprites(data.rule?.reward, out Sprite rewardIcon, out Sprite rewardFrame);
+        QuestRewardToastUI.Show(
+            BuildClaimToastRewardText(data.rule?.reward),
+            GetQuestTitle(data.rule),
+            rewardIcon,
+            rewardFrame);
+
+        RenderList(preferredRuleId: data.rule?.id, autoSelectFirst: true);
         RefreshEntryDots();
     }
 
     // ── Reward visuals ────────────────────────────────────────────────────────
 
-    void ApplyRewardVisuals(RewardDto reward)
+    void ResolveRewardSprites(RewardDto reward, out Sprite iconSprite, out Sprite frameSprite)
     {
-        if (detailRewardFrame != null) detailRewardFrame.gameObject.SetActive(false);
-        if (reward == null) { if (detailRewardIcon != null) detailRewardIcon.sprite = gemDefaultSprite; return; }
+        iconSprite  = gemDefaultSprite;
+        frameSprite = null;
+        if (reward == null) return;
 
         switch (reward.type)
         {
             case "Unit":
                 Sprite body = unitPrefabRegistry?.Get(reward.definitionId)?.GetComponent<ClientUnit>()?.unitImg;
-                if (detailRewardIcon != null) detailRewardIcon.sprite = body ?? gemDefaultSprite;
-                if (detailRewardFrame != null && classRegistry != null)
-                {
-                    var frame = classRegistry.GetFullFrame(reward.classId) ?? classRegistry.GetHalfFrame(reward.classId);
-                    if (frame != null) { detailRewardFrame.sprite = frame; detailRewardFrame.gameObject.SetActive(true); }
-                }
+                iconSprite = body ?? gemDefaultSprite;
+                if (classRegistry != null)
+                    frameSprite = classRegistry.GetFullFrame(reward.classId) ?? classRegistry.GetHalfFrame(reward.classId);
                 break;
             case "Weapon":
-                var ws = weaponRegistry?.GetIcon(reward.definitionId);
-                if (detailRewardIcon != null) detailRewardIcon.sprite = ws ?? gemDefaultSprite;
+                iconSprite = weaponRegistry?.GetIcon(reward.definitionId) ?? gemDefaultSprite;
                 break;
             case "Trinket":
-                var ts = trinketRegistry?.GetIcon(reward.definitionId);
-                if (detailRewardIcon != null) detailRewardIcon.sprite = ts ?? gemDefaultSprite;
+                iconSprite = trinketRegistry?.GetIcon(reward.definitionId) ?? gemDefaultSprite;
                 break;
             default:
-                if (detailRewardIcon != null) detailRewardIcon.sprite = gemDefaultSprite;
+                iconSprite = gemDefaultSprite;
                 break;
         }
+    }
+
+    void ApplyRewardVisuals(RewardDto reward)
+    {
+        ResolveRewardSprites(reward, out Sprite iconSprite, out Sprite frameSprite);
+
+        if (detailRewardIcon != null)
+            detailRewardIcon.sprite = iconSprite;
+
+        if (detailRewardFrame != null)
+        {
+            bool showFrame = frameSprite != null;
+            if (showFrame) detailRewardFrame.sprite = frameSprite;
+            detailRewardFrame.gameObject.SetActive(showFrame);
+        }
+    }
+
+    string BuildClaimToastRewardText(RewardDto reward)
+    {
+        if (reward == null) return "Reward Received";
+        if (string.IsNullOrEmpty(reward.type) || reward.type == "Gems")
+            return $"+{reward.amount} Gems";
+
+        string name = GetRewardName(reward);
+        return reward.amount > 1 ? $"{name} x{reward.amount}" : $"+1 {name}";
     }
 
     // ── Text helpers ──────────────────────────────────────────────────────────
@@ -766,7 +881,7 @@ public class QuestManager : MonoBehaviour
     {
         if (p == null)       return "Status: Not Started";
         if (p.isReceived)    return "Status: Claimed";
-        if (p.isCompleted)   return "Status: Completed — Ready to Claim";
+        if (p.isCompleted)   return "Status: Completed - Ready to Claim";
         return "Status: In Progress";
     }
 
@@ -781,7 +896,12 @@ public class QuestManager : MonoBehaviour
         if (goButton != null) goButton.gameObject.SetActive(false);
         if (claimButton != null) claimButton.gameObject.SetActive(false);
     }
-    void ClearList()      { foreach (Transform t in questListContainer) Destroy(t.gameObject); }
+    void ClearList()
+    {
+        _spawnedItems.Clear();
+        if (questListContainer == null) return;
+        foreach (Transform t in questListContainer) Destroy(t.gameObject);
+    }
     void ShowEmptyState() { if (emptyStatePanel != null) emptyStatePanel.SetActive(true); }
     void HideEmptyState() { if (emptyStatePanel != null) emptyStatePanel.SetActive(false); }
 }

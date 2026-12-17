@@ -12,6 +12,14 @@ public class QuestTrackPresenter : MonoBehaviour
     public const string TextKey = "TrackedQuestText";
 
     public static string PendingMenu;
+    public static string PendingFocusRuleId;
+
+    public static string ConsumePendingFocusRuleId()
+    {
+        string id = PendingFocusRuleId;
+        PendingFocusRuleId = null;
+        return id;
+    }
 
     [SerializeField] private BackendConfig config;
     [SerializeField] private SceneConfig sceneConfig;
@@ -33,6 +41,7 @@ public class QuestTrackPresenter : MonoBehaviour
         public string title;
         public string description;
         public string actionType;
+        public int targetCount;
     }
 
     [System.Serializable] private class ProgressDto
@@ -40,10 +49,14 @@ public class QuestTrackPresenter : MonoBehaviour
         public string ruleId;
         public int currentCount;
         public bool isCompleted;
+        public bool isReceived;
     }
 
     [System.Serializable] private class RuleWrapper { public RuleDto[] items; }
     [System.Serializable] private class ProgressWrapper { public ProgressDto[] items; }
+
+    private string _trackedRuleId;
+    private bool _isReadyToClaim;
 
     void Awake()
     {
@@ -145,6 +158,15 @@ public class QuestTrackPresenter : MonoBehaviour
 
     void OnGoClicked()
     {
+        if (_isReadyToClaim && sceneConfig != null && !string.IsNullOrEmpty(sceneConfig.questScene))
+        {
+            PendingFocusRuleId = !string.IsNullOrEmpty(_trackedRuleId)
+                ? _trackedRuleId
+                : PlayerPrefs.GetString(RuleIdKey, string.Empty);
+            SceneManager.LoadScene(sceneConfig.questScene);
+            return;
+        }
+
         var menu = GetComponent<MainMenuManager>();
         Go(PlayerPrefs.GetString(ActionTypeKey, string.Empty), sceneConfig, menu);
     }
@@ -152,6 +174,9 @@ public class QuestTrackPresenter : MonoBehaviour
     void ShowFromSaved()
     {
         string ruleId = PlayerPrefs.GetString(RuleIdKey, string.Empty);
+        _trackedRuleId = ruleId;
+        _isReadyToClaim = false;
+
         if (string.IsNullOrEmpty(ruleId))
         {
             if (panel != null)
@@ -229,8 +254,37 @@ public class QuestTrackPresenter : MonoBehaviour
             }
         }
 
+        _trackedRuleId = ruleId;
+
+        if (progress != null && progress.isReceived)
+        {
+            Forget();
+            _trackedRuleId = null;
+            _isReadyToClaim = false;
+            if (panel != null)
+                panel.SetActive(false);
+            yield break;
+        }
+
+        _isReadyToClaim = progress != null && progress.isCompleted && !progress.isReceived;
+
         if (bodyText != null)
-            bodyText.text = body ?? string.Empty;
+        {
+            string baseBody = body ?? string.Empty;
+            if (_isReadyToClaim)
+            {
+                bodyText.text = $"{baseBody} <color=#5CE67A>(Ready to Claim!)</color>";
+            }
+            else if (rule.targetCount > 0)
+            {
+                int current = Mathf.Min(progress?.currentCount ?? 0, rule.targetCount);
+                bodyText.text = $"{baseBody} ({current}/{rule.targetCount})";
+            }
+            else
+            {
+                bodyText.text = baseBody;
+            }
+        }
 
         ApplySprite(typeImage, TypeSprite(rule.actionType));
         ApplySprite(indicatorImage, IndicatorSprite(progress));
