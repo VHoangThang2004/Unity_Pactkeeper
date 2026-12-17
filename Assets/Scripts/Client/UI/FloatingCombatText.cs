@@ -10,6 +10,9 @@ using UnityEngine.UI;
 /// </summary>
 public class FloatingCombatText : MonoBehaviour
 {
+    public const float HealDuration = 0.85f;
+    public const float DamageDuration = 0.82f;
+
     private RectTransform _textRect;
     private TextMeshProUGUI _mainText;
     private CanvasGroup _canvasGroup;
@@ -101,7 +104,7 @@ public class FloatingCombatText : MonoBehaviour
             // Gentle upward float with soft arc for heals
             popup._velocity = new Vector2(Random.Range(-0.22f, 0.22f), 1.55f);
             popup._gravity = -2.6f;
-            popup._duration = 0.85f;
+            popup._duration = HealDuration;
             popup._targetColor = new Color(0.32f, 1f, 0.58f, 1f);
             popup._flashColor = new Color(0.92f, 1f, 0.95f, 1f);
         }
@@ -111,7 +114,7 @@ public class FloatingCombatText : MonoBehaviour
             float dirX = Random.value < 0.5f ? -1f : 1f;
             popup._velocity = new Vector2(dirX * Random.Range(0.28f, 0.62f), Random.Range(2.25f, 2.65f));
             popup._gravity = -8.4f;
-            popup._duration = 0.82f;
+            popup._duration = DamageDuration;
             popup._targetColor = amount >= 3
                 ? new Color(1f, 0.24f, 0.22f, 1f)
                 : new Color(1f, 0.36f, 0.24f, 1f);
@@ -124,7 +127,7 @@ public class FloatingCombatText : MonoBehaviour
 
     private void Update()
     {
-        float dt = Time.deltaTime;
+        float dt = Time.deltaTime * UnitAnimationSpeed.Multiplier;
         if (dt <= 0f)
             return;
 

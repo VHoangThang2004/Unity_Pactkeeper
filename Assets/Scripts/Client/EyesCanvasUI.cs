@@ -152,7 +152,7 @@ public class EyesCanvasUI : MonoBehaviour
     // Beat 2: the counter steps from → to with an ease-out (fast first, the last instants slow down), blinking on each
     // change with a tick; clock frames loop meanwhile. Returns false (does nothing) when no time flowed.
     bool flowed;
-    IEnumerator PlayTimeFlow(int fromInstant, int toInstant)
+    IEnumerator PlayTimeFlow(int fromInstant, int toInstant, System.Action<int> onTick)
     {
         flowed = flowText != null && fromInstant >= 0 && toInstant > fromInstant;
         if (!flowed) yield break;
@@ -177,6 +177,7 @@ public class EyesCanvasUI : MonoBehaviour
                 if (shown >= 0) Play(tickSfx, tickVolume);
                 shown = idx;
                 flowText.text = (fromInstant + idx).ToString();
+                onTick?.Invoke(steps - idx);
             }
 
             // Distance in seconds to the nearest change (the start doesn't count as a change)
@@ -324,9 +325,10 @@ public class EyesCanvasUI : MonoBehaviour
     /// <param name="leftActs">my team acts this instant (its eye opens)</param>
     /// <param name="rightActs">the enemy acts this instant</param>
     /// <param name="leftDecides">my team decides first (glow + turn text on the left)</param>
+    /// <param name="onTick">called on every change of the clock's number, with the instants it still has to run</param>
     public IEnumerator PlayEyeSequence(bool leftActs, bool rightActs, bool leftDecides,
         InstantStatus myInstantStatus = null, InstantStatus enemyInstantStatus = null,
-        int fromInstant = -1, int toInstant = -1, string turnLabel = null)
+        int fromInstant = -1, int toInstant = -1, string turnLabel = null, System.Action<int> onTick = null)
     {
         IsPlaying = true;
         Debug.Log($"[EyesCanvasUI] Pause sequence: leftActs={leftActs} rightActs={rightActs} leftDecides={leftDecides} flow {fromInstant}→{toInstant}");
@@ -343,7 +345,7 @@ public class EyesCanvasUI : MonoBehaviour
         }
 
         yield return BackgroundFades(true);               // 1. dim
-        yield return PlayTimeFlow(fromInstant, toInstant); // 2. time flows
+        yield return PlayTimeFlow(fromInstant, toInstant, onTick); // 2. time flows
         yield return Land();                               // 3. land
         yield return Surface(leftActs, rightActs);         // 4. eyes surface
         yield return OpenEyes(leftActs, rightActs);        // 5. acting eyes open

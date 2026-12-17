@@ -32,27 +32,12 @@ public class MoveEffectVisual : ClientActiveEffectBase
         UnitData unitData = session.GetUnitDataById(sceneUnit.unitId);
         Vector3Int targetCell = result.TargetCells[0];
 
-        sceneUnit.isResolvingAnimation = true;
-
-        Vector3 start = sceneUnit.transform.position;
-        Vector3 end = scene.movableTilemap.GetCellCenterWorld(targetCell);
-
         if (AudioManager.Instance != null && moveSfx != null)
         {
             AudioManager.Instance.PlaySFX(moveSfx);
         }
 
-        float t = 0f;
-        while (t < 1f)
-        {
-            if (!sceneUnit.isResolvingAnimation) yield break;
-            t += Time.deltaTime / UnitAnimationSpeed.Duration(resolveDuration);
-            sceneUnit.transform.position = Vector3.Lerp(start, end, t);
-            yield return null;
-        }
-
-        sceneUnit.transform.position = end;
+        yield return sceneUnit.WalkTo(targetPos, resolveDuration);
         unitData.CurrentCell = targetCell;
-        sceneUnit.isResolvingAnimation = false;
     }
 }

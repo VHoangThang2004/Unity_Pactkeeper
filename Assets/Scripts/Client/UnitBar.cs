@@ -17,7 +17,7 @@ public enum BarType
 ///   2. Impact micro-shake + crisp white flash across the bar when hit.
 ///   3. Underdamped spring scale punch (swells out then rebounds like a spring).
 ///   4. Ballistic floating damage (-X) and heal (+X) numbers above the unit.
-///   5. Dynamic Green -> Yellow -> Red health color gradient + urgent pulsing alarm at low HP.
+///   5. One solid team color (blue = mine, red = enemy) at any HP: color says whose unit it is, filled blocks say how much is left.
 ///   6. Smooth rising heal fill + twinkling sparkle motes across the newly recovered HP region.
 /// </summary>
 public class UnitBar : MonoBehaviour
@@ -33,20 +33,14 @@ public class UnitBar : MonoBehaviour
     [SerializeField] private float hitShakeDuration = 0.24f;
     [SerializeField] private float hitShakeAmplitude = 0.042f;
     [SerializeField] private float springDuration = 0.36f;
-    [SerializeField] private float lowHpThreshold = 0.35f;
 
     // ── Colors ────────────────────────────────────────────────────────────────
-    private static readonly Color HealthyGreen   = new Color(0.18f, 0.92f, 0.36f, 1f);
-    private static readonly Color MidYellow      = new Color(1.00f, 0.82f, 0.16f, 1f);
-    private static readonly Color DangerRed      = new Color(0.98f, 0.18f, 0.18f, 1f);
-    private static readonly Color AlarmDarkRed   = new Color(0.48f, 0.05f, 0.08f, 1f);
-    private static readonly Color AlarmBrightRed = new Color(1.00f, 0.46f, 0.42f, 1f);
-    private static readonly Color GhostTrailGold = new Color(1.00f, 0.84f, 0.38f, 0.96f);
-    private static readonly Color GhostTrailEnd  = new Color(1.00f, 0.46f, 0.26f, 0.92f);
+    private static readonly Color AllyColor      = new Color32(0x4F, 0xB8, 0xFF, 255); // same blue/red as the StepPlate rim
+    private static readonly Color EnemyColor     = new Color32(0xFF, 0x50, 0x5C, 255);
+    private static readonly Color GhostTrailNew  = new Color(1.00f, 0.96f, 0.84f, 1f); // HP just lost: pale cream, clear of both team colors
+    private static readonly Color GhostTrailEnd  = new Color(1.00f, 0.80f, 0.62f, 1f);
     private static readonly Color HealGlowMint   = new Color(0.68f, 1.00f, 0.84f, 1f);
     private static readonly Color EmptySlotTrack = new Color(0.13f, 0.13f, 0.17f, 0.90f);
-    private static readonly Color AllyRimColor   = new Color(0.22f, 0.78f, 1.00f, 0.95f);
-    private static readonly Color EnemyRimColor  = new Color(1.00f, 0.24f, 0.36f, 0.95f);
 
     private class BarSlot
     {
@@ -73,9 +67,9 @@ public class UnitBar : MonoBehaviour
     private readonly List<SparkleMote> _activeSparkles = new List<SparkleMote>();
 
     private BarType _barType;
+    private Color TeamColor => _barType == BarType.AllyHP ? AllyColor : EnemyColor;
     private RectTransform _barRect;
     private Image _teamRimImage;
-    private Image _teamPipImage;
     private Image _flashOverlayImage;
     private RectTransform _sparkleLayer;
     private TMP_FontAsset _cachedFont;
@@ -92,6 +86,7 @@ public class UnitBar : MonoBehaviour
     private float _displayLevel;
     private float _ghostLevel;
     private float _ghostHoldTimer;
+    private float _numberTimer; // time left on the floating damage/heal number
 
     // Impact & heal timers
     private float _flashTimer;
@@ -142,6 +137,7 @@ public class UnitBar : MonoBehaviour
         _springTimer = -1f;
         _ghostHoldTimer = 0f;
         _healGlowTimer = 0f;
+        _numberTimer = 0f;
 
         ResetTransformImmediate();
         if (IsHealthBar && barContainer != null)
@@ -158,7 +154,6 @@ public class UnitBar : MonoBehaviour
         if (IsHealthBar)
         {
             EnsureOverlayLayers();
-            UpdateTeamRimVisual(0f);
         }
     }
 
@@ -223,17 +218,22 @@ public class UnitBar : MonoBehaviour
     }
 
     /// <summary>
-    /// Spawns a detached lethal damage popup when the unit is eliminated from the board before CurrentHP=0 is polled.
+    /// Final blow: the server removes a killed unit from the data instead of sending HP = 0,
+    /// so the bar is told to play its normal damage effect down to empty.
     /// </summary>
-    public void SpawnEliminationPopupIfNeeded(Vector3 unitWorldPos)
+    public void DropToZero()
     {
-        if (!IsHealthBar || !_hasInitialValue || _currentValue <= 0)
-            return;
-
-        int finalDamage = _currentValue;
-        _currentValue = 0;
-        SpawnFloatingNumber(finalDamage, isHeal: false, overrideWorldCenter: unitWorldPos);
+        if (IsHealthBar && _hasInitialValue)
+            UpdateValue(0, _maxValue);
     }
+
+    /// <summary>True once the last hit/heal effect (bar and floating number) has fully played. A hidden bar counts as done.</summary>
+    public bool IsSettled =>
+        !IsHealthBar || !isActiveAndEnabled
+        || (_numberTimer <= 0f
+            && _ghostLevel <= _currentValue && Mathf.Approximately(_displayLevel, _currentValue)
+            && _flashTimer <= 0f && _shakeTimer <= 0f && _springTimer < 0f
+            && _healGlowTimer <= 0f && _activeSparkles.Count == 0);
 
     private void TriggerDamageEffects(int previousValue, int newValue, int damageAmount)
     {
@@ -280,9 +280,11 @@ public class UnitBar : MonoBehaviour
         if (!_hasInitialValue || !IsHealthBar)
             return;
 
-        float dt = Time.deltaTime;
+        float dt = Time.deltaTime * UnitAnimationSpeed.Multiplier;
         if (dt <= 0f)
             return;
+
+        _numberTimer = Mathf.Max(0f, _numberTimer - dt);
 
         // 1. Delayed Ghost Bar hold -> smooth drain
         if (_ghostLevel > _currentValue)
@@ -417,19 +419,6 @@ public class UnitBar : MonoBehaviour
         if (_slots.Count == 0)
             return;
 
-        float ratio = _maxValue > 0 ? Mathf.Clamp01(_displayLevel / _maxValue) : 0f;
-        Color healthColor = EvaluateHealthGradient(ratio);
-
-        // Low-HP alarm check (<= 35% OR down to last 1 HP on multi-HP unit)
-        bool isLowHp = _currentValue > 0 && (ratio <= lowHpThreshold || (_maxValue > 1 && _currentValue <= 1));
-        float alarmWave = 0f;
-        if (isLowHp)
-        {
-            float pulseSpeed = ratio <= 0.20f ? 15f : 10.5f;
-            alarmWave = 0.5f + 0.5f * Mathf.Sin(Time.time * pulseSpeed);
-            healthColor = Color.Lerp(AlarmDarkRed, AlarmBrightRed, alarmWave);
-        }
-
         float flashStrength = hitFlashDuration > 0f ? Mathf.Clamp01(_flashTimer / hitFlashDuration) : 0f;
         // Sharp front-loaded flash curve
         flashStrength = flashStrength * flashStrength;
@@ -437,7 +426,7 @@ public class UnitBar : MonoBehaviour
         float healGlowStrength = HealGlowDuration > 0f ? Mathf.Clamp01(_healGlowTimer / HealGlowDuration) : 0f;
 
         float ghostHoldRatio = ghostHoldDuration > 0f ? Mathf.Clamp01(_ghostHoldTimer / ghostHoldDuration) : 0f;
-        Color ghostBaseColor = Color.Lerp(GhostTrailEnd, GhostTrailGold, 0.35f + 0.65f * ghostHoldRatio);
+        Color ghostBaseColor = Color.Lerp(GhostTrailEnd, GhostTrailNew, ghostHoldRatio);
         Color ghostFinalColor = flashStrength > 0f
             ? Color.Lerp(ghostBaseColor, Color.white, flashStrength * 0.9f)
             : ghostBaseColor;
@@ -474,7 +463,7 @@ public class UnitBar : MonoBehaviour
                 {
                     slot.mainImage.fillAmount = mainFill;
 
-                    Color segColor = healthColor;
+                    Color segColor = TeamColor;
                     if (healGlowStrength > 0f && i >= _healStartValue && i < _healEndValue)
                     {
                         segColor = Color.Lerp(segColor, HealGlowMint, healGlowStrength * 0.85f);
@@ -498,40 +487,6 @@ public class UnitBar : MonoBehaviour
                 _flashOverlayImage.color = new Color(1f, 1f, 1f, flashStrength * 0.58f);
         }
 
-        UpdateTeamRimVisual(isLowHp ? alarmWave : 0f, isLowHp);
-    }
-
-    private static Color EvaluateHealthGradient(float ratio)
-    {
-        if (ratio >= 0.55f)
-        {
-            float t = Mathf.InverseLerp(0.55f, 1.0f, ratio);
-            return Color.Lerp(MidYellow, HealthyGreen, t);
-        }
-
-        float lowT = Mathf.InverseLerp(0.22f, 0.55f, ratio);
-        return Color.Lerp(DangerRed, MidYellow, lowT);
-    }
-
-    private void UpdateTeamRimVisual(float alarmWave, bool isLowHp = false)
-    {
-        Color baseTeamColor = _barType == BarType.AllyHP ? AllyRimColor : EnemyRimColor;
-
-        if (_teamPipImage != null)
-            _teamPipImage.color = baseTeamColor;
-
-        if (_teamRimImage != null)
-        {
-            if (isLowHp)
-            {
-                Color alarmRim = Color.Lerp(new Color(0.55f, 0.08f, 0.10f, 0.9f), new Color(1f, 0.30f, 0.25f, 1f), alarmWave);
-                _teamRimImage.color = alarmRim;
-            }
-            else
-            {
-                _teamRimImage.color = new Color(baseTeamColor.r, baseTeamColor.g, baseTeamColor.b, 0.55f);
-            }
-        }
     }
 
     // ── Heal Sparkles ─────────────────────────────────────────────────────────
@@ -639,7 +594,7 @@ public class UnitBar : MonoBehaviour
 
     // ── Floating Combat Text Helper ───────────────────────────────────────────
 
-    private void SpawnFloatingNumber(int amount, bool isHeal, Vector3? overrideWorldCenter = null)
+    private void SpawnFloatingNumber(int amount, bool isHeal)
     {
         if (amount <= 0)
             return;
@@ -655,19 +610,12 @@ public class UnitBar : MonoBehaviour
             }
         }
 
-        Vector3 spawnPos;
-        if (overrideWorldCenter.HasValue)
-        {
-            spawnPos = overrideWorldCenter.Value + new Vector3(0f, 0.42f, 0f);
-        }
-        else
-        {
-            ClientUnit ownerUnit = GetComponentInParent<ClientUnit>();
-            spawnPos = ownerUnit != null
-                ? ownerUnit.transform.position + new Vector3(0f, 0.42f, 0f)
-                : transform.position + new Vector3(0f, 0.75f, 0f);
-        }
+        ClientUnit ownerUnit = GetComponentInParent<ClientUnit>();
+        Vector3 spawnPos = ownerUnit != null
+            ? ownerUnit.transform.position + new Vector3(0f, 0.42f, 0f)
+            : transform.position + new Vector3(0f, 0.75f, 0f);
 
+        _numberTimer = isHeal ? FloatingCombatText.HealDuration : FloatingCombatText.DamageDuration;
         FloatingCombatText.Spawn(spawnPos, amount, isHeal, gameObject.scene, _cachedFont);
     }
 
@@ -711,7 +659,7 @@ public class UnitBar : MonoBehaviour
             if (ghostImg != null)
             {
                 ConfigureHorizontalFill(ghostImg);
-                ghostImg.color = GhostTrailGold;
+                ghostImg.color = GhostTrailNew;
                 ghostImg.enabled = false;
             }
 
@@ -719,7 +667,8 @@ public class UnitBar : MonoBehaviour
             if (mainImg != null)
             {
                 ConfigureHorizontalFill(mainImg);
-                mainImg.color = HealthyGreen;
+                mainImg.sprite = GetOrCreateShadedSprite();
+                mainImg.color = TeamColor;
                 mainImg.enabled = true;
             }
 
@@ -777,7 +726,7 @@ public class UnitBar : MonoBehaviour
 
         Sprite whiteSpr = GetOrCreateWhiteSprite();
 
-        // 1. Subtle outer team border + left team pip so Ally vs Enemy stays clear even at 100% green HP
+        // 1. Subtle outer team border, continues the StepPlate rim around the bar
         if (_teamRimImage == null)
         {
             var rimGo = CreateIgnoredOverlay("TeamRim", _barRect, new Vector2(-1.6f, -1.6f), new Vector2(1.6f, 1.6f));
@@ -792,21 +741,9 @@ public class UnitBar : MonoBehaviour
             innerImg.sprite = whiteSpr;
             innerImg.color = new Color(0.04f, 0.04f, 0.06f, 1f);
             innerImg.raycastTarget = false;
-
-            // Crisp team diamond/pip on the left edge of the HP bar
-            var pipGo = new GameObject("TeamPip", typeof(RectTransform));
-            pipGo.layer = _barRect.gameObject.layer;
-            pipGo.transform.SetParent(rimGo.transform, false);
-            var pipRt = pipGo.GetComponent<RectTransform>();
-            pipRt.anchorMin = new Vector2(0f, 0.5f);
-            pipRt.anchorMax = new Vector2(0f, 0.5f);
-            pipRt.sizeDelta = new Vector2(6.5f, 6.5f);
-            pipRt.anchoredPosition = new Vector2(-4.2f, 0f);
-            pipRt.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            _teamPipImage = pipGo.AddComponent<Image>();
-            _teamPipImage.sprite = whiteSpr;
-            _teamPipImage.raycastTarget = false;
         }
+
+        _teamRimImage.color = new Color(TeamColor.r, TeamColor.g, TeamColor.b, 0.55f);
 
         // 2. Full-bar white impact flash overlay
         if (_flashOverlayImage == null)
@@ -878,6 +815,20 @@ public class UnitBar : MonoBehaviour
     }
 
     // ── Procedural Sprites (zero external asset dependency) ───────────────────
+
+    private static Sprite _shadedSprite;
+
+    /// <summary>Light top, dark bottom pixel rows, tinted with the team color.</summary>
+    private static Sprite GetOrCreateShadedSprite()
+    {
+        if (_shadedSprite != null) return _shadedSprite;
+
+        var tex = new Texture2D(1, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        float[] rows = { 0.74f, 0.92f, 0.92f, 1f }; // bottom to top
+        for (int y = 0; y < rows.Length; y++) tex.SetPixel(0, y, new Color(rows[y], rows[y], rows[y], 1f));
+        tex.Apply();
+        return _shadedSprite = Sprite.Create(tex, new Rect(0, 0, 1, 4), new Vector2(0.5f, 0.5f), 4f);
+    }
 
     private static Sprite GetOrCreateWhiteSprite()
     {

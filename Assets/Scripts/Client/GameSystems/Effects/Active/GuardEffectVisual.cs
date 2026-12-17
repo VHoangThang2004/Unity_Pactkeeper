@@ -29,31 +29,17 @@ public class GuardEffectVisual : ClientActiveEffectBase
         Vector3 midPoint = (sourceSceneUnit.transform.position + targetSceneUnit.transform.position) / 2f;
         yield return scene.cameraController.GlideTo(midPoint);
 
-        sourceSceneUnit.isResolvingAnimation = true;
-        targetSceneUnit.isResolvingAnimation = true;
-
         Vector3 sourceStart = sourceSceneUnit.transform.position;
         Vector3 targetStart = targetSceneUnit.transform.position;
 
         if (AudioManager.Instance != null && swapSfx != null)
             AudioManager.Instance.PlaySFX(swapSfx);
 
-        float t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / UnitAnimationSpeed.Duration(resolveDuration);
-            sourceSceneUnit.transform.position = Vector3.Lerp(sourceStart, targetStart, t);
-            targetSceneUnit.transform.position = Vector3.Lerp(targetStart, sourceStart, t);
-            yield return null;
-        }
-
-        sourceSceneUnit.transform.position = targetStart;
-        targetSceneUnit.transform.position = sourceStart;
+        Coroutine targetWalk = scene.StartCoroutine(targetSceneUnit.WalkTo(sourceStart, resolveDuration));
+        yield return sourceSceneUnit.WalkTo(targetStart, resolveDuration);
+        yield return targetWalk;
 
         sourceUnitData.CurrentCell = result.TargetCells[0];
         targetUnitData.CurrentCell = result.SourceCell;
-
-        sourceSceneUnit.isResolvingAnimation = false;
-        targetSceneUnit.isResolvingAnimation = false;
     }
 }

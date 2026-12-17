@@ -17,7 +17,8 @@ MonoBehaviour:
   baseValue: 1
   aoePattern: {fileID: 11400000, guid: 235115d99fd872246920fa802a38bf9f, type: 2}
   isAoePatternFixed: 0
-  sourceVFXname: ArrowSourceVFX
-  targetVFXname: ArrowTargetVFX
+  sourceVFXname: 
   shootSfx: {fileID: 8300000, guid: 1d85542c1c700f540ac8b4879c7e061d, type: 3}
   impactSfx: {fileID: 8300000, guid: 38a31843d0332db4988208a44e73f3a9, type: 3}
+  sourceVfxDelay: -1
+  projectile: {fileID: 21300000, guid: a25d34828dadd3d438f84544db90f6be, type: 3}

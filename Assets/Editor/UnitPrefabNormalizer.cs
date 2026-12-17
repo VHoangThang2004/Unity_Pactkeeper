@@ -23,7 +23,7 @@ public static class UnitPrefabNormalizer
     [MenuItem("SRPG/Normalize Unit Prefabs")]
     public static void NormalizeAll()
     {
-        var log = new StringBuilder("[UnitNormalizer] unit | rootScale old→new | body scale old→new | body pos old→new | aura scale×\n");
+        var log = new StringBuilder("[UnitNormalizer] unit | rootScale old→new | body scale old→new | body pos old→new\n");
         int done = 0;
 
         foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { UnitsFolder }))
@@ -73,7 +73,6 @@ public static class UnitPrefabNormalizer
         float oldRoot = rt.localScale.x;
         float oldK = Mathf.Abs(body.localScale.x);
         Vector3 oldPos = body.localPosition;
-        float oldWorldPerPx = oldRoot * oldK / ppu;
 
         // World size of one pixel so the art is TargetHeight tall (capped by width)
         float s = Mathf.Min(TargetHeight / px.height, MaxWidth / px.width);
@@ -93,17 +92,7 @@ public static class UnitPrefabNormalizer
             h.localPosition = new Vector3(0f, h.localPosition.y, h.localPosition.z);
         }
 
-        // Aura: keep it around the art's visible centre, and resize it by the same factor the art changed by
-        float auraRatio = oldWorldPerPx > 0f ? s / oldWorldPerPx : 1f;
-        if (unit.UnitAura != null)
-        {
-            var a = unit.UnitAura.transform;
-            float artCenterY = y + k * px.center.y / ppu;
-            a.localPosition = new Vector3(0f, artCenterY, a.localPosition.z);
-            a.localScale = new Vector3(Mathf.Abs(a.localScale.x) * auraRatio, a.localScale.y * auraRatio, a.localScale.z);
-        }
-
-        row = $"{oldRoot:0.##}→{RootScale:0.##} | {oldK:0.###}→{k:0.###} | ({oldPos.x:0.###},{oldPos.y:0.###})→({x:0.###},{y:0.###}) | ×{auraRatio:0.###}";
+        row = $"{oldRoot:0.##}→{RootScale:0.##} | {oldK:0.###}→{k:0.###} | ({oldPos.x:0.###},{oldPos.y:0.###})→({x:0.###},{y:0.###})";
         return true;
     }
 

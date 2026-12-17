@@ -25,6 +25,7 @@ public class ClientMatchSession : MonoBehaviour
 
     private const float SCENE_SYNC_TIMEOUT = 60f;
     private const float RESOLVE_SYNC_TIMEOUT = 30f;
+    private const float HP_BAR_TIMEOUT = 2f; // safety cap: a stuck bar never freezes the battle
 
     // -------------------------------------------------------
     // Token System
@@ -32,7 +33,16 @@ public class ClientMatchSession : MonoBehaviour
     public int PendingToken = -1;
     public int CurrentToken = -1;
     public int CompletedResolveCount { get; private set; } = 0;
+    public int DelayedResolvedInstant { get; set; } = -1; // instant whose queued (NonInstant) effects have been replayed — keeps auras off after it
+    [Tooltip("Calm look at the board (HP, steps) after an instant is over, before the clock runs on")]
+    [SerializeField] private float timeFlowHold = 1f;
     [SerializeField] private float preResolveBuffer = 0.5f; // pause between the eye/log update and the resolve replay
+
+    /// <summary>
+    /// Instants the big clock still has to run through. The data is already at the new instant, so until this is 0 the board
+    /// shows earlier numbers: steps tick down with the clock; bars and the ready queue wait for it to land.
+    /// </summary>
+    public int InstantsLeftToFlow { get; set; }
 
     public bool ResistInteractionState() => SyncState != SyncStateValue.Idle;
     public bool MaintainInteractionState() => SyncState == SyncStateValue.Idle;
@@ -139,7 +149,11 @@ public class ClientMatchSession : MonoBehaviour
         if (PendingToken > CurrentToken)
             scene.clientInteractionSystem.StopDecisionSpam();
 
+        int instantsToFlow = fromInstant >= 0 && before.HasTimeline ? Mathf.Max(0, before.Timeline.currentInstant - fromInstant) : 0;
+        if (instantsToFlow > 0) yield return new WaitForSeconds(timeFlowHold); // before the new data, so the board still shows how the last instant ended
+
         if (before.HasMapId) LoadMapData(before.MapId);
+        InstantsLeftToFlow = instantsToFlow;
         ApplyFullSnapshot(before);
 
         LastResolve = resolve;
@@ -153,6 +167,7 @@ public class ClientMatchSession : MonoBehaviour
         scene.visualController.UpdateReadyUnitBar();
 
         yield return scene.visualController.ApplyLogs(before.Timeline, fromInstant);
+        InstantsLeftToFlow = 0; // also when no clock was shown
         Debug.Log($"[ClientMatchSession] Logs applied for snapshot token {token}");
 
         if (resolve.HasResolve)
@@ -231,6 +246,15 @@ public class ClientMatchSession : MonoBehaviour
         {
             // Play visual
             var effectVisual = scene.effectRegistry.Get(result.EffectId);
+
+            // The caster's aura would distract from its own animation; everyone else keeps theirs until they act
+            GameObject casterAura = scene.GetSceneUnitById(result.SourceUnitId)?.UnitAura;
+            bool casterAuraWasOn = casterAura != null && casterAura.activeSelf;
+            if (casterAuraWasOn) casterAura.SetActive(false);
+            bool isQueuedEffect = effectVisual != null && effectVisual.InstantType == InstantType.NonInstant;
+            if (isQueuedEffect) DelayedResolvedInstant = Timeline.currentInstant;
+
+            resultLanded = false;
             if (effectVisual != null && effectVisual.resolveDuration > 0f)
             {
                 Debug.Log($"[Session] Started resolving effect {effectVisual.effectId}");
@@ -238,30 +262,52 @@ public class ClientMatchSession : MonoBehaviour
                 Debug.Log($"[Session] Ended resolving effect {effectVisual.effectId}");
             }
 
-            // Snapshot active passive/status effects before applying resolve data to detect passive procs
-            bool isDirectBuffCast = effectVisual is ApplyBuffEffectVisual;
-            var preProcStacks = CapturePassiveEffectStacks();
+            LandImpact(result); // does nothing if the visual already landed it on its impact frame
 
-            // Apply data
-            if (result.Partial.HasMapId && result.Partial.HasTeams &&
-                result.Partial.HasUnits && result.Partial.HasTimeline)
-                ApplyFullSnapshot(result.Partial);
-            else
-                ApplyPartialSnapshot(result.Partial);
-
-            RefreshAllSceneUnitBars();
-
-            if (!isDirectBuffCast && HasNewPassiveProc(preProcStacks) && AudioManager.Instance != null)
-                AudioManager.Instance.PlayCombat(CombatSfxType.PassiveProc, 0.85f);
+            // Let the hit land on the HP bar before anything else happens (killed units are removed by the sync below)
+            yield return WaitForHpBars();
+            yield return PlayDeaths();
 
             // Sync scene with timeout
             SyncState = SyncStateValue.Syncing;
             yield return scene.syncMachine.RequestSync();
             SyncState = SyncStateValue.Resolving;
+
+            // An instant skill (e.g. a move) doesn't use up the queued attack, so its aura comes back
+            if (casterAuraWasOn && !isQueuedEffect && casterAura != null) casterAura.SetActive(true);
         }
         yield return new WaitForSeconds(0.15f); // small buffer to ensure all visuals are done before allowing interaction/syncing new packs
         yield return scene.cameraController.ReturnTo(viewBeforeReplay); // input unlocks only after the camera has settled back
         CompletedResolveCount++;
+    }
+
+    private bool resultLanded; // the result being replayed has already been applied
+
+    /// <summary>
+    /// Applies a result's data: HP bars and numbers react at once. An effect's Replay calls it on its impact frame;
+    /// effects without one get it when their Replay ends. Read pre-hit data (GetUnitDataAt…) before calling this.
+    /// Killed units stay in the scene until the sync that follows the replay.
+    /// </summary>
+    public void LandImpact(ResolveResult result)
+    {
+        if (resultLanded) return;
+        resultLanded = true;
+
+        // Snapshot active passive/status effects before applying resolve data to detect passive procs
+        bool isDirectBuffCast = scene.effectRegistry.Get(result.EffectId) is ApplyBuffEffectVisual;
+        var preProcStacks = CapturePassiveEffectStacks();
+
+        // Apply data
+        if (result.Partial.HasMapId && result.Partial.HasTeams &&
+            result.Partial.HasUnits && result.Partial.HasTimeline)
+            ApplyFullSnapshot(result.Partial);
+        else
+            ApplyPartialSnapshot(result.Partial);
+
+        RefreshAllSceneUnitBars();
+
+        if (!isDirectBuffCast && HasNewPassiveProc(preProcStacks) && AudioManager.Instance != null)
+            AudioManager.Instance.PlayCombat(CombatSfxType.PassiveProc, 0.85f);
     }
 
     void ApplyPartialSnapshot(SessionSnapshotData partial)
@@ -287,8 +333,34 @@ public class ClientMatchSession : MonoBehaviour
         if (sceneUnits == null) return;
         for (int i = 0; i < sceneUnits.Count; i++)
         {
-            if (sceneUnits[i] != null)
+            if (sceneUnits[i] == null) continue;
+            if (GetUnitDataById(sceneUnits[i].unitId) == null)
+                sceneUnits[i].DropHpToZero(); // killed by this result
+            else
                 sceneUnits[i].UpdateBars();
+        }
+    }
+
+    // Units this result killed: gone from the data, still on the board until the sync that follows. They fall together.
+    private IEnumerator PlayDeaths()
+    {
+        var dead = scene.GetAllSceneUnits().FindAll(u => u != null && GetUnitDataById(u.unitId) == null);
+        if (dead.Count == 0) yield break;
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayCombat(CombatSfxType.UnitKO);
+        foreach (Coroutine death in dead.ConvertAll(u => StartCoroutine(u.PlayDeath())))
+            yield return death;
+    }
+
+    // Returns at once when no bar is playing an effect (moves, buffs, …)
+    private IEnumerator WaitForHpBars()
+    {
+        float waited = 0f;
+        while (waited < HP_BAR_TIMEOUT && scene.GetAllSceneUnits().Exists(u => u != null && !u.IsHpBarSettled))
+        {
+            waited += Time.unscaledDeltaTime;
+            yield return null;
         }
     }
 
@@ -379,6 +451,25 @@ public class ClientMatchSession : MonoBehaviour
     // -------------------------------------------------------
 
     public UnitData GetUnitDataById(int unitId) => units.Find(u => u.Id == unitId);
+
+    /// <summary>
+    /// The unit used a skill that ends its turn this instant (attack, heal…): same rule as the server's removeFromRQ.
+    /// Unlike the ready list, this stays right while skills play and after the last ready unit has acted.
+    /// </summary>
+    public bool HasUsedMainAction(UnitData unit)
+    {
+        if (unit.SkillUsages == null || scene.skillLibrary == null) return false;
+        foreach (var usage in unit.SkillUsages)
+        {
+            if (usage.UsageThisInstant <= 0) continue;
+            var skill = scene.skillLibrary.Get(usage.SkillId);
+            if (skill == null) continue;
+            foreach (int effectId in skill.effectIds)
+                if (scene.effectRegistry.Get(effectId)?.InstantType is InstantType.HalfInstant or InstantType.NonInstant)
+                    return true;
+        }
+        return false;
+    }
 
     public bool isUnitReady(int unitId)
     {

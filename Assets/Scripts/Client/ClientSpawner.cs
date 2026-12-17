@@ -32,22 +32,16 @@ public class ClientSpawner : MonoBehaviour
         List<int> sessionUnitIds = session.GetAllUnitIds();
         Debug.Log($"[ClientSpawner] Syncing units. Session has {sessionUnits.Count} units, scene has {sceneUnits.Count} units.");
 
-        //delete all clientUnit that is not supposed to be in scene
-        bool anyUnitEliminated = false;
+        //delete all clientUnit that is not supposed to be in scene (killed ones already played their death in ClientMatchSession.PlayDeaths)
         foreach (ClientUnit cu in new List<ClientUnit>(sceneUnits))
         {
             if (!sessionUnitIds.Contains(cu.unitId))
             {
-                anyUnitEliminated = true;
-                if (session.CurrentToken > 0)
-                    cu.NotifyEliminated();
                 scene.UnregisterUnit(cu);
                 Destroy(cu.gameObject);
                 Debug.Log($"[ClientSpawner] Removed unit {cu.unitId} from scene.");
             }
         }
-        if (anyUnitEliminated && session.CurrentToken > 0 && AudioManager.Instance != null)
-            AudioManager.Instance.PlayCombat(CombatSfxType.UnitKO);
 
         foreach (var unitData in sessionUnits)
         {

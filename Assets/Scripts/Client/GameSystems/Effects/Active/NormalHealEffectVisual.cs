@@ -5,6 +5,10 @@ using UnityEngine;
 public class NormalHealEffectVisual : ClientActiveEffectBase
 {
     public AudioClip healSfx;
+    [Tooltip("When the charging swirl starts on the caster, after its cast begins (seconds at 1x). It lasts about 0.5")]
+    [SerializeField] private float chargeDelay = 0.95f;
+    [Tooltip("Longest wait after the heal VFX for the rest of the caster's clip (seconds at 1x)")]
+    [SerializeField] private float postHitHold = 0.5f;
     public override InstantType InstantType => InstantType.HalfInstant;
     public override string GetDescription(UnitData unit,ClientEffectRegistry effectRegistry)
     {
@@ -17,87 +21,41 @@ public class NormalHealEffectVisual : ClientActiveEffectBase
         ClientScene scene,
         ClientMatchSession session)
     {
-
-        ClientUnit sceneUnit = scene.GetSceneUnitById(result.SourceUnitId);
-        if (sceneUnit == null) yield break;
-        yield return scene.cameraController.GlideTo(sceneUnit.transform.position);
-
+        ClientUnit caster = scene.GetSceneUnitById(result.SourceUnitId);
+        if (caster == null) yield break;
         if (result.TargetCells == null || result.TargetCells.Count == 0)
             yield break;
 
         UnitData targetData = session.GetUnitDataAt(result.TargetCells[0]);
-        if (targetData != null)
-        {
-            ClientUnit targetUnit = scene.GetSceneUnitById(targetData.Id);
-            targetUnit.VFXAnimator.SetBool("IsIdling", false);
-            targetUnit.VFXAnimator.Play("BeingHealedVFX", 0, 0f);
-        }
-
-        // ClientUnit targetUnit = scene.GetSceneUnitById(targetData.Id);
-        // if (targetUnit == null) yield break;
-
-        sceneUnit.isResolvingAnimation = true;
-        // targetUnit.isResolvingAnimation = true;
-
-        Vector3 startPos = sceneUnit.transform.position;
+        ClientUnit target = targetData != null ? scene.GetSceneUnitById(targetData.Id) : null;
+        Vector3 casterPos = caster.transform.position;
         Vector3 targetPos = scene.movableTilemap.GetCellCenterWorld(result.TargetCells[0]);
-        Vector3 dir = (targetPos - startPos).normalized;
+        yield return scene.cameraController.GlideTo((casterPos + targetPos) / 2f);
 
-        float valX = 0f, valY = 0f;
-        if (Mathf.Abs(dir.x) >= Mathf.Abs(dir.y))
-            valX = dir.x > 0 ? 1f : -1f;
-        else
-            valY = dir.y > 0 ? 1f : -1f;
+        caster.isResolvingAnimation = true;
+        caster.FaceToward(targetPos);
 
-        Vector3 bobPos = startPos + new Vector3(valX, valY, 0f) * 0.2f; // small bob in attack direction
-
-
-        if (sceneUnit.VFXAnimator != null)
+        bool released = false;
+        Coroutine healVfx = null;
+        if (scene.vfx != null) scene.vfx.StartCoroutine(Charge());
+        yield return caster.PlayToHit("Cast", lastHit =>
         {
-            sceneUnit.VFXAnimator.SetBool("IsIdling", false);
-            sceneUnit.VFXAnimator.Play("SpellSourceVFX", 0, 0f);
+            if (!lastHit) return;
+            released = true;
+            if (AudioManager.Instance != null && healSfx != null)
+                AudioManager.Instance.PlaySFX(healSfx);
+            session.LandImpact(result);
+            if (target != null && scene.vfx != null)
+                healVfx = scene.vfx.StartCoroutine(scene.vfx.Play("BeingHealedVFX", targetPos, scale: target.transform.lossyScale.y));
+        });
+        if (healVfx != null) yield return healVfx;
+        yield return caster.WaitSettled(postHitHold);
+        caster.isResolvingAnimation = false;
 
-        }
-
-        float half = UnitAnimationSpeed.Duration(resolveDuration * 0.5f);
-
-        // Move toward target
-        float t = 0f;
-        while (t < 1f)
+        IEnumerator Charge()
         {
-            t += Time.deltaTime / half;
-            sceneUnit.transform.position = Vector3.Lerp(startPos, bobPos, t);
-            yield return null;
+            yield return new WaitForSeconds(UnitAnimationSpeed.Duration(chargeDelay));
+            if (!released) yield return scene.vfx.Play("SpellSourceVFX", casterPos, scale: caster.transform.lossyScale.y);
         }
-
-        if (AudioManager.Instance != null && healSfx != null)
-            AudioManager.Instance.PlaySFX(healSfx);
-
-        // Move back
-        t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / half;
-            sceneUnit.transform.position = Vector3.Lerp(bobPos, startPos, t);
-            yield return null;
-        }
-        if (targetData != null)
-        {
-            ClientUnit targetUnit = scene.GetSceneUnitById(targetData.Id);
-            targetUnit.VFXAnimator.SetBool("IsIdling", true);
-            targetUnit.VFXAnimator.Play("NoEffect", 0, 0f);
-        }
-
-
-        sceneUnit.transform.position = startPos;
-
-        if (sceneUnit.VFXAnimator != null)
-        {
-            sceneUnit.VFXAnimator.SetBool("IsIdling", true);
-            sceneUnit.VFXAnimator.Play("NoEffect", 0, 0f);
-        }
-
-        sceneUnit.isResolvingAnimation = false;
-        // yield return new WaitForSeconds(2f);
     }
 }

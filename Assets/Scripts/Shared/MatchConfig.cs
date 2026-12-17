@@ -21,7 +21,7 @@ public class MatchConfig : ScriptableObject
 
     [Header("Client Visuals")]
     [Tooltip("Max seconds the server waits for clients to finish showing a snapshot before moving on")]
-    public float clientVisualsTimeout = 20f;
+    public float clientVisualsTimeout = 40f;
 
     [Header("Session")]
     public int requiredClients = 2;

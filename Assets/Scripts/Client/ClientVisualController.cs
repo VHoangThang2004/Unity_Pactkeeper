@@ -109,6 +109,7 @@ public class ClientVisualController : MonoBehaviour
 
     public void UpdateReadyUnitBar()
     {
+        if (session.InstantsLeftToFlow > 0) return; // the clock hasn't landed yet
         // foreach (TeamData team in session.teams)
         // {
         //     bool hasUnitReady = false;
@@ -124,38 +125,8 @@ public class ClientVisualController : MonoBehaviour
         //     team.isInstantEnded = team.isInstantEnded || !hasUnitReady;
         // }
 
-        for (int i = 0; i < OwnedReadyUnitCanvasGroup.Length; i++)
-        {
-            if (i < session.ownedReadyUnitIds.Count)
-            {
-                OwnedReadyUnitCanvasGroup[i].alpha = 1;
-                OwnedReadyUnitCanvasGroup[i].interactable = true;
-                OwnedReadyUnitCanvasGroup[i].blocksRaycasts = true;
-                OwnedReadyUnitIcon[i].sprite = scene.GetSceneUnitById(session.ownedReadyUnitIds[i])?.unitImg;
-            }
-            else
-            {
-                OwnedReadyUnitCanvasGroup[i].alpha = 0;
-                OwnedReadyUnitCanvasGroup[i].interactable = false;
-                OwnedReadyUnitCanvasGroup[i].blocksRaycasts = false;
-            }
-        }
-        for (int i = 0; i < EnemyReadyUnitCanvasGroup.Length; i++)
-        {
-            if (i < session.enemyReadyUnitIds.Count)
-            {
-                EnemyReadyUnitCanvasGroup[i].alpha = 1;
-                EnemyReadyUnitCanvasGroup[i].interactable = true;
-                EnemyReadyUnitCanvasGroup[i].blocksRaycasts = true;
-                EnemyReadyUnitIcon[i].sprite = scene.GetSceneUnitById(session.enemyReadyUnitIds[i])?.unitImg;
-            }
-            else
-            {
-                EnemyReadyUnitCanvasGroup[i].alpha = 0;
-                EnemyReadyUnitCanvasGroup[i].interactable = false;
-                EnemyReadyUnitCanvasGroup[i].blocksRaycasts = false;
-            }
-        }
+        FillReadyQueue(OwnedReadyUnitCanvasGroup, OwnedReadyUnitIcon, session.ownedReadyUnitIds);
+        FillReadyQueue(EnemyReadyUnitCanvasGroup, EnemyReadyUnitIcon, session.enemyReadyUnitIds);
 
         if (OwnedReadyUnitCanvasGroup != null && OwnedReadyUnitCanvasGroup.Length > 0 &&
             OwnedReadyUnitCanvasGroup[0] != null && OwnedReadyUnitCanvasGroup[0].transform.parent is RectTransform ownedParent)
@@ -166,6 +137,37 @@ public class ClientVisualController : MonoBehaviour
             EnemyReadyUnitCanvasGroup[0] != null && EnemyReadyUnitCanvasGroup[0].transform.parent is RectTransform enemyParent)
         {
             LayoutRebuilder.ForceRebuildLayoutImmediate(enemyParent);
+        }
+    }
+
+    private readonly Dictionary<CanvasGroup, StepPlate> queuePlates = new();
+
+    private void FillReadyQueue(CanvasGroup[] slots, Image[] icons, List<int> unitIds)
+    {
+        for (int i = 0; i < slots.Length; i++)
+        {
+            bool used = i < unitIds.Count;
+            slots[i].alpha = used ? 1 : 0;
+            slots[i].interactable = used;
+            slots[i].blocksRaycasts = used;
+            if (!used) continue;
+
+            ClientUnit unit = scene.GetSceneUnitById(unitIds[i]);
+            icons[i].sprite = unit?.unitImg;
+
+            // Steps owed, at the bottom of the portrait: a copy of the unit's step plate. Nothing owed = clean portrait
+            int debt = session.GetUnitDataById(unitIds[i])?.NextStep ?? 0;
+            if (!queuePlates.TryGetValue(slots[i], out StepPlate plate))
+            {
+                if (unit == null || unit.StepPlate == null) continue;
+                plate = queuePlates[slots[i]] = Instantiate(unit.StepPlate, slots[i].transform, false);
+                var rt = (RectTransform)plate.transform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
+                rt.anchoredPosition = new Vector2(0f, 4f);
+                rt.localScale = Vector3.one * 3f; // 3 screen pixels per art pixel
+            }
+            plate.gameObject.SetActive(debt > 0);
+            plate.Show(step: 0, debt, canAct: true); // in the queue = ready
         }
     }
 
@@ -561,7 +563,11 @@ public class ClientVisualController : MonoBehaviour
         }
 
         foreach (ClientUnit clientUnit in scene.spawnedUnits)
-            clientUnit.UnitAura.SetActive(false);
+            if (clientUnit.UnitAura != null) clientUnit.UnitAura.SetActive(false);
+
+        // This instant's queued attacks have already landed: the log still lists them, but nobody is waiting to strike
+        if (session.DelayedResolvedInstant == timeline.currentInstant) return;
+        session.DelayedResolvedInstant = -1;
 
         for (int i = timeline.timelinelog.Length - 1; i >= 0; i--)
         {
@@ -720,7 +726,7 @@ public class ClientVisualController : MonoBehaviour
                 ? Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.YourTurn)
                 : Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.EnemyTurn);
             yield return scene.eyesCanvasUI.PlayEyeSequence(!session.GetOwnedTeamData().isInstantEnded, !session.GetEnemyTeamData().isInstantEnded, session.IsMyTurn(),
-                myInstantStatus, enemyInstantStatus, fromInstant, timeline.currentInstant, turnLabel);
+                myInstantStatus, enemyInstantStatus, fromInstant, timeline.currentInstant, turnLabel, OnClockTick);
         }
         else
         {
@@ -736,6 +742,18 @@ public class ClientVisualController : MonoBehaviour
             }
 
         }
+    }
+
+    // The board keeps time with the big clock
+    private void OnClockTick(int instantsLeft)
+    {
+        session.InstantsLeftToFlow = instantsLeft;
+        foreach (ClientUnit unit in scene.spawnedUnits)
+        {
+            unit.UpdateStepUI();
+            unit.UpdateBars();
+        }
+        if (instantsLeft == 0) UpdateReadyUnitBar();
     }
 
     public IEnumerator ShowCommandLog(bool isShow)
@@ -789,7 +807,7 @@ public class ClientVisualController : MonoBehaviour
         while (true)
         {
             if (instantCounterText != null)
-                instantCounterText.text = $"{session.Timeline.currentInstant}/{session.Timeline.maxInstant}";
+                instantCounterText.text = $"{session.Timeline.currentInstant - session.InstantsLeftToFlow}/{session.Timeline.maxInstant}";
 
             // Status text
             if (instantStatusText != null)

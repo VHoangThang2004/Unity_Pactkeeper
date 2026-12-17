@@ -4,11 +4,20 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "NormalAttackEffectVisual", menuName = "SRPG/Effects/Client/NormalAttack")]
 public class NormalAttackEffectVisual : ClientActiveEffectBase
 {
+    private const float Tile = 1f;         // world units
+    private const float StepInTime = 0.3f; // seconds at 1x
+
     public AudioClip hitSfx;
     [Header("Impact")]
     [SerializeField] private Color hitFlash = new Color(1f, 0.35f, 0.35f);
     [SerializeField] private float impactShake = 0.07f;
-    [SerializeField] private float hitStop = 0.05f;
+    [Tooltip("Longest wait after the hit for the rest of the attacker's clip (seconds at 1x). Longer clips finish while the battle moves on.")]
+    [SerializeField] private float postHitHold = 1f;
+    [Tooltip("How far the attacker's body lunges at the target on the hit (a tile is 1)")]
+    [SerializeField] private float lunge = 0.25f;
+    [Tooltip("Up/down attacks swing across both units' bars: see-through this much until the hit (1 = don't fade)")]
+    [Range(0f, 1f)]
+    [SerializeField] private float barsAlpha = 0.7f;
     public override InstantType InstantType => InstantType.NonInstant;
     public override string GetDescription(UnitData unit,ClientEffectRegistry effectRegistry)
     {
@@ -20,95 +29,62 @@ public class NormalAttackEffectVisual : ClientActiveEffectBase
         ClientScene scene,
         ClientMatchSession session)
     {
-
-        ClientUnit sceneUnit = scene.GetSceneUnitById(result.SourceUnitId);
-        if (sceneUnit == null) yield break;
-        yield return scene.cameraController.GlideTo(sceneUnit.transform.position);
+        ClientUnit attacker = scene.GetSceneUnitById(result.SourceUnitId);
+        if (attacker == null) yield break;
+        yield return scene.cameraController.GlideTo(attacker.transform.position);
 
         if (result.TargetCells == null || result.TargetCells.Count == 0)
             yield break;
 
         UnitData targetData = session.GetUnitDataAt(result.TargetCells[0]);
-        if (targetData != null)
-        {
-            ClientUnit targetUnit = scene.GetSceneUnitById(targetData.Id);
-            targetUnit.VFXAnimator.SetBool("IsIdling", false);
-            targetUnit.VFXAnimator.Play("HitVFX", 0, 0f);
-        }
+        ClientUnit target = targetData != null ? scene.GetSceneUnitById(targetData.Id) : null; // null = swings at an empty cell
+        int hpBefore = targetData?.CurrentHP ?? 0;
 
-
-        // ClientUnit targetUnit = scene.GetSceneUnitById(targetData.Id);
-        // if (targetUnit == null) yield break;
-
-        sceneUnit.isResolvingAnimation = true;
-        // targetUnit.isResolvingAnimation = true;
-
-        Vector3 startPos = sceneUnit.transform.position;
+        attacker.isResolvingAnimation = true;
+        Vector3 startPos = attacker.transform.position;
         Vector3 targetPos = scene.movableTilemap.GetCellCenterWorld(result.TargetCells[0]);
-        float stopDistance = 0.8f; // world units before target
-        Vector3 dir = (targetPos - startPos).normalized;
-        Vector3 midPos = targetPos - dir * stopDistance;
+        Vector3 toTarget = targetPos - startPos;
 
-        float valX = 0f, valY = 0f;
-        if (Mathf.Abs(dir.x) >= Mathf.Abs(dir.y))
-            valX = dir.x > 0 ? 1f : -1f;
-        else
-            valY = dir.y > 0 ? 1f : -1f;
-
-        if (sceneUnit.VFXAnimator != null)
+        // Melee swings from its own tile; only a longer reach has to step up to the target first
+        bool vertical = Mathf.Abs(toTarget.y) > Mathf.Abs(toTarget.x);
+        Vector3 side = vertical ? new Vector3(0f, Mathf.Sign(toTarget.y)) : new Vector3(Mathf.Sign(toTarget.x), 0f);
+        bool stepIn = toTarget.magnitude > Tile * 1.1f;
+        if (stepIn)
         {
-            sceneUnit.VFXAnimator.SetFloat("ValX", valX);
-            sceneUnit.VFXAnimator.SetFloat("ValY", valY);
-            sceneUnit.VFXAnimator.SetBool("IsAttacking", true);
-            sceneUnit.VFXAnimator.SetBool("IsIdling", false);
+            yield return attacker.WalkTo(targetPos - side * Tile, StepInTime);
+            attacker.isResolvingAnimation = true; // WalkTo clears it
         }
 
-        float half = UnitAnimationSpeed.Duration(resolveDuration * 0.5f);
-
-        // Move toward target
-        float t = 0f;
-        while (t < 1f)
+        attacker.FaceToward(targetPos);
+        if (target != null) target.SetInFront(false); // it may still be finishing a long swing of its own: the blade must pass over it
+        if (vertical) FadeBars(barsAlpha);
+        yield return attacker.PlayToHit(attacker.AttackStateToward(targetPos), lastHit =>
         {
-            t += Time.deltaTime / half;
-            sceneUnit.transform.position = Vector3.Lerp(startPos, midPos, t);
-            yield return null;
-        }
+            if (AudioManager.Instance != null && hitSfx != null)
+                AudioManager.Instance.PlaySFX(hitSfx);
+            scene.cameraController.Shake(0.12f, impactShake);
+            if (lastHit)
+            {
+                session.LandImpact(result); // the damage is one number, so it drops once
+                if (vertical) FadeBars(1f);
+            }
+            if (target == null) return;
 
-        if (AudioManager.Instance != null && hitSfx != null)
+            // HP is still untouched on the earlier hits, so those get the small impact
+            UnitData after = session.GetUnitDataById(targetData.Id); // null = killed
+            target.Flash(hitFlash, 0.3f);
+            if (scene.vfx != null)
+                scene.vfx.PlayHit(targetPos, side, hpBefore - (after?.CurrentHP ?? 0), killed: after == null || after.CurrentHP <= 0);
+        }, side * lunge);
+        yield return attacker.WaitSettled(postHitHold);
+
+        if (stepIn) yield return attacker.WalkTo(startPos, StepInTime);
+        attacker.isResolvingAnimation = false;
+
+        void FadeBars(float alpha)
         {
-            AudioManager.Instance.PlaySFX(hitSfx);
+            attacker.FadeBars(alpha);
+            if (target != null) target.FadeBars(alpha);
         }
-
-        // Impact punch: red flash on the target, small jolt, brief hit-stop before pulling back
-        if (targetData != null) scene.GetSceneUnitById(targetData.Id)?.Flash(hitFlash, 0.3f);
-        scene.cameraController.Shake(0.12f, impactShake);
-        yield return new WaitForSeconds(UnitAnimationSpeed.Duration(hitStop));
-
-        // Move back
-        t = 0f;
-        while (t < 1f)
-        {
-            t += Time.deltaTime / half;
-            sceneUnit.transform.position = Vector3.Lerp(midPos, startPos, t);
-            yield return null;
-        }
-        if (targetData != null)
-        {
-            ClientUnit targetUnit = scene.GetSceneUnitById(targetData.Id);
-            targetUnit.VFXAnimator.SetBool("IsIdling", true);
-            targetUnit.VFXAnimator.Play("NoEffect", 0, 0f);
-        }
-
-
-        sceneUnit.transform.position = startPos;
-
-        if (sceneUnit.VFXAnimator != null)
-        {
-            sceneUnit.VFXAnimator.SetBool("IsAttacking", false);
-            sceneUnit.VFXAnimator.SetBool("IsIdling", true);
-        }
-
-        sceneUnit.isResolvingAnimation = false;
-        // yield return new WaitForSeconds(2f);
     }
 }

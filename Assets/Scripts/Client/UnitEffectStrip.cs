@@ -22,7 +22,7 @@ public class UnitEffectStrip : MonoBehaviour
     void Update()
     {
         // Dumb poll like ClientVisualController.UILoop — cheap, and catches snapshot + tick changes alike
-        if (Time.time < nextRefresh) return;
+        if (Time.time < nextRefresh || session.InstantsLeftToFlow > 0) return; // durations drop once the clock has landed
         nextRefresh = Time.time + 0.2f;
 
         UnitData unit = session.selectedUnitId == -1 ? null : session.GetUnitDataById(session.selectedUnitId);
