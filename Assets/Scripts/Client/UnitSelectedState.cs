@@ -32,7 +32,7 @@ public class UnitSelectedState : IInteractionState
 
         Debug.Log($"[State] → UnitSelected (unit {unitId} owned={session.IsMyUnit(session.selectedUnitId)})");
 
-        if (unit != null && session.IsMyUnit(unit.Id) && session.ownedReadyUnitIds.Contains(unit.Id) && !TutorialContext.IsGuidedBattleTutorial)
+        if (unit != null && session.IsMyUnit(unit.Id) && session.IsMyTurn() && session.ownedReadyUnitIds.Contains(unit.Id) && !TutorialContext.IsGuidedBattleTutorial)
             AutoSelectSkill(unit);
     }
 
@@ -49,7 +49,7 @@ public class UnitSelectedState : IInteractionState
             if (!UnderUseLimits(unit, skill)) continue;
             if (!HasSelectableTarget(unit, skillId)) continue;
 
-            OnDecision(skillId);
+            OnDecision(skillId, showUnavailableNotice: false);
             return;
         }
     }
@@ -94,9 +94,19 @@ public class UnitSelectedState : IInteractionState
         cell.z = 1; // z = 1 means selectable cell
         if (unit == null) { sm.GoToNone(); return; }
 
+        bool hasActiveSkill = session.currentSkillId > 0;
+        bool isOwnedSelected = session.IsMyUnit(session.selectedUnitId);
+
         // Click valid target cell first — takes priority over unit switching
-        if (session.IsMyUnit(session.selectedUnitId) && session.CurrentTargetableCells.Contains(cell))
+        if (isOwnedSelected && hasActiveSkill && session.CurrentTargetableCells.Contains(cell))
         {
+            var avail = SkillAvailabilityChecker.Evaluate(session, scene, unit, session.currentSkillId);
+            if (!avail.CanUse)
+            {
+                ShowAvailabilityNotice(avail);
+                return;
+            }
+
             session.currentPreviewCell = cell;
             session.isTargetLocked = true;
             if (AudioManager.Instance != null)
@@ -114,13 +124,41 @@ public class UnitSelectedState : IInteractionState
             return;
         }
 
-        // Click cell.z = 0 (non-selectable) - do nothing (remains in UnitSelectedState)
+        // Click cell.z = 0 (non-selectable inside pattern) — stay in UnitSelectedState and notify why
         cell.z = 0;
-        if (session.CurrentTargetableCells.Contains(cell))
+        if (hasActiveSkill && session.CurrentTargetableCells.Contains(cell))
         {
+            if (!TutorialContext.IsGuidedBattleTutorial)
+            {
+                if (!isOwnedSelected)
+                    CombatActionNoticeUI.Show("Enemy unit - inspect only", CombatNoticeTone.Warning);
+                else if (!session.IsMyTurn())
+                    CombatActionNoticeUI.Show("Wait for your turn", CombatNoticeTone.Warning);
+                else
+                {
+                    var avail = SkillAvailabilityChecker.Evaluate(session, scene, unit, session.currentSkillId);
+                    if (!avail.CanUse && avail.Reason != SkillUnavailableReason.NoValidTarget)
+                        ShowAvailabilityNotice(avail);
+                    else
+                        CombatActionNoticeUI.Show("Invalid target", CombatNoticeTone.Error);
+                }
+            }
             return;
         }
-        // Click own unit or invalid cell — deselect
+
+        // Clicking the currently selected unit itself is an intentional deselect (no error notice)
+        bool clickedOwnSelectedUnit = unitAtCell != null && unitAtCell.Id == session.selectedUnitId;
+        if (!clickedOwnSelectedUnit && hasActiveSkill && !TutorialContext.IsGuidedBattleTutorial)
+        {
+            if (!isOwnedSelected)
+                CombatActionNoticeUI.Show("Enemy unit - inspect only", CombatNoticeTone.Warning);
+            else if (!session.IsMyTurn())
+                CombatActionNoticeUI.Show("Wait for your turn", CombatNoticeTone.Warning);
+            else
+                CombatActionNoticeUI.Show("Invalid target", CombatNoticeTone.Error);
+        }
+
+        // Click own unit or invalid out-of-range cell — deselect
         sm.GoToNone();
     }
 
@@ -145,11 +183,25 @@ public class UnitSelectedState : IInteractionState
         if (unitId == -1 || skillId == -1)
         {
             Debug.LogWarning($"[UnitSelected] OnDecision called with invalid unitId={unitId} or skillId={skillId}");
+            if (!TutorialContext.IsGuidedBattleTutorial)
+                CombatActionNoticeUI.Show("Select a skill first", CombatNoticeTone.Warning);
             return;
         }
+
+        UnitData unit = session.GetUnitDataById(unitId);
+        var avail = SkillAvailabilityChecker.Evaluate(session, scene, unit, skillId);
+        if (!avail.CanUse)
+        {
+            Debug.LogWarning($"[UnitSelected] Blocked OnDecision for unavailable skillId={skillId}: {avail.Reason}");
+            ShowAvailabilityNotice(avail);
+            return;
+        }
+
         if (!session.isTargetLocked)
         {
             Debug.LogWarning($"[UnitSelected] OnDecision called without locked target.");
+            if (!TutorialContext.IsGuidedBattleTutorial)
+                CombatActionNoticeUI.Show("Select a valid target first", CombatNoticeTone.Warning);
             return;
         }
 
@@ -187,7 +239,9 @@ public class UnitSelectedState : IInteractionState
         Debug.LogWarning($"[UnitSelected] Decision spam timed out after {timeout} seconds. No snapshot received from server.");
     }
 
-    public void OnDecision(int skillId)
+    public void OnDecision(int skillId) => OnDecision(skillId, showUnavailableNotice: true);
+
+    public void OnDecision(int skillId, bool showUnavailableNotice)
     {
         if (skillId <= 0) return;
 
@@ -207,6 +261,17 @@ public class UnitSelectedState : IInteractionState
         Debug.Log($"[UnitSelected] OnDecision — switched to skillId={skillId}, targetable={session.CurrentTargetableCells.Count}");
         scene.visualController.UpdateVisualOnStateChange();
 
+        UnitData unit = session.GetUnitDataById(session.selectedUnitId);
+        var avail = SkillAvailabilityChecker.Evaluate(session, scene, unit, skillId);
+        if (!avail.CanUse)
+        {
+            // Preview-only mode: range stays visible so player can inspect reachable tiles,
+            // but never auto-lock a target or enable Confirm.
+            if (showUnavailableNotice)
+                ShowAvailabilityNotice(avail);
+            return;
+        }
+
         // Exactly one selectable (z == 1) cell → auto-lock it. Must click THAT cell, not list[0]:
         // list[0] may be a z == 0 cell, and OnTileClick would then treat it as clicking the unit on it.
         var selectable = session.CurrentTargetableCells.FindAll(c => c.z == 1);
@@ -214,6 +279,21 @@ public class UnitSelectedState : IInteractionState
         {
             OnTileClick(selectable[0]);
         }
+    }
+
+    private static void ShowAvailabilityNotice(SkillAvailabilityResult avail)
+    {
+        if (TutorialContext.IsGuidedBattleTutorial || string.IsNullOrEmpty(avail.UserMessage))
+            return;
+
+        CombatNoticeTone tone =
+            (avail.Reason == SkillUnavailableReason.EnemyUnit ||
+             avail.Reason == SkillUnavailableReason.NotYourTurn ||
+             avail.Reason == SkillUnavailableReason.UnitNotReady)
+                ? CombatNoticeTone.Warning
+                : CombatNoticeTone.Error;
+
+        CombatActionNoticeUI.Show(avail.UserMessage, tone);
     }
 
     public void OnInspectSkill(int skillId)
@@ -224,7 +304,7 @@ public class UnitSelectedState : IInteractionState
         // overwrite session.currentSkillId or clear the unit's active movement/skill targeting.
         if (skill != null && skill.targetPattern != null)
         {
-            OnDecision(skillId);
+            OnDecision(skillId, showUnavailableNotice: false);
         }
         scene.visualController.ShowInspectPanel(true, skill);
     }

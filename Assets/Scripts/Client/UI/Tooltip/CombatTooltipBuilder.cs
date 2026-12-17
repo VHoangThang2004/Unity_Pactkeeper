@@ -83,7 +83,7 @@ public static class CombatTooltipBuilder
         }
 
         string body = BuildConciseSkillDescription(skill, unit, scene.effectRegistry);
-        string lockReason = EvaluateSkillLockReason(session, unit, skill, slotType, slotSelectable);
+        string lockReason = EvaluateSkillLockReason(session, scene, unit, skill, slotType, slotSelectable);
 
         string footer = slotType == SkillSlotUI.SkillSlotType.UniquePassive
             ? "Right-click for full inspect panel"
@@ -527,67 +527,26 @@ public static class CombatTooltipBuilder
 
     private static string EvaluateSkillLockReason(
         ClientMatchSession session,
+        ClientScene scene,
         UnitData unit,
         SkillDefinition skill,
         SkillSlotUI.SkillSlotType slotType,
         Selectable slotSelectable)
     {
-        if (!session.IsMyUnit(unit.Id))
-            return "Enemy unit - inspect only";
-
         if (slotType == SkillSlotUI.SkillSlotType.UniquePassive)
-            return null;
+            return session.IsMyUnit(unit.Id) ? null : "Enemy unit - inspect only";
 
         if (slotSelectable != null && !slotSelectable.IsInteractable() && TutorialContext.IsGuidedBattleTutorial)
             return "Follow tutorial step";
 
-        if (!session.IsMyTurn())
-            return "Wait for your turn";
-
-        if (!session.isUnitReady(unit.Id))
-            return unit.CurrentStep > 0
-                ? $"Recovering ({unit.CurrentStep} steps remaining)"
-                : "Action already queued";
-
-        if (unit.CurrentSkillPoint < skill.skillPointCost)
-            return $"Not enough SP (need {skill.skillPointCost}, have {unit.CurrentSkillPoint})";
-
-        if (unit.SkillUsages != null)
-        {
-            for (int i = 0; i < unit.SkillUsages.Length; i++)
-            {
-                var u = unit.SkillUsages[i];
-                if (u.SkillId != skill.skillId) continue;
-                if (skill.useLimitPerInstant != -1 && u.UsageThisInstant >= skill.useLimitPerInstant)
-                    return "Already used this Instant";
-                if (skill.useLimitTotal != -1 && u.UsageTotal >= skill.useLimitTotal)
-                    return "No uses remaining";
-                break;
-            }
-        }
-
-        if (skill.targetPattern != null && !HasSelectableTarget(unit, skill.skillId))
-            return "No valid target in range";
+        var result = SkillAvailabilityChecker.Evaluate(session, scene, unit, skill.skillId, slotType);
+        if (!result.CanUse && !string.IsNullOrEmpty(result.UserMessage))
+            return result.UserMessage;
 
         if (slotSelectable != null && !slotSelectable.IsInteractable())
             return "Currently unavailable";
 
         return null;
-    }
-
-    private static bool HasSelectableTarget(UnitData unit, int skillId)
-    {
-        if (unit?.SkillPatterns == null) return false;
-        for (int i = 0; i < unit.SkillPatterns.Length; i++)
-        {
-            if (unit.SkillPatterns[i].SkillId != skillId) continue;
-            var cells = unit.SkillPatterns[i].TargetCells;
-            if (cells == null) return false;
-            for (int c = 0; c < cells.Length; c++)
-                if (cells[c].z == 1) return true;
-            return false;
-        }
-        return false;
     }
 
     private static string BuildPassiveSummary(UnitData unit, SkillLibrary skillLib, ClientEffectRegistry registry)

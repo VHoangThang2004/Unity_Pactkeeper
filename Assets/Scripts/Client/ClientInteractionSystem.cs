@@ -331,10 +331,24 @@ public class ClientInteractionSystem : MonoBehaviour
             stateMachine?.OnDecision();
             return;
         }
+        if (!TutorialContext.IsGuidedBattleTutorial)
+            CombatActionNoticeUI.Show("Select a unit and target first", CombatNoticeTone.Warning);
     }
     public void HandleWait()
     {
         HideGridUnitTooltip();
+        if (!session.IsMyTurn())
+        {
+            if (!TutorialContext.IsGuidedBattleTutorial)
+                CombatActionNoticeUI.Show("Wait for your turn", CombatNoticeTone.Warning);
+            return;
+        }
+        if (decisionSpamRoutine != null)
+        {
+            if (!TutorialContext.IsGuidedBattleTutorial)
+                CombatActionNoticeUI.Show("Action already in progress", CombatNoticeTone.Warning, playSoftSfx: false);
+            return;
+        }
         stateMachine?.OnWait();
     }
     public void HandleCancel()

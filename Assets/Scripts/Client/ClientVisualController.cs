@@ -189,7 +189,9 @@ public class ClientVisualController : MonoBehaviour
             if (session.isTargetLocked)
             {
                 Vector3Int x = session.CurrentTargetableCells.Find(cell => cell.x == session.currentPreviewCell.x && cell.y == session.currentPreviewCell.y);
-                ShowConfirmButton(x.z == 1 && session.isUnitReady(session.selectedUnitId));
+                UnitData selectedUnit = session.GetUnitDataById(session.selectedUnitId);
+                bool canCast = SkillAvailabilityChecker.Evaluate(session, scene, selectedUnit, session.currentSkillId).CanUse;
+                ShowConfirmButton(x.z == 1 && session.isUnitReady(session.selectedUnitId) && canCast);
             }
             else
             {
