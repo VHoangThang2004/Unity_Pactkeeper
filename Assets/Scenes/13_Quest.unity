@@ -756,8 +756,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Untrack
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 34a4a0c89db9414489be1315c76bc9f1, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 747390e5fc076dc4d8ce542a220283e7, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: e4c31ba71938c0445a1f835cb1cf77a8, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: a1c31ba71938c0445a1f835cb1cf7705, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1345,7 +1345,7 @@ PrefabInstance:
     - target: {fileID: 5875373034657675121, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
       propertyPath: m_sharedMaterial
       value: 
-      objectReference: {fileID: 2100000, guid: 747390e5fc076dc4d8ce542a220283e7, type: 2}
+      objectReference: {fileID: 2100000, guid: a1c31ba71938c0445a1f835cb1cf7705, type: 2}
     - target: {fileID: 5875373034657675121, guid: f1f3b9a98b0c8324e9b3739097fc97e5, type: 3}
       propertyPath: m_enableVertexGradient
       value: 1
