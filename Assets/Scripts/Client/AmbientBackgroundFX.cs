@@ -788,6 +788,10 @@ public class AmbientBackgroundFXAutoBinder : MonoBehaviour
         if (bgImage == null || bgImage.transform.parent == null)
             yield break;
 
+        // Skip procedural overlay if background already runs a dedicated full-screen video loop
+        if (bgImage.GetComponent<SeamlessVideoBackground>() != null)
+            yield break;
+
         var bgAnimator = bgImage.GetComponent<Animator>();
         bool hasAnimatedBg = bgAnimator != null && bgAnimator.enabled && bgAnimator.runtimeAnimatorController != null;
 
