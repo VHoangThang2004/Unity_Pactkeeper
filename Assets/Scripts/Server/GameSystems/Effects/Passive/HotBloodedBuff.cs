@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>
 /// Status: after the owner deals damage, it recovers HP equal to the damage dealt. Can overheal:
 /// HP above MaxHP raises MaxHP permanently (BaseMaxHP too, so UnitRecalculator keeps it).
-/// Emits its own result so the client plays the heal (and thunder on overheal) — Value = overheal amount.
+/// Emits its own result so the client plays the heal — Value = overheal amount.
 /// </summary>
 [CreateAssetMenu(fileName = "HotBloodedBuff", menuName = "SRPG/Effects/Server/Passive/HotBloodedBuff")]
 public class HotBloodedBuff : ServerPassiveEffectBase
@@ -14,6 +14,7 @@ public class HotBloodedBuff : ServerPassiveEffectBase
 
     public override void OnPostDamageDealt(ServerMatchSession session, UnitData owner, ActiveEffectInstance inst, in DamageContext ctx)
     {
+        inst.primed = true;
         int heal = ctx.Final; // `in` params can't be captured
         // Heal as its own step after the attack result, so that result still shows the attacker un-healed
         session.Trigger(() =>
@@ -36,6 +37,14 @@ public class HotBloodedBuff : ServerPassiveEffectBase
                 Value = over,
             };
         });
+    }
+
+    // Used up once the whole attack resolved, so every target of an AoE attack heals; a miss keeps it
+    public override void OnAttackResolved(ServerMatchSession session, UnitData owner, ActiveEffectInstance inst, DamageEffectServerBase effect)
+    {
+        if (!inst.primed) return;
+        inst.primed = false;
+        ConsumeOnTrigger(session, owner, inst);
     }
 
     public override ResolveResult Apply(ServerMatchSession session, int sourceUnitId, Vector3Int target)

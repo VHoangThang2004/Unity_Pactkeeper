@@ -146,19 +146,7 @@ public class UnitSelectedState : IInteractionState
             return;
         }
 
-        // Clicking the currently selected unit itself is an intentional deselect (no error notice)
-        bool clickedOwnSelectedUnit = unitAtCell != null && unitAtCell.Id == session.selectedUnitId;
-        if (!clickedOwnSelectedUnit && hasActiveSkill && !TutorialContext.IsGuidedBattleTutorial)
-        {
-            if (!isOwnedSelected)
-                CombatActionNoticeUI.Show("Enemy unit - inspect only", CombatNoticeTone.Warning);
-            else if (!session.IsMyTurn())
-                CombatActionNoticeUI.Show("Wait for your turn", CombatNoticeTone.Warning);
-            else
-                CombatActionNoticeUI.Show("Invalid target", CombatNoticeTone.Error);
-        }
-
-        // Click own unit or invalid out-of-range cell — deselect
+        // Click own unit or anywhere outside the pattern — deselect, nothing to warn about
         sm.GoToNone();
     }
 
@@ -170,8 +158,6 @@ public class UnitSelectedState : IInteractionState
 
         if (session.CurrentTargetableCells.Contains(cell))
             CalculateAoECells(cell);
-
-        scene.visualController.HoverShadow();
     }
 
     //important function, fire the decision to server
@@ -249,7 +235,7 @@ public class UnitSelectedState : IInteractionState
         if (skill != null && skill.targetPattern == null)
         {
             // Passive or non-targetable skill: show inspect panel instead of clearing active target patterns.
-            scene.visualController.ShowInspectPanel(true, skill);
+            scene.InspectCard.ShowSkill(skill);
             return;
         }
 
@@ -306,7 +292,7 @@ public class UnitSelectedState : IInteractionState
         {
             OnDecision(skillId, showUnavailableNotice: false);
         }
-        scene.visualController.ShowInspectPanel(true, skill);
+        scene.InspectCard.ShowSkill(skill);
     }
 
 

@@ -17,9 +17,19 @@ MonoBehaviour:
   baseValue: 1
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: 3235260854780970834, guid: 3e168e05c76f897498d5af70eabbe286, type: 3}
+  statusIcon: {fileID: 21300000, guid: d91461c99526a3c681e94b1c2bc9d077, type: 3}
   statusName: Hot Blooded
   isDebuff: 0
   relatedEffectIds: 
   description: After the dealing damage, recovers HP = damage dealt. Can overheal
     to increase max HP.
+  summary: "Next attack that hits heals the Slayer by the damage dealt.\nHealing above full HP raises max HP"
+  rules:
+  - kind: 0
+    text: When the Slayer takes damage
+  - kind: 7
+    text: Attacks land in the order they were confirmed, so it only helps if the enemy confirmed first
+  - kind: 3
+    text: After 1 attack that hits. A miss keeps it
+  maxStacks: 1
+  durationInstants: 1

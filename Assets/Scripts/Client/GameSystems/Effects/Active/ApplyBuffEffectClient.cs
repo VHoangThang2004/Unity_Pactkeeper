@@ -44,12 +44,7 @@ public class ApplyBuffEffectVisual : ClientActiveEffectBase
 
         yield return scene.cameraController.GlideTo(sceneUnit.transform.position);
 
-        if (sceneUnit.VFXAnimator != null)
-        {
-            sceneUnit.VFXAnimator.SetBool("IsIdling", false);
-            sceneUnit.VFXAnimator.Play("SpellSourceVFX", 0, 0f);
-
-        }
+        session.StartCoroutine(PlayCastRings(scene, sceneUnit));
 
         if (AudioManager.Instance != null && castSfx != null)
             AudioManager.Instance.PlaySFX(castSfx);
@@ -67,13 +62,6 @@ public class ApplyBuffEffectVisual : ClientActiveEffectBase
             spent = half * 2f;
         }
         yield return new WaitForSeconds(Mathf.Max(0f, total - spent));
-
-        if (sceneUnit.VFXAnimator != null)
-        {
-            sceneUnit.VFXAnimator.SetBool("IsIdling", true);
-            sceneUnit.VFXAnimator.Play("NoEffect", 0, 0f);
-
-        }
     }
 
     /// Moves the unit's body out by `offset` and back (eased). Blocks the unit's auto position-sync meanwhile.

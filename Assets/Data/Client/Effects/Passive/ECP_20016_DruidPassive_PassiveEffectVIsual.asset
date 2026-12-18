@@ -17,8 +17,16 @@ MonoBehaviour:
   baseValue: 0
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: 8430780590730278528, guid: d9b3f8d4d9e58f94ab4a37469be11030, type: 3}
+  statusIcon: {fileID: 21300000, guid: c396d1930dcf92beab5adee9a05a09c3, type: 3}
   statusName: Nature's Force
   isDebuff: 0
   relatedEffectIds: 314e0000
   description: After using Class Skill, gain 1 <u>"Catastrophe naturelle!"</u>
+  summary: The class skill powers up the next attack.
+  rules:
+  - kind: 4
+    text: The Druid uses the class skill
+  - kind: 5
+    text: Gain <b>Catastrophe naturelle!</b>
+  maxStacks: 1
+  durationInstants: 0

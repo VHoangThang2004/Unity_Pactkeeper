@@ -34,12 +34,9 @@ public class ClientVisualController : MonoBehaviour
     [SerializeField] public GameObject cancelButtonLayer;
     [SerializeField] private CanvasGroup confirmButtonCanvasGroup;
 
-    [SerializeField] private Animator leftCommandLogAnimator;
 
     [SerializeField] public GameObject ActionMenuUI;
-    [SerializeField] public TextMeshProUGUI CurrentUnitInfo;
-    [SerializeField] public TextMeshProUGUI CurrentUnitSpInfo;
-    [SerializeField] public GameObject SpCooldown;
+    [SerializeField] public UnitInfoPanel UnitInfo;
 
     [SerializeField] public InstantStatus myInstantStatus;
     [SerializeField] public InstantStatus enemyInstantStatus;
@@ -52,7 +49,6 @@ public class ClientVisualController : MonoBehaviour
 
     public TextMeshProUGUI InstantCounterText => instantCounterText;
     public CanvasGroup ConfirmButtonCanvasGroup => confirmButtonCanvasGroup;
-    public Animator LeftCommandLogAnimator => leftCommandLogAnimator;
     public CanvasGroup[] OwnedReadyUnitCanvasGroups => OwnedReadyUnitCanvasGroup;
     public CanvasGroup[] EnemyReadyUnitCanvasGroups => EnemyReadyUnitCanvasGroup;
 
@@ -165,10 +161,81 @@ public class ClientVisualController : MonoBehaviour
                 rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0f);
                 rt.anchoredPosition = new Vector2(0f, 4f);
                 rt.localScale = Vector3.one * 3f; // 3 screen pixels per art pixel
+                plate.SetTeam(session.IsMyUnit(unitIds[i]));
             }
             plate.gameObject.SetActive(debt > 0);
             plate.Show(step: 0, debt, canAct: true); // in the queue = ready
         }
+    }
+
+    // Time runs until the first unit gets ready, so next up = the smallest steps left + owed (all of them on a tie).
+    // With a target locked it already shows who would be next after confirming.
+    // While the clock runs, the pulse stays on the units it is running toward.
+    private void UpdateNextUp()
+    {
+        if (session.units == null || session.InstantsLeftToFlow > 0) return;
+
+        int smallest = int.MaxValue;
+        foreach (UnitData unit in session.units)
+        {
+            int steps = session.StepsAfterConfirm(unit);
+            if (steps > 0) smallest = Mathf.Min(smallest, steps);
+        }
+
+        foreach (ClientUnit sceneUnit in scene.GetAllSceneUnits())
+        {
+            if (sceneUnit == null || sceneUnit.StepPlate == null) continue;
+            UnitData unit = session.GetUnitDataById(sceneUnit.unitId);
+            sceneUnit.StepPlate.SetNextUp(unit != null && session.StepsAfterConfirm(unit) == smallest);
+        }
+    }
+
+    private readonly Dictionary<int, ActiveEffectView[]> shownEffects = new(); // per unit id, as of the last look
+
+    private readonly EffectTags effectTags = new();
+    private void Update() => effectTags.Tick(Time.deltaTime);
+
+    /// <summary>Waits until the statuses gained and lost so far have been shown (at most 5 s).</summary>
+    public IEnumerator WaitForEffectTags()
+    {
+        ShowEffectChanges();
+        for (float waited = 0f; effectTags.Playing && waited < 5f; waited += Time.deltaTime) yield return null;
+    }
+
+    // Compares every unit's statuses with the last look, so it catches them all: hits, skills, conversions, timers running out
+    private void ShowEffectChanges()
+    {
+        // Timers that ran out show once the eye is gone: it still covers the board for a while after the clock has landed
+        if (session.units == null || session.InstantsLeftToFlow > 0 || scene.eyesCanvasUI.IsPlaying) return;
+
+        foreach (UnitData unit in session.units)
+        {
+            var now = unit.ActiveEffects ?? System.Array.Empty<ActiveEffectView>();
+            bool known = shownEffects.TryGetValue(unit.Id, out var before);
+            if (known && ReferenceEquals(before, now)) continue;
+            shownEffects[unit.Id] = now;
+            ClientUnit sceneUnit = scene.GetSceneUnitById(unit.Id);
+            if (!known || sceneUnit == null || unit.CurrentHP <= 0) continue;
+
+            var changes = new List<(Sprite from, Sprite to)>();
+            var changedInto = new List<int>();
+            foreach (var old in before)
+            {
+                if (Has(now, old.EffectId) || !scene.effectRegistry.Exists(old.EffectId)) continue;
+                // Gone, but what it turns into is here: full Momentum became Charging Strike
+                int into = System.Array.Find(scene.effectRegistry.Get(old.EffectId).relatedEffectIds, id => Has(now, id));
+                changedInto.Add(into);
+                changes.Add((Icon(old.EffectId), Icon(into)));
+            }
+            foreach (var effect in now)
+                if (!Has(before, effect.EffectId, effect.Stacks) && !changedInto.Contains(effect.EffectId)) changes.Add((null, Icon(effect.EffectId)));
+
+            changes.RemoveAll(change => change.from == null && change.to == null); // server-only effect, or no icon
+            if (changes.Count > 0) effectTags.Add(sceneUnit, changes);
+        }
+
+        bool Has(ActiveEffectView[] effects, int id, int stacks = 1) => System.Array.Exists(effects, e => e.EffectId == id && e.Stacks >= stacks);
+        Sprite Icon(int id) => scene.effectRegistry.Exists(id) ? scene.effectRegistry.Get(id).statusIcon : null;
     }
 
     public void UpdateVisualOnStateChange()
@@ -176,7 +243,7 @@ public class ClientVisualController : MonoBehaviour
         var state = scene?.clientInteractionSystem?.stateMachine?.currentState;
         ClearRange();
         RedrawRange();
-        ShowInspectPanel(false);
+        scene.InspectCard.Close();
         // scene.IsCenteringCell = false;
         scene.visualController.UpdateReadyUnitBar();
 
@@ -200,7 +267,6 @@ public class ClientVisualController : MonoBehaviour
         }
         else if (state is NoneState)
         {
-            ClearShadowBrute();
             ShowWaitButton(true);
             ShowCancelButton(false);
             ShowConfirmButton(false);
@@ -209,7 +275,6 @@ public class ClientVisualController : MonoBehaviour
         }
         else if (state is LockedInputState)
         {
-            ClearShadowBrute();
             ShowWaitButton(false);
             ShowCancelButton(false);
             ShowConfirmButton(false);
@@ -248,48 +313,6 @@ public class ClientVisualController : MonoBehaviour
     }
 
     // -------------------------------------------------------
-    // Hover Shadow
-    // -------------------------------------------------------
-
-    private List<GameObject> activeShadows = new List<GameObject>();
-
-    public void HoverShadow()
-    {
-        UnitData unit = session.GetUnitDataById(session.selectedUnitId);
-        if (unit == null || scene.movableTilemap == null) return;
-
-        var sceneUnit = scene.GetSceneUnitById(session.selectedUnitId);
-        if (sceneUnit == null || sceneUnit.hoverUnit == null) return;
-
-        Vector3Int cell = session.isTargetLocked
-            ? session.currentPreviewCell
-            : session.currentCellMouseOn;
-
-        cell.z = 1;
-
-        // Debug.Log($"Current previewing cell: {cell}");
-
-        if (!session.CurrentTargetableCells.Contains(cell))
-        {
-            ClearShadowBrute();
-            return;
-        }
-        // Debug.Log($"Cell is in CurrentTagetable cells");
-
-        GameObject shadow = sceneUnit.hoverUnit;
-        shadow.SetActive(true);
-        if (!activeShadows.Contains(shadow))
-            activeShadows.Add(shadow);
-        shadow.transform.position = scene.movableTilemap.GetCellCenterWorld(cell);
-    }
-    public void ClearShadowBrute()
-    {
-        foreach (var shadow in activeShadows)
-            if (shadow != null) shadow.SetActive(false);
-        activeShadows.Clear();
-    }
-
-    // -------------------------------------------------------
     //Center cell highlight
     // -------------------------------------------------------
 
@@ -298,65 +321,6 @@ public class ClientVisualController : MonoBehaviour
         scene.IsCenteringCell = true;
         scene.hoverHighlight.SetActive(true);
         scene.hoverHighlight.transform.position = scene.movableTilemap.GetCellCenterWorld(cell);
-    }
-
-    // Inspect panel — status effect variant (reuses the skill inspect fields)
-    public void ShowEffectInspect(ClientActiveEffectBase effect, ActiveEffectView view, UnitData unit)
-    {
-        int remaining = view.RemainingAt(session.Timeline.currentInstant);
-
-        scene.InspectPanel.SetActive(true);
-        scene.SkillName.text = string.IsNullOrEmpty(effect.statusName) ? effect.name : effect.statusName;
-        scene.EffectType.text = effect.isDebuff ? "Debuff" : "Buff";
-        scene.SkillDescription.text = effect.GetDescription(unit, scene.effectRegistry);
-        scene.SkillCost.text = view.IsPermanent ? "Permanent" : $"{remaining} instant{(remaining == 1 ? "" : "s")} left";
-        scene.StepMultiplier.text = "";
-        scene.SkillUsageText.text = "";
-    }
-
-    // Inspect panel
-    public void ShowInspectPanel(bool isShown, SkillDefinition skill = null)
-    {
-        if (!isShown || skill == null)
-        {
-            scene.InspectPanel.SetActive(false);
-            return;
-        }
-
-        UnitData unit = session.GetUnitDataById(session.selectedUnitId);
-        if (unit == null) return;
-        SkillUsageData[] usageCopy = unit.SkillUsages.Clone() as SkillUsageData[];
-
-        int index = -1;
-        for (int i = 0; i < usageCopy.Length; i++)
-        {
-            if (usageCopy[i].SkillId == skill.skillId)
-            {
-                index = i;
-                break;
-            }
-        }
-
-        scene.InspectPanel.SetActive(true);
-        scene.SkillName.text = skill.skillName;
-        scene.EffectType.text = skill.effectIds.Length > 0 ? scene.effectRegistry.Get(skill.effectIds[0]).InstantType.ToString() : "";
-        scene.SkillDescription.text = skill.description + " => ";
-        foreach (var effectId in skill.effectIds)
-        {
-            ClientActiveEffectBase effect = scene.effectRegistry.Get(effectId);
-            scene.SkillDescription.text += " " + effect.GetDescription(session.GetUnitDataById(session.selectedUnitId), scene.effectRegistry);
-        }
-        scene.SkillCost.text = Loc.Format(LocTables.ClientMatch, LocKeys.ClientMatch.SpCostFormat, skill.skillPointCost);
-        scene.StepMultiplier.text = Loc.Format(
-            LocTables.ClientMatch,
-            LocKeys.ClientMatch.StepCostFormat,
-            skill.stepCostMultiplier * unit.CurrentStepBase,
-            skill.stepCostMultiplier);
-
-        string unlimited = Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.Unlimited);
-        string totalLimit = skill.useLimitTotal > 0 ? usageCopy[index].UsageTotal + "/" + skill.useLimitTotal.ToString() : unlimited;
-        string instantLimit = skill.useLimitPerInstant < 0 ? unlimited : (index < 0 ? "0/" + skill.useLimitPerInstant : usageCopy[index].UsageThisInstant + "/" + skill.useLimitPerInstant);
-        scene.SkillUsageText.text = Loc.Format(LocTables.ClientMatch, LocKeys.ClientMatch.SkillUsageFormat, instantLimit, totalLimit);
     }
 
     // -------------------------------------------------------
@@ -383,31 +347,9 @@ public class ClientVisualController : MonoBehaviour
         if (isShown)
         {
             ActionMenuUI.SetActive(true);
-            UnitData unit = session.GetUnitDataById(session.selectedUnitId);
-
-            if (ActionMenuUI != null)
-            {
-                foreach (SkillSlotUI slot in ActionMenuUI.GetComponentsInChildren<SkillSlotUI>(true))
-                    slot.RefreshIcon();
-            }
-
-            CurrentUnitInfo.text = "Name: " + scene.unitPrefabRegistry.GetName(unit.UId)
-            + "\n HP: " + unit.CurrentHP.ToString() + " / " + unit.MaxHP.ToString()
-            + "\n SP: " + SkillPointToPlus(unit.CurrentSkillPoint, unit.MaxSkillPoint)
-            + "\n BaseStep: " + unit.CurrentStepBase.ToString() + " => NextStep: " + unit.NextStep.ToString();
-
-            if (unit.CurrentSkillPoint == unit.MaxSkillPoint)
-            {
-                CurrentUnitSpInfo.text = "";
-                SpCooldown.SetActive(false);
-            }
-            else
-            {
-                int regen = session.matchConfig.conseRegenCap - unit.ConsecutiveRegenInstants;
-                Debug.Log($"regen: {regen} conseRegenCap: {session.matchConfig.conseRegenCap} ConsecutiveRegenInstants: {unit.ConsecutiveRegenInstants}");
-                CurrentUnitSpInfo.text = regen.ToString();
-                SpCooldown.SetActive(true);
-            }
+            foreach (SkillSlotUI slot in ActionMenuUI.GetComponentsInChildren<SkillSlotUI>(true))
+                slot.RefreshIcon();
+            UnitInfo.Refresh();
         }
         else
         {
@@ -473,7 +415,7 @@ public class ClientVisualController : MonoBehaviour
             graphic.raycastTarget = false;
         }
 
-        bottomSkillIndicator.transform.SetAsLastSibling();
+        bottomSkillIndicator.transform.SetSiblingIndex(match.transform.GetSiblingIndex() + 1); // over the icon, under the badge
         bottomSkillIndicator.SetActive(true);
     }
 
@@ -494,19 +436,6 @@ public class ClientVisualController : MonoBehaviour
             bottomSkillIndicator.SetActive(false);
     }
 
-    public string SkillPointToPlus(int sp, int maxSp)
-    {
-        string result = "";
-        for (int i = 0; i < maxSp; i++)
-        {
-            if (i < sp)
-                result += "+";
-            else
-                result += "_";
-        }
-        return result;
-    }
-
     public void ShowConfirmButton(bool isShown)
     {
         bool show = session.IsMyTurn() && isShown;
@@ -516,45 +445,9 @@ public class ClientVisualController : MonoBehaviour
     }
 
     //-------------------------------------------------------
-    //CommandLogs display
+    // The server's log lines: they drive the auras and the eyes (the battle log has its own data: BattleLog.cs)
     //_______________________________________________________
     private string[] prevLogs = new string[0];
-    private readonly Dictionary<int, string> _unitNameCache = new Dictionary<int, string>();
-
-    private string ResolveUnitDisplayName(int uId)
-    {
-        if (session?.units != null)
-        {
-            for (int i = 0; i < session.units.Count; i++)
-            {
-                if (session.units[i].UId == uId)
-                {
-                    string liveName = scene?.unitPrefabRegistry != null
-                        ? scene.unitPrefabRegistry.GetName(uId)
-                        : null;
-                    if (!string.IsNullOrEmpty(liveName))
-                    {
-                        _unitNameCache[uId] = liveName;
-                        return liveName;
-                    }
-                }
-            }
-        }
-
-        if (_unitNameCache.TryGetValue(uId, out string cachedName) && !string.IsNullOrEmpty(cachedName))
-            return cachedName;
-
-        string registryName = scene?.unitPrefabRegistry != null
-            ? scene.unitPrefabRegistry.GetName(uId)
-            : null;
-        if (!string.IsNullOrEmpty(registryName))
-        {
-            _unitNameCache[uId] = registryName;
-            return registryName;
-        }
-
-        return $"Unit {uId}";
-    }
 
     private void ProcessAura(TimelineData timeline)
     {
@@ -658,46 +551,6 @@ public class ClientVisualController : MonoBehaviour
 
     public IEnumerator ApplyLogs(TimelineData timeline, int fromInstant = -1)
     {
-        int myTeam = session.GetMyTeam();
-
-        if (session?.units != null && scene?.unitPrefabRegistry != null)
-        {
-            foreach (var unit in session.units)
-            {
-                string name = scene.unitPrefabRegistry.GetName(unit.UId);
-                if (!string.IsNullOrEmpty(name))
-                    _unitNameCache[unit.UId] = name;
-            }
-        }
-
-        for (int i = 0; i < scene.CommandLogs.Length; i++)
-        {
-            if (i < timeline.timelinelog.Length)
-            {
-                string log = timeline.timelinelog[i];
-                if (myTeam != -1)
-                {
-                    log = log.Replace($"Team {myTeam} —", "[Your team]");
-                    log = log.Replace($"Team {1 - myTeam} —", "[Enemy team]");
-                }
-
-                // Replace all "Unit {uId}" tokens using live units first, then _unitNameCache / registry
-                // so defeated units removed from session.units never fall back to raw "Unit 3".
-                log = System.Text.RegularExpressions.Regex.Replace(
-                    log,
-                    @"\bUnit (\d+)\b",
-                    m => int.TryParse(m.Groups[1].Value, out int parsedUId)
-                        ? ResolveUnitDisplayName(parsedUId)
-                        : m.Value);
-
-                scene.CommandLogs[i].text = log;
-            }
-            else
-            {
-                scene.CommandLogs[i].text = "";
-            }
-        }
-
         ProcessAura(timeline);
         bool logsChanged = prevLogs.Length != timeline.timelinelog.Length;
         if (!logsChanged)
@@ -758,21 +611,6 @@ public class ClientVisualController : MonoBehaviour
         if (instantsLeft == 0) UpdateReadyUnitBar();
     }
 
-    public IEnumerator ShowCommandLog(bool isShow)
-    {
-        if (isShow)
-            leftCommandLogAnimator.Play("ScrollDown", 0, 0f);
-        else
-            leftCommandLogAnimator.Play("ScrollUp", 0, 0f);
-        if (isShow)
-            yield return new WaitForSeconds(0.35f);
-        foreach (var log in scene.CommandLogs)
-        {
-            log.gameObject?.SetActive(isShow);
-        }
-        scene.clientInteractionSystem.isScrolling = false;
-    }
-
     private int ExtractTeamFromLog(string log)
     {
         if (log.StartsWith("Team 0"))
@@ -788,16 +626,8 @@ public class ClientVisualController : MonoBehaviour
 
     public void StartUILoop()
     {
-        _unitNameCache.Clear();
-        if (session?.units != null && scene?.unitPrefabRegistry != null)
-        {
-            foreach (var unit in session.units)
-            {
-                string name = scene.unitPrefabRegistry.GetName(unit.UId);
-                if (!string.IsNullOrEmpty(name))
-                    _unitNameCache[unit.UId] = name;
-            }
-        }
+        shownEffects.Clear();
+        TargetMarker.Create(session, scene);
         StartCoroutine(UILoop());
     }
 
@@ -810,6 +640,9 @@ public class ClientVisualController : MonoBehaviour
         {
             if (instantCounterText != null)
                 instantCounterText.text = $"{session.Timeline.currentInstant - session.InstantsLeftToFlow}/{session.Timeline.maxInstant}";
+
+            UpdateNextUp();
+            ShowEffectChanges();
 
             // Status text
             if (instantStatusText != null)

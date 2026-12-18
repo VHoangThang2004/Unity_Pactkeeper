@@ -234,8 +234,8 @@ public class BattleTutorialStarter : MonoBehaviour
             if (vc.InstantCounterText != null)
                 EnsureTarget(vc.InstantCounterText.gameObject, "1", scenePrefix, plotPrefix);
 
-            if (vc.CurrentUnitInfo != null && vc.CurrentUnitInfo.transform.parent != null)
-                EnsureTarget(vc.CurrentUnitInfo.transform.parent.gameObject, "CharStat", scenePrefix, plotPrefix);
+            if (vc.UnitInfo != null)
+                EnsureTarget(vc.UnitInfo.gameObject, "CharStat", scenePrefix, plotPrefix);
 
             if (vc.OwnedReadyUnitCanvasGroups != null)
             {
@@ -260,17 +260,11 @@ public class BattleTutorialStarter : MonoBehaviour
                 EnsureTarget(vc.EnemyReadyUnitCanvasGroups[0].transform.parent.gameObject, "3", scenePrefix, plotPrefix);
             }
 
-            if (vc.LeftCommandLogAnimator != null && vc.LeftCommandLogAnimator.transform.parent != null)
-            {
-                var scrollBtn = vc.LeftCommandLogAnimator.transform.parent.Find("ScrollButton");
-                if (scrollBtn != null)
-                    EnsureTarget(scrollBtn.gameObject, "X", scenePrefix, plotPrefix);
-            }
             if (TutorialTargetRegistry.Get("X") == null)
             {
-                var scrollBtn = GameObject.Find("ScrollButton");
-                if (scrollBtn != null)
-                    EnsureTarget(scrollBtn, "X", scenePrefix, plotPrefix);
+                var logButton = GameObject.Find("BattleLogButton");
+                if (logButton != null)
+                    EnsureTarget(logButton, "X", scenePrefix, plotPrefix);
             }
 
             if (vc.ActionMenuUI != null)
@@ -281,10 +275,11 @@ public class BattleTutorialStarter : MonoBehaviour
             }
         }
 
-        if (scene.InspectPanel != null)
-            EnsureTarget(scene.InspectPanel, "InspectPanel", scenePrefix, plotPrefix);
-        if (scene.EffectType != null)
-            EnsureTarget(scene.EffectType.gameObject, "STYPE", scenePrefix, plotPrefix);
+        if (scene.InspectCard != null)
+        {
+            EnsureTarget(scene.InspectCard.gameObject, "InspectPanel", scenePrefix, plotPrefix);
+            EnsureTarget(scene.InspectCard.Kind.gameObject, "STYPE", scenePrefix, plotPrefix);
+        }
         if (scene.mainWeaponSkillSlot != null)
         {
             EnsureTarget(scene.mainWeaponSkillSlot.gameObject, "WSKILL", scenePrefix, plotPrefix);
@@ -1014,13 +1009,8 @@ public class BattleTutorialStarter : MonoBehaviour
         if (vc == null)
             return;
 
-        // Gently dim secondary HUD clusters not taught yet in C0_S1 (Command Log button + Timer bars)
-        if (vc.LeftCommandLogAnimator != null && vc.LeftCommandLogAnimator.transform.parent != null)
-        {
-            var scrollBtn = vc.LeftCommandLogAnimator.transform.parent.Find("ScrollButton");
-            if (scrollBtn != null)
-                DimHudObject(scrollBtn.gameObject, 0.25f);
-        }
+        // Gently dim secondary HUD clusters not taught yet in C0_S1 (battle log button + Timer bars)
+        DimHudObject(GameObject.Find("BattleLogButton"), 0.25f);
 
         var waitingLayout = GameObject.Find("WaitingTimeLayout");
         if (waitingLayout != null)

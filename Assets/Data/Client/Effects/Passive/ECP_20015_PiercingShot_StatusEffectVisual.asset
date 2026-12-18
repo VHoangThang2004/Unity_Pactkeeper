@@ -17,8 +17,16 @@ MonoBehaviour:
   baseValue: 0
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: 816128592, guid: c722d4f12c4a2ae4a8f9957e8677521a, type: 3}
+  statusIcon: {fileID: 21300000, guid: 5fbe4cb55652421de75c2ddf9b8e05c7, type: 3}
   statusName: Piercing Shot
   isDebuff: 0
   relatedEffectIds: 
   description: Consumes 1 stack to deal x2 damage
+  summary: "Next attack deals <b>\xD72</b> damage."
+  rules:
+  - kind: 0
+    text: 2 <b>Steady Aim</b> give 1
+  - kind: 3
+    text: 1 per attack that hits. A miss keeps it
+  maxStacks: 5
+  durationInstants: 0

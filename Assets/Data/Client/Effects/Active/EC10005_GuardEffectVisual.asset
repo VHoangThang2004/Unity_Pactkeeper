@@ -18,3 +18,9 @@ MonoBehaviour:
   aoePattern: {fileID: 11400000, guid: 235115d99fd872246920fa802a38bf9f, type: 2}
   isAoePatternFixed: 1
   swapSfx: {fileID: 8300000, guid: 40429332cf556424fa9a49ef7e8ebd87, type: 3}
+  summary: Swaps places with an ally.
+  rules:
+  - kind: 6
+    text: An ally next to the unit
+  maxStacks: 1
+  durationInstants: 0

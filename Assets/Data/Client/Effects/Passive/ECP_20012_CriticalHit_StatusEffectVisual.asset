@@ -17,8 +17,16 @@ MonoBehaviour:
   baseValue: 0
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: -6861387732611319425, guid: 9162f44894d31e84c91b3043b06b08c2, type: 3}
+  statusIcon: {fileID: 21300000, guid: 5813d69b75d2a11939f2ac5f6cc7d487, type: 3}
   statusName: Critical hit
   isDebuff: 0
   relatedEffectIds: 
   description: Doubles the damage
+  summary: "Attacks deal <b>\xD72</b> damage."
+  rules:
+  - kind: 0
+    text: Attack a tile below the Assassin
+  - kind: 3
+    text: "Never: every hit in this instant counts"
+  maxStacks: 1
+  durationInstants: 1

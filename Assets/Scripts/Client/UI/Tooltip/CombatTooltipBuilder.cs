@@ -359,9 +359,9 @@ public static class CombatTooltipBuilder
                 multNum *= mult;
                 bonusTags.Add($"Charging Strike x{mult}!");
             }
-            if (HasActiveEffect(attacker, EffectIdPiercingShot, out int psStacks))
+            if (HasActiveEffect(attacker, EffectIdPiercingShot, out _))
             {
-                int mult = 1 << Mathf.Clamp(psStacks, 1, 4);
+                const int mult = 2; // one stack per attack, the rest are saved
                 multNum *= mult;
                 bonusTags.Add($"Piercing Shot x{mult}!");
             }

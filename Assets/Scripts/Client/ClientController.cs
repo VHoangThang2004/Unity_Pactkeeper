@@ -5,6 +5,7 @@ using System.Text;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 /// <summary>
 /// Thin intersection layer. Starts client init, routes bridge RPCs to session,
@@ -274,7 +275,8 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
     void Update()
     {
         scene.cameraController.Move(scene.input.MoveInput, scene.input.IsFastMove);
-        scene.cameraController.Zoom(scene.input.ZoomInput);
+        if (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()) // over the UI the wheel scrolls the UI
+            scene.cameraController.Zoom(scene.input.ZoomInput);
     }
 
     // -------------------------------------------------------

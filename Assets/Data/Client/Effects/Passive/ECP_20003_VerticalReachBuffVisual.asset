@@ -20,3 +20,11 @@ MonoBehaviour:
   statusIcon: {fileID: -7953070661147143301, guid: 5c88c908152a80642aa56da03b4c668c, type: 3}
   statusName: Vertical Reach
   isDebuff: 0
+  summary: "Attacks and skills reach <b>1 tile further</b> up and down.\nMovement stays the same"
+  rules:
+  - kind: 0
+    text: Use <b>Sharp sight</b>
+  - kind: 2
+    text: Using it again fills it up
+  maxStacks: 1
+  durationInstants: 10

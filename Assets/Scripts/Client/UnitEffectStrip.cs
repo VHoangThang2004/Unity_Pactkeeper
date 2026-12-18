@@ -1,16 +1,19 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
-/// Row of status icons (buffs/debuffs/passives) for the currently selected unit — own or enemy.
+/// Wooden tray of status icons (buffs/debuffs/passives) for the currently selected unit — own or enemy.
+/// Lasting effects first, then a gold line, then the ones that run out.
 /// Data comes from UnitData.ActiveEffects (server-built: id + expiry instant only).
-/// Clicking an icon shows its name, description and remaining duration in the inspect panel.
+/// Clicking an icon opens its rule card.
 /// </summary>
 public class UnitEffectStrip : MonoBehaviour
 {
     [SerializeField] private ClientMatchSession session;
     [SerializeField] private ClientScene scene;
-    [SerializeField] private Transform iconContainer;
+    [SerializeField] private RectTransform tray;
+    [SerializeField] private RectTransform divider;
     [SerializeField] private EffectIconUI iconPrefab;
 
     private readonly List<EffectIconUI> icons = new();
@@ -38,26 +41,22 @@ public class UnitEffectStrip : MonoBehaviour
 
     void Rebuild(UnitData unit)
     {
-        int count = 0;
+        int count = 0, lasting = 0;
         if (unit?.ActiveEffects != null)
         {
-            foreach (var view in unit.ActiveEffects)
+            foreach (var view in unit.ActiveEffects.OrderBy(v => v.IsPermanent ? 0 : 1))
             {
                 if (!scene.effectRegistry.Exists(view.EffectId)) continue; // server-only effect with no client asset
                 var effect = scene.effectRegistry.Get(view.EffectId);
 
-                if (count == icons.Count) icons.Add(Instantiate(iconPrefab, iconContainer));
+                if (count == icons.Count) icons.Add(Instantiate(iconPrefab, tray));
                 int slotIndex = count;
                 var icon = icons[count++];
                 icon.gameObject.SetActive(true);
+                if (view.IsPermanent) lasting++;
 
                 var v = view; // capture
-                int unitId = unit.Id;
-                icon.Set(effect.statusIcon, v.RemainingAt(shownInstant), v.Stacks, () =>
-                {
-                    var current = session.GetUnitDataById(unitId);
-                    if (current != null) scene.visualController.ShowEffectInspect(effect, v, current);
-                });
+                icon.Set(effect.statusIcon, v.RemainingAt(shownInstant), v.Stacks, () => scene.InspectCard.ShowEffect(v.EffectId));
 
                 var targetGo = icon.Button != null ? icon.Button.gameObject : icon.gameObject;
                 var tt = targetGo.GetComponent<TutorialTarget>();
@@ -76,6 +75,8 @@ public class UnitEffectStrip : MonoBehaviour
             if (tt != null) tt.ClearRegistration();
             icons[i].gameObject.SetActive(false);
         }
-        iconContainer.gameObject.SetActive(count > 0);
+        divider.gameObject.SetActive(lasting > 0 && lasting < count);
+        divider.SetSiblingIndex(lasting);
+        tray.gameObject.SetActive(count > 0);
     }
 }

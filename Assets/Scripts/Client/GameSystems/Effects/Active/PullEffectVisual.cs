@@ -42,7 +42,9 @@ public class PullEffectVisual : ClientActiveEffectBase
         if (AudioManager.Instance != null && pullSfx != null)
             AudioManager.Instance.PlaySFX(pullSfx);
         targetSceneUnit.isResolvingAnimation = true;
+        targetSceneUnit.SetBarsMoving(true);
         yield return VinePull.Play(sourceSceneUnit, targetSceneUnit, scene.movableTilemap.GetCellCenterWorld(postTargetData.CurrentCell));
+        targetSceneUnit.SetBarsMoving(false);
         targetSceneUnit.isResolvingAnimation = false;
 
         yield return sourceSceneUnit.WaitSettled(1f);

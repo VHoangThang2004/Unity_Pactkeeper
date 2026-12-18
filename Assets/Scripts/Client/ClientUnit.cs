@@ -15,21 +15,19 @@ public class ClientUnit : MonoBehaviour
 {
     [Header("Visuals")]
     [SerializeField] public Sprite unitImg;
-    [SerializeField] public GameObject hoverUnit;
     [SerializeField] public Animator UnitAnimator;
-    [SerializeField] public Animator VFXAnimator;
-    [SerializeField] public GameObject VFXSprite;
     [SerializeField] public GameObject UnitAura;
 
     [SerializeField] private UnitBar hpBar;
-    [SerializeField] private UnitBar spBar;
 
     [Header("InitRefs")] //put here so notice when something is not initiallized
     private ClientMatchSession session;
     private ClientScene scene;
     public StepPlate StepPlate { get; private set; } // part of the shared UnitCanvas prefab
     private StepPopup stepPopup;                      // same
+    private SkillPointBar spBar;                      // same
     private int lastStepTotal = -1;                   // -1 = nothing read yet
+    private float previewStart;
 
     // -------------------------------------------------------
     // Data
@@ -63,10 +61,10 @@ public class ClientUnit : MonoBehaviour
         {
             hpBar.Init(unitData.MaxHP, BarType.EnemyHP);
         }
-        spBar.Init(unitData.MaxSkillPoint, BarType.SkillPoint);
         FaceHome();
         StepPlate = GetComponentInChildren<StepPlate>(true);
         stepPopup = GetComponentInChildren<StepPopup>(true);
+        spBar = GetComponentInChildren<SkillPointBar>(true);
         StepPlate?.SetTeam(session.IsMyUnit(unitId));
         UpdateStepUI();
         UpdateBars();
@@ -81,7 +79,7 @@ public class ClientUnit : MonoBehaviour
     // so: my units face right, enemies face left. Turning mirrors body + hover marker about the unit's
     // root axis (art is centred on x = 0 by SRPG/Normalize Unit Prefabs), so units turn in place.
     // The aura is a child of the body, so it flips with it.
-    // Bars/text (UnitCanvas) and the VFX sprite (directional AtkLeft/AtkRight) are never mirrored.
+    // Bars/text (UnitCanvas) are never mirrored.
     private bool facingRight = true;
     public bool FacingRight => facingRight;
 
@@ -90,11 +88,6 @@ public class ClientUnit : MonoBehaviour
         if (right == facingRight) return;
         facingRight = right;
         MirrorX(UnitAnimator != null ? UnitAnimator.transform : null);
-        if (hoverUnit != null) // turned in place: HoverShadow parks it on the previewed tile, so its position isn't ours to touch
-        {
-            Vector3 h = hoverUnit.transform.localScale;
-            hoverUnit.transform.localScale = new Vector3(-h.x, h.y, h.z);
-        }
     }
 
     /// <summary>Turns toward a world position; straight up/down keeps the current facing.</summary>
@@ -164,7 +157,7 @@ public class ClientUnit : MonoBehaviour
         AnimationClip clip = UnitAnimator.GetCurrentAnimatorClipInfo(0)[0].clip;
         float[] hits = Array.ConvertAll(Array.FindAll(clip.events, e => e.functionName == "Hit"), e => e.time);
         if (hits.Length == 0) hits = new[] { clip.length * 0.5f };
-        HitTime = hits[^1];
+        HitTime = hits[^1] / UnitAnimator.GetCurrentAnimatorStateInfo(0).speed; // the Physician's cast state runs at 2x
 
         SetInFront(true); // until the action is over, so bars never cover the swing
         float lungeStart = Mathf.Max(0f, hits[0] - LungeInTime);
@@ -239,7 +232,6 @@ public class ClientUnit : MonoBehaviour
     {
         isResolvingAnimation = true;
         if (UnitAura != null) UnitAura.SetActive(false);
-        if (hoverUnit != null) hoverUnit.SetActive(false);
         FadeBars(0f);
         if (!PlayAnim("Death")) yield break;
 
@@ -249,13 +241,15 @@ public class ClientUnit : MonoBehaviour
             yield return null;
     }
 
-    /// <summary>Walks to `end` facing the way it goes, then rests. `seconds` is at 1x battle speed.</summary>
+    /// <summary>Walks to `end` facing the way it goes, in front of every bar, then rests. `seconds` is at 1x battle speed.</summary>
     public IEnumerator WalkTo(Vector3 end, float seconds)
     {
         isResolvingAnimation = true;
         Vector3 start = transform.position;
         FaceToward(end);
         PlayAnim("Walk");
+        SetInFront(true);
+        SetBarsMoving(true);
 
         float t = 0f;
         while (t < 1f)
@@ -265,7 +259,8 @@ public class ClientUnit : MonoBehaviour
             yield return null;
         }
 
-        PlayAnim("Idle1");
+        PlayAnim("Idle1"); // also puts the body back behind the bars
+        SetBarsMoving(false);
         FaceHome();
         isResolvingAnimation = false;
     }
@@ -324,8 +319,6 @@ public class ClientUnit : MonoBehaviour
     {
         if (UnitAnimator != null)
             UnitAnimator.speed = UnitAnimationSpeed.Multiplier;
-        if (VFXAnimator != null)
-            VFXAnimator.speed = UnitAnimationSpeed.Multiplier;
     }
 
     IEnumerator AutoUpdate()
@@ -370,14 +363,33 @@ public class ClientUnit : MonoBehaviour
     // -------------------------------------------------------
     // UI
     // -------------------------------------------------------
+    public const float FeetY = -0.31f; // feet line relative to the tile centre, set by SRPG/Normalize Unit Prefabs
+
+    /// <summary>What the step plate shows right now.</summary>
+    public (int step, int debt, bool canAct, int? preview) Steps { get; private set; }
+    private (int points, int max, int progress, int needed)? skillPoints;
+    private int? skillPointPreview;
+
+    /// <summary>Shows this unit's steps and skill points on a second plate and bar (the info panel).</summary>
+    public void ShowOn(StepPlate plate, SkillPointBar bar)
+    {
+        plate.Show(Steps.step, Steps.debt, Steps.canAct, Steps.preview);
+        if (skillPoints is { } s) bar.Show(s.points, s.max, s.progress, s.needed);
+        bar.Preview(skillPointPreview);
+    }
+
     public void UpdateBars()
     {
         if (session == null || session.InstantsLeftToFlow > 0) return; // refills show once the clock has landed
         UnitData data = session.GetUnitDataById(unitId);
         if (data == null || hpBar == null) return;
         hpBar.UpdateValue(data.CurrentHP, data.MaxHP);
-        if (spBar != null)
-            spBar.UpdateValue(data.CurrentSkillPoint, data.MaxSkillPoint);
+        if (spBar == null) return;
+        // Any action breaks the recovery: the server starts counting from 0 again when this instant ends
+        bool recovering = data.CurrentSkillPoint < data.MaxSkillPoint && !Array.Exists(data.SkillUsages ?? Array.Empty<SkillUsageData>(), u => u.UsageThisInstant > 0);
+        var s = (data.CurrentSkillPoint, data.MaxSkillPoint, recovering ? data.ConsecutiveRegenInstants : -1, session.matchConfig.conseRegenCap);
+        skillPoints = s;
+        spBar.Show(s.Item1, s.Item2, s.Item3, s.Item4);
     }
 
     // Final blow: a killed unit vanishes from the session data, so nothing else ever sets its bar to 0
@@ -398,6 +410,20 @@ public class ClientUnit : MonoBehaviour
         barsFade = StartCoroutine(FadeBarsTo(alpha));
     }
 
+    private const float MovingBarsAlpha = 0.3f;
+    private const int BarsOrder = 11, MovingBarsOrder = 8; // bodies are 10, their aura 9
+
+    /// <summary>
+    /// While a unit moves its bars have nothing new to say (HP changes land afterwards): they fade, and slide under the units
+    /// it passes, whose own bars stay readable.
+    /// </summary>
+    public void SetBarsMoving(bool on)
+    {
+        if (hpBar == null) return;
+        FadeBars(on ? MovingBarsAlpha : 1f);
+        hpBar.GetComponentInParent<Canvas>().sortingOrder = on ? MovingBarsOrder : BarsOrder;
+    }
+
     private IEnumerator FadeBarsTo(float alpha)
     {
         while (!Mathf.Approximately(barsGroup.alpha, alpha))
@@ -409,6 +435,9 @@ public class ClientUnit : MonoBehaviour
 
     public bool IsHpBarSettled => hpBar == null || hpBar.IsSettled;
 
+    /// <summary>"-N" for steps taken away by a skill. Rising steps pop by themselves; falling ones are usually just the clock.</summary>
+    public void PopSteps(int change) => stepPopup?.Play(change);
+
     public void UpdateStepUI()
     {
         UnitData data = session.GetUnitDataById(unitId);
@@ -417,13 +446,33 @@ public class ClientUnit : MonoBehaviour
         // While the big clock runs, this ticks down with it, from the steps shown before (a unit that had none stays ready)
         int timeLeft = session.InstantsLeftToFlow, step = data.CurrentStep;
         if (timeLeft > 0) step = Mathf.Max(step, Mathf.Min(step + timeLeft, lastStepTotal));
-        StepPlate.Show(step, data.NextStep, canAct: !session.HasUsedMainAction(data));
+        if (step > 0) wasCounting = true;
+
+        // Target locked: blink between the steps now and what they would be after confirming, new number first
+        int total = data.CurrentStep + data.NextStep, after = session.StepsAfterConfirm(data);
+        int? pointsAfter = session.SkillPointsAfterConfirm(data);
+        if (after == total && pointsAfter == null) previewStart = Time.unscaledTime;
+        bool showAfter = Mathf.Repeat(Time.unscaledTime - previewStart, 0.9f) < 0.55f;
+
+        Steps = (step, data.NextStep, !session.HasUsedMainAction(data), showAfter && after != total ? after : null);
+        StepPlate.Show(Steps.step, Steps.debt, Steps.canAct, Steps.preview);
+        skillPointPreview = showAfter ? pointsAfter : null;
+        if (spBar != null) spBar.Preview(skillPointPreview);
         if (timeLeft > 0) return;
 
         // Steps left + steps owed: only a decision raises it. Ticking lowers it, and debt turning into countdown leaves it equal.
-        int total = data.CurrentStep + data.NextStep;
         if (lastStepTotal >= 0 && total > lastStepTotal) stepPopup?.Play(total - lastStepTotal);
         lastStepTotal = total;
+    }
+
+    private bool wasCounting; // counted down since its last "ready" hop
+
+    /// <summary>One small hop if this unit has just gone from counting down to ready.</summary>
+    public void HopIfReady()
+    {
+        if (!wasCounting || session.GetUnitDataById(unitId) is not { CurrentStep: 0 }) return;
+        wasCounting = false;
+        Bounce(3f / PixelCanvas.PixelsPerTile / transform.lossyScale.y, UnitAnimationSpeed.Duration(0.26f), onlyWhileIdle: false);
     }
 
     // -------------------------------------------------------
@@ -435,8 +484,13 @@ public class ClientUnit : MonoBehaviour
 
     public void PlayHoverBounce()
     {
-        if (!isActiveAndEnabled || isResolvingAnimation) return;
         if (session != null && session.SyncState != SyncStateValue.Idle) return;
+        Bounce(0.11f, 0.12f, onlyWhileIdle: true);
+    }
+
+    private void Bounce(float height, float duration, bool onlyWhileIdle)
+    {
+        if (!isActiveAndEnabled || isResolvingAnimation) return;
 
         Transform visualRoot = UnitAnimator != null ? UnitAnimator.transform : null;
         if (visualRoot == null) return;
@@ -448,7 +502,7 @@ public class ClientUnit : MonoBehaviour
         }
 
         StopHoverBounce();
-        hoverBounceRoutine = StartCoroutine(HoverBounceRoutine(visualRoot));
+        hoverBounceRoutine = StartCoroutine(HoverBounceRoutine(visualRoot, height, duration, onlyWhileIdle));
     }
 
     public void StopHoverBounce()
@@ -468,15 +522,13 @@ public class ClientUnit : MonoBehaviour
         }
     }
 
-    private IEnumerator HoverBounceRoutine(Transform visualRoot)
+    private IEnumerator HoverBounceRoutine(Transform visualRoot, float height, float duration, bool onlyWhileIdle)
     {
-        const float duration = 0.12f;
-        const float height = 0.11f;
         float elapsed = 0f;
 
         while (elapsed < duration)
         {
-            if (visualRoot == null || isResolvingAnimation || (session != null && session.SyncState != SyncStateValue.Idle))
+            if (visualRoot == null || isResolvingAnimation || (onlyWhileIdle && session != null && session.SyncState != SyncStateValue.Idle))
                 break;
 
             elapsed += Time.unscaledDeltaTime;

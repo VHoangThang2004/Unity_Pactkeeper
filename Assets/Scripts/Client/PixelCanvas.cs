@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -29,6 +30,8 @@ public class PixelCanvas
         Show();
     }
 
+    public void MoveTo(Vector3 topLeft) => go.transform.position = topLeft;
+
     public void Clear() => System.Array.Clear(pixels, 0, pixels.Length);
 
     public void Set(float x, float y, Color32 color)
@@ -42,6 +45,27 @@ public class PixelCanvas
         for (int j = Mathf.FloorToInt(y - radius); j <= Mathf.CeilToInt(y + radius); j++)
             for (int i = Mathf.FloorToInt(x - radius); i <= Mathf.CeilToInt(x + radius); i++)
                 if ((i - x) * (i - x) + (j - y) * (j - y) <= radius * radius) Set(i, j, color);
+    }
+
+    /// <summary>One bright pixel, or a small star.</summary>
+    public void Spark(float x, float y, bool big, Color32 core, Color32 glow)
+    {
+        Set(x, y, core);
+        if (!big) return;
+        Set(x + 1f, y, glow); Set(x - 1f, y, glow);
+        Set(x, y + 1f, glow); Set(x, y - 1f, glow);
+    }
+
+    /// <summary>Wipes the place of every unit's HP bars, so what crosses them passes behind.</summary>
+    public void ClearBars(List<ClientUnit> units)
+    {
+        foreach (ClientUnit unit in units)
+        {
+            if (unit == null) continue;
+            Vector3 p = (unit.transform.position - go.transform.position) * PixelsPerTile;
+            for (int y = 6; y <= 13; y++)
+                for (int x = -13; x <= 13; x++) Set(Mathf.Round(p.x) + x, Mathf.Round(-p.y) + y, default);
+        }
     }
 
     /// <summary>Lets what was drawn fall apart, pixel by pixel: 0 = whole, 1 = all gone.</summary>

@@ -20,3 +20,9 @@ MonoBehaviour:
   buffEffectIds: 214e0000
   drawSfx: {fileID: 8300000, guid: 300ee60e733661749b6adf6b29f4af10, type: 3}
   lockSfx: {fileID: 8300000, guid: a15d0dc5dad31a6478a079b396bb0249, type: 3}
+  summary: Attacks and skills reach <b>1 tile further</b> for 10 instants.
+  rules:
+  - kind: 6
+    text: The unit itself
+  maxStacks: 1
+  durationInstants: 0

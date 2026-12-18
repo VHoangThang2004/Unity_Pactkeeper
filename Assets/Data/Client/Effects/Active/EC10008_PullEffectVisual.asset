@@ -18,3 +18,9 @@ MonoBehaviour:
   aoePattern: {fileID: 11400000, guid: 235115d99fd872246920fa802a38bf9f, type: 2}
   isAoePatternFixed: 1
   pullSfx: {fileID: 8300000, guid: 6056cb6614a500f43985c0fd8a3f4bc4, type: 3}
+  summary: Pulls a unit towards the Druid, as close as it can get.
+  rules:
+  - kind: 6
+    text: Any unit in reach, friend or enemy
+  maxStacks: 1
+  durationInstants: 0

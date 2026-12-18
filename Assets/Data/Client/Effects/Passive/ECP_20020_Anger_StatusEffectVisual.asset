@@ -22,3 +22,11 @@ MonoBehaviour:
   isDebuff: 0
   relatedEffectIds: 354e0000
   description: Every 2 stacks convert into 1 "Fury"
+  summary: Does nothing by itself. Collect 2.
+  rules:
+  - kind: 0
+    text: "+1 when the Slayer takes damage"
+  - kind: 1
+    text: 2 turn into 1 <b>Fury</b>
+  maxStacks: 2
+  durationInstants: 0

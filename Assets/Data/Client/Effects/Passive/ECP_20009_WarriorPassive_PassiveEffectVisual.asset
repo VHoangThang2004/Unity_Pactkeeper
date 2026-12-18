@@ -17,8 +17,16 @@ MonoBehaviour:
   baseValue: 1
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: -1665685719539385126, guid: 0bfaddf56c089b542a5894f9fcafc89b, type: 3}
+  statusIcon: {fileID: 21300000, guid: ae65aedffcf9856526965a6ec229ab3e, type: 3}
   statusName: Assault
   isDebuff: 0
   relatedEffectIds: 2a4e0000364e0000
   description: Each time the Warrior uses his movement skill, gain 1 "Momentum". 3 Momentum convert into 1 "Charging Strike"
+  summary: Moving builds up to one huge hit.
+  rules:
+  - kind: 4
+    text: The Warrior uses the movement skill
+  - kind: 5
+    text: "+1 <b>Momentum</b>, and the timer of <b>Charging Strike</b> is full again"
+  maxStacks: 1
+  durationInstants: 0

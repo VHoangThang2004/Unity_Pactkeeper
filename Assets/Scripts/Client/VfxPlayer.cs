@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Spawns one-shot VFX from code (pooled), instead of borrowing the VFX sprite nested in each unit prefab.
-/// Uses the existing VFXSprite.prefab + VfxController, so every state name ("HitVFX", "ArrowTargetVFX", …) still works.
+/// Spawns one-shot VFX from code (pooled), never from inside a unit prefab.
+/// Uses the existing VFXSprite.prefab + VfxController, one state per effect.
 /// Any number can play at once — e.g. one impact per AoE target.
 /// </summary>
 public class VfxPlayer : MonoBehaviour

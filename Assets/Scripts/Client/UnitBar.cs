@@ -5,14 +5,12 @@ using UnityEngine.UI;
 
 public enum BarType
 {
-    SkillPoint,
     AllyHP,
     EnemyHP
 }
 
 /// <summary>
-/// Segmented tactical bar for unit HP & Skill Points.
-/// For HP bars (AllyHP / EnemyHP), provides full combat juice:
+/// Segmented tactical HP bar (skill points: SkillPointBar), with full combat juice:
 ///   1. Delayed Ghost / Afterimage trail bar that holds briefly then drains smoothly after taking damage.
 ///   2. Impact micro-shake + crisp white flash across the bar when hit.
 ///   3. Underdamped spring scale punch (swells out then rebounds like a spring).
@@ -24,6 +22,7 @@ public class UnitBar : MonoBehaviour
 {
     [SerializeField] private GameObject barContainer;
     [SerializeField] private GameObject barFillPrefab;
+    [SerializeField] private Image frame; // team colored rim around HP and skill points
 
     [Header("HP Combat Juice Settings")]
     [SerializeField] private float ghostHoldDuration = 0.26f;
@@ -40,7 +39,7 @@ public class UnitBar : MonoBehaviour
     private static readonly Color GhostTrailNew  = new Color(1.00f, 0.96f, 0.84f, 1f); // HP just lost: pale cream, clear of both team colors
     private static readonly Color GhostTrailEnd  = new Color(1.00f, 0.80f, 0.62f, 1f);
     private static readonly Color HealGlowMint   = new Color(0.68f, 1.00f, 0.84f, 1f);
-    private static readonly Color EmptySlotTrack = new Color(0.13f, 0.13f, 0.17f, 0.90f);
+    private static readonly Color EmptySlotTrack = new Color32(0x2A, 0x25, 0x31, 255);
 
     private class BarSlot
     {
@@ -48,6 +47,7 @@ public class UnitBar : MonoBehaviour
         public Image trackImage;
         public Image ghostImage;
         public Image mainImage;
+        public Image shineImage; // light pixel row along the top
     }
 
     private class SparkleMote
@@ -69,7 +69,6 @@ public class UnitBar : MonoBehaviour
     private BarType _barType;
     private Color TeamColor => _barType == BarType.AllyHP ? AllyColor : EnemyColor;
     private RectTransform _barRect;
-    private Image _teamRimImage;
     private Image _flashOverlayImage;
     private RectTransform _sparkleLayer;
     private TMP_FontAsset _cachedFont;
@@ -104,7 +103,6 @@ public class UnitBar : MonoBehaviour
 
     public int CurrentValue => _currentValue;
     public bool HasInitialValue => _hasInitialValue;
-    private bool IsHealthBar => _barType == BarType.AllyHP || _barType == BarType.EnemyHP;
 
     private void Awake()
     {
@@ -140,21 +138,9 @@ public class UnitBar : MonoBehaviour
         _numberTimer = 0f;
 
         ResetTransformImmediate();
-        if (IsHealthBar && barContainer != null)
-        {
-            var hlg = barContainer.GetComponent<HorizontalLayoutGroup>();
-            if (hlg != null)
-            {
-                hlg.padding = new RectOffset(3, 3, 3, 3);
-                hlg.spacing = 2.5f;
-            }
-        }
+        if (frame != null) frame.color = TeamColor;
         RebuildSlots(_maxValue);
-
-        if (IsHealthBar)
-        {
-            EnsureOverlayLayers();
-        }
+        EnsureOverlayLayers();
     }
 
     public void UpdateValue(int currentValue, int maxValue)
@@ -175,7 +161,7 @@ public class UnitBar : MonoBehaviour
             _displayLevel = currentValue;
             _ghostLevel = currentValue;
             _hasInitialValue = true;
-            RefreshVisualsImmediate();
+            RefreshHealthVisuals(0f);
             return;
         }
 
@@ -193,14 +179,6 @@ public class UnitBar : MonoBehaviour
             return;
 
         _currentValue = currentValue;
-
-        if (!IsHealthBar)
-        {
-            _displayLevel = currentValue;
-            _ghostLevel = currentValue;
-            RefreshSkillPointSlots();
-            return;
-        }
 
         int delta = currentValue - previousValue;
         if (delta < 0)
@@ -223,13 +201,13 @@ public class UnitBar : MonoBehaviour
     /// </summary>
     public void DropToZero()
     {
-        if (IsHealthBar && _hasInitialValue)
+        if (_hasInitialValue)
             UpdateValue(0, _maxValue);
     }
 
     /// <summary>True once the last hit/heal effect (bar and floating number) has fully played. A hidden bar counts as done.</summary>
     public bool IsSettled =>
-        !IsHealthBar || !isActiveAndEnabled
+        !isActiveAndEnabled
         || (_numberTimer <= 0f
             && _ghostLevel <= _currentValue && Mathf.Approximately(_displayLevel, _currentValue)
             && _flashTimer <= 0f && _shakeTimer <= 0f && _springTimer < 0f
@@ -277,7 +255,7 @@ public class UnitBar : MonoBehaviour
 
     private void Update()
     {
-        if (!_hasInitialValue || !IsHealthBar)
+        if (!_hasInitialValue)
             return;
 
         float dt = Time.deltaTime * UnitAnimationSpeed.Multiplier;
@@ -387,33 +365,6 @@ public class UnitBar : MonoBehaviour
             _baseLocalScale.z);
     }
 
-    private void RefreshVisualsImmediate()
-    {
-        if (!IsHealthBar)
-        {
-            RefreshSkillPointSlots();
-            return;
-        }
-
-        RefreshHealthVisuals(0f);
-    }
-
-    private void RefreshSkillPointSlots()
-    {
-        for (int i = 0; i < _slots.Count; i++)
-        {
-            var slot = _slots[i];
-            if (slot.trackImage != null) slot.trackImage.enabled = false;
-            if (slot.ghostImage != null) slot.ghostImage.enabled = false;
-            if (slot.mainImage != null)
-            {
-                slot.mainImage.enabled = i < _currentValue;
-                slot.mainImage.fillAmount = 1f;
-                slot.mainImage.color = Color.yellow;
-            }
-        }
-    }
-
     private void RefreshHealthVisuals(float dt)
     {
         if (_slots.Count == 0)
@@ -458,10 +409,10 @@ public class UnitBar : MonoBehaviour
             if (slot.mainImage != null)
             {
                 bool showMain = mainFill > 0.001f;
-                slot.mainImage.enabled = showMain;
+                slot.mainImage.enabled = slot.shineImage.enabled = showMain;
                 if (showMain)
                 {
-                    slot.mainImage.fillAmount = mainFill;
+                    slot.mainImage.fillAmount = slot.shineImage.fillAmount = mainFill;
 
                     Color segColor = TeamColor;
                     if (healGlowStrength > 0f && i >= _healStartValue && i < _healEndValue)
@@ -629,20 +580,6 @@ public class UnitBar : MonoBehaviour
 
         for (int i = 0; i < slotCount; i++)
         {
-            if (!IsHealthBar)
-            {
-                // Keep SP bar lightweight and identical to original layout
-                GameObject spFill = Instantiate(barFillPrefab, barContainer.transform);
-                Image spImg = spFill.GetComponent<Image>();
-                if (spImg != null)
-                {
-                    spImg.color = Color.yellow;
-                    spImg.enabled = true;
-                }
-                _slots.Add(new BarSlot { root = spFill, mainImage = spImg });
-                continue;
-            }
-
             var slotGo = new GameObject($"HpSlot_{i}", typeof(RectTransform));
             slotGo.layer = barContainer.layer;
             slotGo.transform.SetParent(barContainer.transform, false);
@@ -672,18 +609,26 @@ public class UnitBar : MonoBehaviour
                 mainImg.enabled = true;
             }
 
+            Image shineImg = CreateLayerFromTemplate("Shine", slotGo.transform);
+            if (shineImg != null)
+            {
+                ConfigureHorizontalFill(shineImg);
+                shineImg.sprite = GetOrCreateWhiteSprite();
+                shineImg.color = new Color(1f, 1f, 1f, 0.35f);
+                shineImg.rectTransform.anchorMin = new Vector2(0f, 1f - 1f / HeightInPixels);
+            }
+
             _slots.Add(new BarSlot
             {
                 root = slotGo,
                 trackImage = trackImg,
                 ghostImage = ghostImg,
-                mainImage = mainImg
+                mainImage = mainImg,
+                shineImage = shineImg
             });
         }
 
-        // Keep team rim behind all slots and flash/sparkles on top of all slots
-        if (_teamRimImage != null)
-            _teamRimImage.transform.SetAsFirstSibling();
+        // Keep flash/sparkles on top of all slots
         if (_flashOverlayImage != null)
             _flashOverlayImage.transform.SetAsLastSibling();
         if (_sparkleLayer != null)
@@ -726,26 +671,7 @@ public class UnitBar : MonoBehaviour
 
         Sprite whiteSpr = GetOrCreateWhiteSprite();
 
-        // 1. Subtle outer team border, continues the StepPlate rim around the bar
-        if (_teamRimImage == null)
-        {
-            var rimGo = CreateIgnoredOverlay("TeamRim", _barRect, new Vector2(-1.6f, -1.6f), new Vector2(1.6f, 1.6f));
-            rimGo.transform.SetAsFirstSibling();
-            _teamRimImage = rimGo.AddComponent<Image>();
-            _teamRimImage.sprite = whiteSpr;
-            _teamRimImage.raycastTarget = false;
-
-            // Inner dark mask so TeamRim appears purely as a crisp 1.6px outer border
-            var maskBg = CreateIgnoredOverlay("InnerFrameBg", rimGo.transform as RectTransform, new Vector2(1.6f, 1.6f), new Vector2(-1.6f, -1.6f));
-            var innerImg = maskBg.AddComponent<Image>();
-            innerImg.sprite = whiteSpr;
-            innerImg.color = new Color(0.04f, 0.04f, 0.06f, 1f);
-            innerImg.raycastTarget = false;
-        }
-
-        _teamRimImage.color = new Color(TeamColor.r, TeamColor.g, TeamColor.b, 0.55f);
-
-        // 2. Full-bar white impact flash overlay
+        // 1. Full-bar white impact flash overlay
         if (_flashOverlayImage == null)
         {
             var flashGo = CreateIgnoredOverlay("HitFlashOverlay", _barRect, Vector2.zero, Vector2.zero);
@@ -755,7 +681,7 @@ public class UnitBar : MonoBehaviour
             _flashOverlayImage.enabled = false;
         }
 
-        // 3. Sparkle container for heal motes
+        // 2. Sparkle container for heal motes
         if (_sparkleLayer == null)
         {
             var spGo = CreateIgnoredOverlay("HealSparkleLayer", _barRect, Vector2.zero, Vector2.zero);
@@ -816,18 +742,18 @@ public class UnitBar : MonoBehaviour
 
     // ── Procedural Sprites (zero external asset dependency) ───────────────────
 
+    private const int HeightInPixels = 5; // art pixels
     private static Sprite _shadedSprite;
 
-    /// <summary>Light top, dark bottom pixel rows, tinted with the team color.</summary>
+    /// <summary>Solid, with a darker bottom pixel row; tinted with the team color.</summary>
     private static Sprite GetOrCreateShadedSprite()
     {
         if (_shadedSprite != null) return _shadedSprite;
 
-        var tex = new Texture2D(1, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-        float[] rows = { 0.74f, 0.92f, 0.92f, 1f }; // bottom to top
-        for (int y = 0; y < rows.Length; y++) tex.SetPixel(0, y, new Color(rows[y], rows[y], rows[y], 1f));
+        var tex = new Texture2D(1, HeightInPixels, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < HeightInPixels; y++) tex.SetPixel(0, y, y == 0 ? new Color(0.72f, 0.72f, 0.72f) : Color.white);
         tex.Apply();
-        return _shadedSprite = Sprite.Create(tex, new Rect(0, 0, 1, 4), new Vector2(0.5f, 0.5f), 4f);
+        return _shadedSprite = Sprite.Create(tex, new Rect(0, 0, 1, HeightInPixels), new Vector2(0.5f, 0.5f), 4f);
     }
 
     private static Sprite GetOrCreateWhiteSprite()

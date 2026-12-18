@@ -146,7 +146,7 @@ public class TileHoverHighlighter : MonoBehaviour
             baseScale.z);
     }
 
-    private static Color ResolveColor(TileHoverContext context)
+    public static Color ResolveColor(TileHoverContext context)
     {
         switch (context)
         {

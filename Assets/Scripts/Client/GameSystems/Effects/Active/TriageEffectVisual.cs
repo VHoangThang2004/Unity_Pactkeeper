@@ -2,71 +2,52 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Triage!: thunder strikes the caster as its cast begins (charging up), then strikes the ally on the cast's Hit marker —
-/// who is jolted back into the ready queue, so the second strike is the bigger one and the eye ends on that unit.
+/// Triage!: while the Physician casts, a clock of light winds back behind the ally (TriageClock). On the cast's Hit marker
+/// it reaches zero: the steps change hands, "-N" floats off the ally and it is ready.
 /// Subclass of ApplyBuffEffectVisual so the existing asset keeps its fields (instant type, description).
 /// </summary>
 [CreateAssetMenu(fileName = "TriageEffectVisual", menuName = "SRPG/Effects/Client/Triage")]
 public class TriageEffectVisual : ApplyBuffEffectVisual
 {
-    [Header("Triage VFX")]
-    [SerializeField] private string strikeVfxState = "LightningVFX";
-    [SerializeField] private AudioClip thunderSfx;
-    [SerializeField] private Color casterFlash = new Color(0.55f, 0.85f, 1f); // electric blue
-    [SerializeField] private Color targetFlash = new Color(1f, 0.85f, 0.3f);  // gold: "you're ready"
-    [Tooltip("Bolt size vs the default VFX (default VFX is ~3.2 tiles tall). 0.5 ≈ 1.6 tiles.")]
-    [SerializeField] private float boltScale = 0.5f;
-    [Tooltip("Shift from the unit's tile centre, so the bolt's tip lands on the unit (units' feet sit at y = -0.4).")]
-    [SerializeField] private Vector2 boltOffset = new Vector2(0f, 0.3f);
+    [Header("Triage")]
+    [SerializeField] private AudioClip hitSfx;
+    [SerializeField] private Color allyGlow = new Color(1f, 0.96f, 0.78f);
 
     public override IEnumerator Replay(ResolveResult result, ClientScene scene, ClientMatchSession session)
     {
         ClientUnit caster = scene.GetSceneUnitById(result.SourceUnitId);
         if (caster == null) yield break;
 
-        ClientUnit target = null;
-        if (result.TargetCells != null && result.TargetCells.Count > 0)
-        {
-            UnitData targetData = session.GetUnitDataAt(result.TargetCells[0]);
-            if (targetData != null) target = scene.GetSceneUnitById(targetData.Id);
-        }
+        bool aimed = result.TargetCells != null && result.TargetCells.Count > 0;
+        UnitData allyData = aimed ? session.GetUnitDataAt(result.TargetCells[0]) : null;
+        ClientUnit ally = allyData != null ? scene.GetSceneUnitById(allyData.Id) : null;
+        Vector3 aim = aimed ? scene.movableTilemap.GetCellCenterWorld(result.TargetCells[0]) : caster.transform.position;
 
-        // One view of both units, so the camera never has to move between the strikes
-        Vector3 aim = result.TargetCells != null && result.TargetCells.Count > 0
-            ? scene.movableTilemap.GetCellCenterWorld(result.TargetCells[0])
-            : caster.transform.position;
-        yield return scene.cameraController.GlideTo((caster.transform.position + aim) / 2f);
+        // The server only moves steps between allies; anything else fizzles, so only the cast plays
+        int steps = allyData != null && session.IsMyUnit(allyData.Id) == session.IsMyUnit(result.SourceUnitId) ? allyData.CurrentStep : 0;
+
+        yield return scene.cameraController.GlideTo((caster.transform.position + aim) / 2f); // one view of both units
 
         caster.isResolvingAnimation = true;
         caster.FaceToward(aim);
 
-        // 1) Caster charges up
-        session.StartCoroutine(Strike(scene, caster, casterFlash, 0.45f, shakeTime: 0.2f, shakeMag: 0.08f));
-
-        // 2) The ally is jolted awake — bigger hit. The steps change hands at the same moment
-        Coroutine strike = null;
+        Coroutine clock = steps > 0 ? session.StartCoroutine(TriageClock.Play(aim, steps, caster, scene.GetAllSceneUnits())) : null;
         yield return caster.PlayToHit("Cast", lastHit =>
         {
             if (!lastHit) return;
             session.LandImpact(result);
-            if (target != null && target != caster)
-                strike = session.StartCoroutine(Strike(scene, target, targetFlash, 0.7f, shakeTime: 0.3f, shakeMag: 0.16f));
+            if (steps <= 0 || ally == null) return;
+            ally.PopSteps(-steps);
+            ally.Flash(allyGlow, 0.4f);
+            if (AudioManager.Instance != null && hitSfx != null) AudioManager.Instance.PlaySFX(hitSfx);
         });
-        if (strike != null) yield return strike;
+        if (clock != null)
+        {
+            yield return new WaitForSeconds(UnitAnimationSpeed.Duration(0.5f)); // once its light has faded
+            if (ally != null) ally.HopIfReady();
+            yield return clock;
+        }
         yield return caster.WaitSettled(1f);
         caster.isResolvingAnimation = false;
-    }
-
-    IEnumerator Strike(ClientScene scene, ClientUnit unit, Color flash, float flashTime, float shakeTime, float shakeMag)
-    {
-        if (AudioManager.Instance != null && thunderSfx != null)
-            AudioManager.Instance.PlaySFX(thunderSfx);
-        unit.Flash(flash, flashTime);
-        scene.cameraController.Shake(shakeTime, shakeMag);
-
-        if (scene.vfx != null)
-            yield return scene.vfx.Play(strikeVfxState, unit.transform.position + (Vector3)boltOffset, scale: boltScale, tint: flash); // bolt shares the unit's flash colour
-        else
-            yield return new WaitForSeconds(UnitAnimationSpeed.Duration(flashTime));
     }
 }

@@ -17,8 +17,16 @@ MonoBehaviour:
   baseValue: 1
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: -5150301510645063342, guid: 097e72f1e2a7c11428a4c6da392f3c16, type: 3}
+  statusIcon: {fileID: 21300000, guid: d9abd6608bc7e0a6b1cc12fb582dd38b, type: 3}
   statusName: Iron Body
   isDebuff: 0
   relatedEffectIds: 
   description: 'Next Damage received is capped at {baseValue} '
+  summary: "The next hit deals at most <b>{baseValue}</b> damage."
+  rules:
+  - kind: 0
+    text: At the end of an instant in which the Paladin acted
+  - kind: 3
+    text: After 1 hit
+  maxStacks: 1
+  durationInstants: 0

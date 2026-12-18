@@ -17,7 +17,15 @@ MonoBehaviour:
   baseValue: 1
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: 51280703014869614, guid: 75fee81a2679d044980ecb68f875f440, type: 3}
+  statusIcon: {fileID: 21300000, guid: ce6891d4df74b25de9f553321ada1044, type: 3}
   statusName: Bedside Manner
   isDebuff: 0
   description: After successfully healing an ally with missing HP, recover 1 SP.
+  summary: Healing pays back SP.
+  rules:
+  - kind: 4
+    text: The Physician heals an ally who is missing HP
+  - kind: 5
+    text: Get 1 SP back
+  maxStacks: 1
+  durationInstants: 0

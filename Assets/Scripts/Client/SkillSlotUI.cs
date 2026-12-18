@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
+using System.Collections.Generic;
 
 public class SkillSlotUI : MonoBehaviour
 {
@@ -13,18 +13,26 @@ public class SkillSlotUI : MonoBehaviour
 
     [Header("UI")]
     [SerializeField] private Image icon;
+    [SerializeField] private Image ring;
+    [SerializeField] private Sprite readyRing; // gold = can be used now
+    [SerializeField] private Sprite steelRing; // passive, or can't be used now
+
+    [Header("Why it can't be used (no badge on the passive slot)")]
+    [SerializeField] private RectTransform badge;
+    [SerializeField] private Image symbol;
+    [SerializeField] private Sprite lockSymbol;
+    [SerializeField] private Sprite noTargetSymbol;
+    [SerializeField] private RectTransform spBar; // one block per SP the skill costs
+    [SerializeField] private Image spOwned;
+    [SerializeField] private Image spMissing;
 
     public enum SkillSlotType { Weapon, Class, Trinket, UniquePassive, Movement }
 
-    private static readonly Color AvailableIconColor   = Color.white;
-    private static readonly Color UnavailableIconColor = new Color(0.42f, 0.42f, 0.46f, 0.78f);
-    private static readonly Color EmptySlotIconColor   = new Color(0.35f, 0.35f, 0.38f, 0.55f);
-    private static readonly Color TagStripBgColor      = new Color(0.08f, 0.06f, 0.06f, 0.86f);
+    private static readonly Color MissingYellow = new Color32(0xC7, 0x9A, 0x00, 255);
+    private static readonly Color MissingRed = new Color32(0xFF, 0x46, 0x3C, 255);
+    private static readonly Dictionary<Sprite, Sprite> fadedIcons = new();
 
     private Selectable _selectable;
-    private GameObject _unavailableTagRoot;
-    private Image _unavailableTagBg;
-    private TextMeshProUGUI _unavailableTagText;
 
     public int BoundSkillId => GetSkillId();
     public SkillSlotType SlotType => slotType;
@@ -104,107 +112,84 @@ public class SkillSlotUI : MonoBehaviour
         scene.clientInteractionSystem.HandleDecisionInspectSkill(skillId);
     }
 
+    private void Update()
+    {
+        // Missing SP blinks red, once per second
+        if (spMissing != null && spMissing.isActiveAndEnabled)
+            spMissing.color = Color.Lerp(MissingYellow, MissingRed, 0.5f - 0.5f * Mathf.Cos(Time.unscaledTime * 2f * Mathf.PI));
+    }
+
     public void RefreshIcon()
     {
         EnsureHoverTooltip();
+        UnitData unit = session.GetUnitDataById(session.selectedUnitId);
         int skillId = GetSkillId();
-        if (skillId <= 0)
-        {
-            if (icon != null)
-            {
-                icon.sprite = scene.visualController.noSkillIcon;
-                icon.color = EmptySlotIconColor;
-            }
-            SetUnavailableBadge(false, string.Empty, Color.white);
-            return;
-        }
-
-        SkillDefinition skill = scene.skillLibrary.Get(skillId);
-        if (icon != null)
-            icon.sprite = skill != null ? skill.icon : scene.visualController.noSkillIcon;
-
-        UnitData unit = session != null ? session.GetUnitDataById(session.selectedUnitId) : null;
+        SkillDefinition skill = skillId > 0 ? scene.skillLibrary.Get(skillId) : null;
         var availability = SkillAvailabilityChecker.Evaluate(session, scene, unit, skillId, slotType);
 
-        if (availability.CanUse || availability.Reason == SkillUnavailableReason.PassiveOnly)
-        {
-            if (icon != null) icon.color = AvailableIconColor;
-            SetUnavailableBadge(false, string.Empty, Color.white);
-        }
-        else
-        {
-            if (icon != null) icon.color = UnavailableIconColor;
-            bool showTag = !string.IsNullOrEmpty(availability.ShortTag);
-            SetUnavailableBadge(showTag, availability.ShortTag, availability.TagColor);
-        }
+        Sprite art = skill != null ? skill.icon : scene.visualController.noSkillIcon;
+        icon.sprite = availability.CanUse ? art : Faded(art);
+        ring.sprite = availability.CanUse && availability.Reason != SkillUnavailableReason.PassiveOnly ? readyRing : steelRing;
+        if (badge != null) ShowBadge(availability.Reason, unit, skill);
     }
 
-    private void EnsureUnavailableBadge()
+    // Only for a reason that belongs to this skill. When the whole unit can't act, the steel rings say enough
+    private void ShowBadge(SkillUnavailableReason reason, UnitData unit, SkillDefinition skill)
     {
-        if (_unavailableTagRoot != null)
-            return;
-
-        Transform parent = icon != null ? icon.transform : transform;
-        _unavailableTagRoot = new GameObject("AvailabilityBadge", typeof(RectTransform), typeof(Image));
-        _unavailableTagRoot.transform.SetParent(parent, false);
-
-        var rect = _unavailableTagRoot.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0.06f, 0.04f);
-        rect.anchorMax = new Vector2(0.94f, 0.30f);
-        rect.offsetMin = Vector2.zero;
-        rect.offsetMax = Vector2.zero;
-
-        _unavailableTagBg = _unavailableTagRoot.GetComponent<Image>();
-        _unavailableTagBg.color = TagStripBgColor;
-        _unavailableTagBg.raycastTarget = false;
-
-        var txtObj = new GameObject("TagText", typeof(RectTransform), typeof(TextMeshProUGUI));
-        txtObj.transform.SetParent(_unavailableTagRoot.transform, false);
-        var txtRect = txtObj.GetComponent<RectTransform>();
-        txtRect.anchorMin = Vector2.zero;
-        txtRect.anchorMax = Vector2.one;
-        txtRect.offsetMin = new Vector2(2f, 0f);
-        txtRect.offsetMax = new Vector2(-2f, 0f);
-
-        _unavailableTagText = txtObj.GetComponent<TextMeshProUGUI>();
-        _unavailableTagText.fontStyle = FontStyles.Bold;
-        _unavailableTagText.alignment = TextAlignmentOptions.Center;
-        _unavailableTagText.enableAutoSizing = true;
-        _unavailableTagText.fontSizeMin = 9f;
-        _unavailableTagText.fontSizeMax = 15f;
-        _unavailableTagText.textWrappingMode = TextWrappingModes.NoWrap;
-        _unavailableTagText.raycastTarget = false;
-
-        TMP_FontAsset font = TMP_Settings.defaultFontAsset;
-        if (font == null)
+        bool needsSp = reason == SkillUnavailableReason.NotEnoughSP;
+        symbol.sprite = reason switch
         {
-            var anyTmp = FindAnyObjectByType<TMP_Text>();
-            if (anyTmp != null) font = anyTmp.font;
+            SkillUnavailableReason.InstantLimitReached or SkillUnavailableReason.TotalLimitReached => lockSymbol,
+            SkillUnavailableReason.NoValidTarget => noTargetSymbol,
+            _ => null
+        };
+        symbol.gameObject.SetActive(symbol.sprite != null);
+        spBar.gameObject.SetActive(needsSp);
+        badge.gameObject.SetActive(needsSp || symbol.sprite != null);
+
+        // 1 unit = 1 art pixel; a block is 4 wide, plus the bar's closing edge
+        RectTransform content = symbol.rectTransform;
+        if (needsSp)
+        {
+            int cost = skill.skillPointCost, owned = unit.CurrentSkillPoint;
+            content = spBar;
+            SetWidth(spBar, cost * 4 + 1);
+            SetWidth(spOwned.rectTransform, owned * 4);
+            SetWidth(spMissing.rectTransform, (cost - owned) * 4);
         }
-        if (font != null)
-            _unavailableTagText.font = font;
+        else if (symbol.sprite != null)
+            symbol.SetNativeSize();
+        SetWidth(badge, content.sizeDelta.x + 6);
     }
 
-    private void SetUnavailableBadge(bool visible, string tag, Color color)
-    {
-        if (!visible)
-        {
-            if (_unavailableTagRoot != null && _unavailableTagRoot.activeSelf)
-                _unavailableTagRoot.SetActive(false);
-            return;
-        }
+    private static void SetWidth(RectTransform rect, float width) => rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
 
-        EnsureUnavailableBadge();
-        if (_unavailableTagText != null)
+    // The icon with 60% less colour and a little lighter, so it stays readable.
+    // Copied through the graphics card, because icon textures can't be read directly
+    private static Sprite Faded(Sprite art)
+    {
+        if (art == null) return null;
+        if (fadedIcons.TryGetValue(art, out Sprite faded) && faded != null) return faded;
+
+        var rt = RenderTexture.GetTemporary(art.texture.width, art.texture.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Graphics.Blit(art.texture, rt);
+        var before = RenderTexture.active;
+        RenderTexture.active = rt;
+        var copy = new Texture2D((int)art.rect.width, (int)art.rect.height, TextureFormat.RGBA32, false) { filterMode = art.texture.filterMode };
+        copy.ReadPixels(art.rect, 0, 0, false);
+        RenderTexture.active = before;
+        RenderTexture.ReleaseTemporary(rt);
+
+        var pixels = copy.GetPixels32();
+        for (int i = 0; i < pixels.Length; i++)
         {
-            _unavailableTagText.text = tag;
-            _unavailableTagText.color = color;
+            Color32 p = pixels[i];
+            float grey = 0.3f * p.r + 0.59f * p.g + 0.11f * p.b;
+            byte Soft(byte c) => (byte)Mathf.Lerp(Mathf.Lerp(c, grey, 0.6f), 150f, 0.3f);
+            pixels[i] = new Color32(Soft(p.r), Soft(p.g), Soft(p.b), p.a);
         }
-        if (_unavailableTagRoot != null)
-        {
-            _unavailableTagRoot.transform.SetAsLastSibling();
-            if (!_unavailableTagRoot.activeSelf)
-                _unavailableTagRoot.SetActive(true);
-        }
+        copy.SetPixels32(pixels);
+        copy.Apply();
+        return fadedIcons[art] = Sprite.Create(copy, new Rect(0, 0, copy.width, copy.height), new Vector2(0.5f, 0.5f), art.pixelsPerUnit);
     }
 }

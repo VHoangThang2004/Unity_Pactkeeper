@@ -17,8 +17,18 @@ MonoBehaviour:
   baseValue: 0
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: -3298626994855174906, guid: f0755046c4fe15c438ef6090218e0257, type: 3}
+  statusIcon: {fileID: 21300000, guid: 5174553d2f39ba0e685d20b90d46c4d3, type: 3}
   statusName: Charging Strike
   isDebuff: 0
   relatedEffectIds: 
   description: Next attack deals x2 damage per stack (x2 / x4 / x8), consuming all stacks. Lasts 4 instants; gaining Momentum resets the duration
+  summary: "Next attack deals <b>\xD7{power}</b> damage.\n\xD72 for each stack: \xD72, \xD74, \xD78"
+  rules:
+  - kind: 0
+    text: 3 <b>Momentum</b> give 1
+  - kind: 2
+    text: Every move fills it up again. At 0, all stacks are lost
+  - kind: 3
+    text: All stacks at once, when an attack hits. A miss keeps them
+  maxStacks: 3
+  durationInstants: 4

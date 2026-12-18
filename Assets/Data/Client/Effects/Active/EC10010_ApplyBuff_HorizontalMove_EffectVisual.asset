@@ -24,3 +24,9 @@ MonoBehaviour:
   extraVfxState: 
   extraVfxScale: 0.5
   castSfx: {fileID: 8300000, guid: aa8c07c21ea212f43b06bdd1c93eefb7, type: 3}
+  summary: The movement skill reaches <b>1 tile further</b> left and right for 10 instants.
+  rules:
+  - kind: 6
+    text: The unit itself
+  maxStacks: 1
+  durationInstants: 0

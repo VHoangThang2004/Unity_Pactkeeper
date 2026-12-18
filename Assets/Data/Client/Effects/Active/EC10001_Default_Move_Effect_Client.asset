@@ -18,3 +18,9 @@ MonoBehaviour:
   aoePattern: {fileID: 11400000, guid: 235115d99fd872246920fa802a38bf9f, type: 2}
   isAoePatternFixed: 1
   moveSfx: {fileID: 8300000, guid: f44c8a0a76137fa42b6024ad7899b74b, type: 3}
+  summary: Moves the unit to another tile.
+  rules:
+  - kind: 6
+    text: An empty tile in reach
+  maxStacks: 1
+  durationInstants: 0

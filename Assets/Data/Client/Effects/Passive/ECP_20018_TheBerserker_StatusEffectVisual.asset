@@ -17,8 +17,16 @@ MonoBehaviour:
   baseValue: 1
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: -7227336198054125359, guid: e402154e836b33f4c97dd9c05d04945f, type: 3}
+  statusIcon: {fileID: 21300000, guid: 14d7b83979f56fdfab2dfea8a8cb8add, type: 3}
   statusName: The Berserker
   isDebuff: 0
   relatedEffectIds: 334e0000344e0000354e0000
   description: After the taking damage, gains 1 Hot Blooded and 1 Anger
+  summary: Getting hurt makes the Slayer stronger.
+  rules:
+  - kind: 4
+    text: The Slayer takes damage
+  - kind: 5
+    text: Gain <b>Hot Blooded</b> and +1 <b>Anger</b>. 2 Anger turn into <b>Fury</b>
+  maxStacks: 1
+  durationInstants: 0

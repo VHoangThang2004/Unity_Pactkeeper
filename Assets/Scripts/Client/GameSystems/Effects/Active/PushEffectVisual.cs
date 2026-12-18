@@ -70,6 +70,7 @@ public class PushEffectVisual : ClientActiveEffectBase
         IEnumerator Fly()
         {
             bool blocked = (end - start).sqrMagnitude < 0.01f;
+            target.SetBarsMoving(true);
             for (float t = 0f; t < 1f; t += Time.deltaTime / UnitAnimationSpeed.Duration(flyTime))
             {
                 target.transform.position = blocked
@@ -78,6 +79,7 @@ public class PushEffectVisual : ClientActiveEffectBase
                 yield return null;
             }
             target.transform.position = end;
+            target.SetBarsMoving(false);
             target.isResolvingAnimation = false;
         }
     }

@@ -17,8 +17,16 @@ MonoBehaviour:
   baseValue: 0
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: -3484512277499943044, guid: 356038fcb311d5d45949a29fe3202c95, type: 3}
+  statusIcon: {fileID: 21300000, guid: 55e43eabbae93745100505898f5999ff, type: 3}
   statusName: Shoot it till you hit it!
   isDebuff: 0
   relatedEffectIds: 2e4e0000
   description: After using normal attack, gain 1 "Steady Aim"
+  summary: "Keep shooting: every second attack loads a strong one."
+  rules:
+  - kind: 4
+    text: The Archer attacks, hit or miss
+  - kind: 5
+    text: "+1 <b>Steady Aim</b>"
+  maxStacks: 1
+  durationInstants: 0

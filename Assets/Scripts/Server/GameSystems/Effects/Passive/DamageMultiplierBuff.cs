@@ -2,7 +2,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Status: the owner's attacks deal `multiplierPercent`% damage PER STACK (200 = ×2, 3 stacks = ×8), applied as a
+/// Status: the owner's attacks deal `multiplierPercent`% damage PER STACK IT USES (200 = ×2, 3 stacks = ×8), applied as a
 /// pipeline multiplier (multiplies with other multipliers). Not consumed by attacking — it lasts for its duration.
 /// Re-granting adds a stack (up to Max Stacks) and refreshes the duration; all stacks share that duration.
 /// Removal options (combine as needed): duration, Stacks Lost Per Instant, Stacks Lost On Trigger (after an attack it boosted).
@@ -18,7 +18,9 @@ public class DamageMultiplierBuff : ServerPassiveEffectBase
 
     public override void OnPreDamageDealt(ServerMatchSession session, UnitData owner, ActiveEffectInstance inst, ref DamageContext ctx)
     {
-        for (int i = 0; i < inst.stacks; i++)
+        // An attack is boosted by the stacks it uses up: Piercing Shot spends 1 (×2) and saves the rest, Charging Strike spends all
+        int used = stacksLostOnTrigger > 0 ? Mathf.Min(stacksLostOnTrigger, inst.stacks) : inst.stacks;
+        for (int i = 0; i < used; i++)
             ctx.Multiply(multiplierPercent);
     }
 

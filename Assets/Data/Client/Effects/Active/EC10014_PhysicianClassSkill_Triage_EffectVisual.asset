@@ -25,8 +25,11 @@ MonoBehaviour:
   buffEffectIds: 
   descriptionOverride: This unit takes all of the ally's remaining steps; the ally
     becomes <u>ready</u> immediately.
-  strikeVfxState: LightningVFX
-  thunderSfx: {fileID: 8300000, guid: 63b7ec90cf89f7845be334ec39202cd0, type: 3}
-  casterFlash: {r: 1, g: 0.54901963, b: 0.9968292, a: 1}
-  targetFlash: {r: 0.71653575, g: 1, b: 0.2980392, a: 1}
-  beatBetweenStrikes: 0.15
+  hitSfx: {fileID: 8300000, guid: 344f97449c2ea7644888b0b2e58a2677, type: 3}
+  allyGlow: {r: 1, g: 0.96, b: 0.78, a: 1}
+  summary: Takes over all the steps an ally still has to wait, so the ally is ready now.
+  rules:
+  - kind: 6
+    text: An ally next to the unit who is still counting down
+  maxStacks: 1
+  durationInstants: 0

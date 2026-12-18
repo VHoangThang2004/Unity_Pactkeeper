@@ -18,3 +18,9 @@ MonoBehaviour:
   aoePattern: {fileID: 11400000, guid: 235115d99fd872246920fa802a38bf9f, type: 2}
   isAoePatternFixed: 0
   hitSfx: {fileID: 8300000, guid: d8b951e8256928549a01f59b34badbee, type: 3}
+  summary: "Deals <b>{damage}</b> damage."
+  rules:
+  - kind: 6
+    text: Any tile in reach. Hits the enemy who stands there when it lands
+  maxStacks: 1
+  durationInstants: 0

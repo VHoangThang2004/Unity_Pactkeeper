@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// </summary>
 public class PixelNumber : MonoBehaviour
 {
-    [Tooltip("0-9, then +")]
+    [Tooltip("0-9, then +, then -")]
     [SerializeField] private Sprite[] glyphs;
     [Tooltip("Distance between digits, in art pixels")]
     [SerializeField] private int advance = 5;
@@ -26,7 +26,7 @@ public class PixelNumber : MonoBehaviour
         {
             slots[i].enabled = i < length;
             if (i >= length) continue;
-            slots[i].sprite = glyphs[number[i] == '+' ? 10 : number[i] - '0'];
+            slots[i].sprite = glyphs[number[i] == '+' ? 10 : number[i] == '-' ? 11 : number[i] - '0'];
             // Centred, rounded to a whole pixel so digits never fall between the surrounding art's pixels
             slots[i].rectTransform.anchoredPosition = new Vector2(Mathf.Floor((i - (length - 1) * 0.5f) * advance), 0f);
         }

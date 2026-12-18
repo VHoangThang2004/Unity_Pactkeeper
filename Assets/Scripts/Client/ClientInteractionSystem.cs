@@ -103,7 +103,7 @@ public class ClientInteractionSystem : MonoBehaviour
         }
     }
 
-    public bool isScrolling = false;
+    public bool IsLocked => stateMachine.currentState is LockedInputState;
     private Vector3Int lastHoveredTileCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
     private TileHoverHighlighter tileHoverHighlighter;
     private readonly object _gridTooltipOwner = new object();
@@ -147,15 +147,6 @@ public class ClientInteractionSystem : MonoBehaviour
         }
 
         return TileHoverContext.Neutral;
-    }
-
-    public void OnScrollButtonClicked()
-    {
-        if (isScrolling) return;
-        isScrolling = true;
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayUI(UISfxType.TabOpen);
-        StartCoroutine(scene.visualController.ShowCommandLog(!scene.CommandLogs[0].IsActive()));
     }
 
     public void HandleTileHover()

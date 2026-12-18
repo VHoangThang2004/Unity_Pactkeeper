@@ -17,8 +17,16 @@ MonoBehaviour:
   baseValue: 0
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: 1694975932, guid: 7cae032dfabd6ea4786201d94dad0632, type: 3}
+  statusIcon: {fileID: 21300000, guid: 2f32e3c7db2e38f1b6bfb72d29150d2f, type: 3}
   statusName: Catastrophe naturelle!
   isDebuff: 0
   relatedEffectIds: 
   description: Next attack targets all enemies within reach
+  summary: Next weapon attack hits <b>every enemy</b> in reach.
+  rules:
+  - kind: 0
+    text: Use the class skill
+  - kind: 3
+    text: By the next weapon attack that reaches an enemy
+  maxStacks: 1
+  durationInstants: 0

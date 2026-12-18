@@ -18,6 +18,14 @@ MonoBehaviour:
   aoePattern: {fileID: 11400000, guid: 235115d99fd872246920fa802a38bf9f, type: 2}
   isAoePatternFixed: 1
   statusIcon: {fileID: -5714942852996727713, guid: 35e61c67388eef94bb1afc8b3379667c, type: 3}
-  statusName: 
+  statusName: Movement vertical
   isDebuff: 0
   relatedEffectIds: 
+  summary: The movement skill reaches <b>1 tile further</b> up and down.
+  rules:
+  - kind: 0
+    text: Use <b>Strut</b>
+  - kind: 2
+    text: Using it again fills it up
+  maxStacks: 1
+  durationInstants: 10

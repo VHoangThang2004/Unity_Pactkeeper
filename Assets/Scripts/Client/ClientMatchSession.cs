@@ -44,6 +44,8 @@ public class ClientMatchSession : MonoBehaviour
     /// </summary>
     public int InstantsLeftToFlow { get; set; }
 
+    public BattleLog BattleLog { get; private set; }
+
     public bool ResistInteractionState() => SyncState != SyncStateValue.Idle;
     public bool MaintainInteractionState() => SyncState == SyncStateValue.Idle;
 
@@ -150,7 +152,12 @@ public class ClientMatchSession : MonoBehaviour
             scene.clientInteractionSystem.StopDecisionSpam();
 
         int instantsToFlow = fromInstant >= 0 && before.HasTimeline ? Mathf.Max(0, before.Timeline.currentInstant - fromInstant) : 0;
-        if (instantsToFlow > 0) yield return new WaitForSeconds(timeFlowHold); // before the new data, so the board still shows how the last instant ended
+        if (instantsToFlow > 0) // before the new data, so the board still shows how the last instant ended
+        {
+            BattleLog?.CancelWaiting();
+            yield return new WaitForSeconds(timeFlowHold);
+            yield return scene.visualController.WaitForEffectTags();
+        }
 
         if (before.HasMapId) LoadMapData(before.MapId);
         InstantsLeftToFlow = instantsToFlow;
@@ -166,8 +173,11 @@ public class ClientMatchSession : MonoBehaviour
         ApplyDecisionRequest(decision);
         scene.visualController.UpdateReadyUnitBar();
 
+        BattleLog ??= new BattleLog(this, scene);
+        BattleLog.ReadOrders(joinedNow: fromInstant < 0);
         yield return scene.visualController.ApplyLogs(before.Timeline, fromInstant);
         InstantsLeftToFlow = 0; // also when no clock was shown
+        foreach (ClientUnit unit in scene.spawnedUnits) unit.HopIfReady(); // the board is bright again
         Debug.Log($"[ClientMatchSession] Logs applied for snapshot token {token}");
 
         if (resolve.HasResolve)
@@ -244,6 +254,8 @@ public class ClientMatchSession : MonoBehaviour
 
         foreach (var result in LastResolve.ResolveResults)
         {
+            yield return scene.visualController.WaitForEffectTags(); // what the last one changed
+
             // Play visual
             var effectVisual = scene.effectRegistry.Get(result.EffectId);
 
@@ -296,6 +308,7 @@ public class ClientMatchSession : MonoBehaviour
         // Snapshot active passive/status effects before applying resolve data to detect passive procs
         bool isDirectBuffCast = scene.effectRegistry.Get(result.EffectId) is ApplyBuffEffectVisual;
         var preProcStacks = CapturePassiveEffectStacks();
+        var unitsBefore = new List<UnitData>(units);
 
         // Apply data
         if (result.Partial.HasMapId && result.Partial.HasTeams &&
@@ -305,6 +318,7 @@ public class ClientMatchSession : MonoBehaviour
             ApplyPartialSnapshot(result.Partial);
 
         RefreshAllSceneUnitBars();
+        BattleLog?.Land(result, unitsBefore);
 
         if (!isDirectBuffCast && HasNewPassiveProc(preProcStacks) && AudioManager.Instance != null)
             AudioManager.Instance.PlayCombat(CombatSfxType.PassiveProc, 0.85f);
@@ -469,6 +483,56 @@ public class ClientMatchSession : MonoBehaviour
                     return true;
         }
         return false;
+    }
+
+    /// <summary>Steps left + owed. With a target locked: what they would be if the player confirmed now.</summary>
+    public int StepsAfterConfirm(UnitData unit)
+    {
+        int now = unit.CurrentStep + unit.NextStep;
+        if (!IsAboutToAct(out UnitData caster, out SkillDefinition skill)) return now;
+
+        // Triage: the ally's steps move over to the caster (same rule as TriageEffectServer)
+        UnitData relieved = null;
+        foreach (int effectId in skill.effectIds)
+            if (scene.effectRegistry.Get(effectId) is TriageEffectVisual)
+                relieved = GetUnitDataAt(currentPreviewCell);
+        if (relieved != null && (relieved == caster || IsMyUnit(relieved.Id) != IsMyUnit(caster.Id))) relieved = null;
+
+        if (unit == relieved) return unit.NextStep;
+        if (unit != caster || caster.CurrentStepBase <= 0) return now;
+
+        // The server rounds the whole instant's cost once, so the multiplier spent so far is worked out from the steps owed.
+        // (Counting skill uses would be wrong: the Assassin's Limit break resets its move.)
+        // ponytail: exact while every stepCostMultiplier is a multiple of 0.25 and the base is above 4; else send NextStepMultiplier
+        float spent = Mathf.Round(4f * caster.NextStep / caster.CurrentStepBase) / 4f;
+        int owed = Mathf.RoundToInt(caster.CurrentStepBase * (spent + skill.stepCostMultiplier));
+        return caster.CurrentStep + owed + (relieved?.CurrentStep ?? 0);
+    }
+
+    // A target is locked: only the confirmation is missing
+    private bool IsAboutToAct(out UnitData caster, out SkillDefinition skill)
+    {
+        (caster, skill) = (null, null);
+        if (!isTargetLocked || !isUnitReady(selectedUnitId)) return false;
+        caster = GetUnitDataById(selectedUnitId);
+        skill = scene.skillLibrary.Get(currentSkillId);
+        return caster != null && skill != null;
+    }
+
+    private const int PhysicianPassiveId = 20006;
+
+    /// <summary>The skill points this unit would have if the player confirmed now. Null = it isn't the one about to act.</summary>
+    public int? SkillPointsAfterConfirm(UnitData unit)
+    {
+        if (!IsAboutToAct(out UnitData caster, out SkillDefinition skill) || unit != caster) return null;
+        int after = Mathf.Max(0, unit.CurrentSkillPoint - skill.skillPointCost);
+
+        // Physician passive: healing an ally who is hurt gives 1 SP, after the cost is paid (same rule as PhysicianPassive)
+        if (System.Array.Exists(unit.ActiveEffects ?? System.Array.Empty<ActiveEffectView>(), e => e.EffectId == PhysicianPassiveId)
+            && System.Array.Exists(skill.effectIds, id => scene.effectRegistry.Get(id) is NormalHealEffectVisual)
+            && GetUnitDataAt(currentPreviewCell) is { } target && target.CurrentHP < target.MaxHP && IsMyUnit(target.Id) == IsMyUnit(unit.Id))
+            after = Mathf.Min(after + 1, unit.MaxSkillPoint);
+        return after;
     }
 
     public bool isUnitReady(int unitId)

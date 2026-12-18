@@ -26,12 +26,7 @@ public class ClassSkillAssasinEffectClient : ClientActiveEffectBase
 
         yield return scene.cameraController.GlideTo(sceneUnit.transform.position);
 
-        if (sceneUnit.VFXAnimator != null)
-        {
-            sceneUnit.VFXAnimator.SetBool("IsIdling", false);
-            sceneUnit.VFXAnimator.Play("SpellSourceVFX", 0, 0f);
-
-        }
+        session.StartCoroutine(PlayCastRings(scene, sceneUnit));
 
         // Power spike: red flash + jolt, then a quick second pulse — reads as "limits broken"
         if (AudioManager.Instance != null && spikeSfx != null) AudioManager.Instance.PlaySFX(spikeSfx);
@@ -43,11 +38,5 @@ public class ClassSkillAssasinEffectClient : ClientActiveEffectBase
         scene.cameraController.Shake(0.12f, 0.06f);
 
         yield return new WaitForSeconds(Mathf.Max(0f, UnitAnimationSpeed.Duration(resolveDuration) - pulseGap));
-        if (sceneUnit.VFXAnimator != null)
-        {
-            sceneUnit.VFXAnimator.SetBool("IsIdling", true);
-            sceneUnit.VFXAnimator.Play("NoEffect", 0, 0f);
-
-        }
     }
 }

@@ -29,7 +29,6 @@ public class ClientScene : MonoBehaviour
     [SerializeField] public SkillLibrary skillLibrary;
     [SerializeField] public UnitPrefabRegistry unitPrefabRegistry;
     [SerializeField] public ClientEffectRegistry effectRegistry;
-    [SerializeField] public RopeLine ropeLine;
     [SerializeField] public VfxPlayer vfx; // spawns effect VFX from code (pooled)
     //UI
     [SerializeField] public LoadingScreen loadingScreen;
@@ -37,16 +36,9 @@ public class ClientScene : MonoBehaviour
     [SerializeField] public SkillSlotUI classSkillSlot;
     [SerializeField] public SkillSlotUI trinketSkillSlot;
     [SerializeField] public SkillSlotUI uniquePassiveSlot;
-    [SerializeField] public TextMeshProUGUI[] CommandLogs;
 
     //Inspect panel
-    [SerializeField] public GameObject InspectPanel;
-    [SerializeField] public TextMeshProUGUI SkillName;
-    [SerializeField] public TextMeshProUGUI EffectType;
-    [SerializeField] public TextMeshProUGUI SkillDescription;
-    [SerializeField] public TextMeshProUGUI SkillCost;
-    [SerializeField] public TextMeshProUGUI StepMultiplier;
-    [SerializeField] public TextMeshProUGUI SkillUsageText;
+    [SerializeField] public InspectCard InspectCard;
     [SerializeField] public EyesCanvasUI eyesCanvasUI;
 
     // -------------------------------------------------------

@@ -17,8 +17,16 @@ MonoBehaviour:
   baseValue: 0
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: -6945840798161587706, guid: e8bfa5d04e568cd4f80345a550c5571f, type: 3}
+  statusIcon: {fileID: 21300000, guid: 1804221dbf060cfb1eed2237a5c9ebce, type: 3}
   statusName: Ambush
   isDebuff: 0
   relatedEffectIds: 2c4e0000
   description: When selecting tiles below as target, gain "Critical Hit"
+  summary: Strike from above for double damage.
+  rules:
+  - kind: 4
+    text: The Assassin attacks a tile below
+  - kind: 5
+    text: Gain <b>Critical hit</b>
+  maxStacks: 1
+  durationInstants: 0

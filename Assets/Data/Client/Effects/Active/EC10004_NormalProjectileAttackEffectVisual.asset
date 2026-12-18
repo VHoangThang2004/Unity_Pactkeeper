@@ -22,3 +22,9 @@ MonoBehaviour:
   impactSfx: {fileID: 8300000, guid: 38a31843d0332db4988208a44e73f3a9, type: 3}
   sourceVfxDelay: -1
   projectile: {fileID: 21300000, guid: a25d34828dadd3d438f84544db90f6be, type: 3}
+  summary: "Deals <b>{damage}</b> damage."
+  rules:
+  - kind: 6
+    text: Any tile in reach. Hits the enemy who stands there when it lands
+  maxStacks: 1
+  durationInstants: 0

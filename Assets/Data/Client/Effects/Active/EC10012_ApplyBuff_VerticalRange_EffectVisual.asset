@@ -24,3 +24,9 @@ MonoBehaviour:
   extraVfxState: 
   extraVfxScale: 0.5
   castSfx: {fileID: 8300000, guid: 670495d08d979a94db22deae7aebd022, type: 3}
+  summary: Attacks and skills reach <b>1 tile further</b> up and down for 10 instants.
+  rules:
+  - kind: 6
+    text: The unit itself
+  maxStacks: 1
+  durationInstants: 0

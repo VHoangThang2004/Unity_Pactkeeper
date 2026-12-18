@@ -17,8 +17,16 @@ MonoBehaviour:
   baseValue: 0
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: -3298626994855174906, guid: f0755046c4fe15c438ef6090218e0257, type: 3}
+  statusIcon: {fileID: 21300000, guid: 6d4ae2bf7988c13c4ac4582bd4a0a098, type: 3}
   statusName: Fury
   isDebuff: 0
   relatedEffectIds: 
   description: Deal x2 damage
+  summary: "Next attack deals <b>\xD72</b> damage."
+  rules:
+  - kind: 0
+    text: 2 <b>Anger</b> turn into 1 Fury
+  - kind: 3
+    text: After 1 attack that hits. A miss keeps it
+  maxStacks: 1
+  durationInstants: 0

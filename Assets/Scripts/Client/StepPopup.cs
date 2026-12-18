@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>"+2 (clock)" floating up from a unit when a decision costs it steps (UnitCanvas prefab).</summary>
+/// <summary>"+2 (clock)" floating up from a unit when a decision costs it steps, "-5" when Triage takes them away (UnitCanvas prefab).</summary>
 [RequireComponent(typeof(CanvasGroup))]
 public class StepPopup : MonoBehaviour
 {
@@ -27,7 +27,7 @@ public class StepPopup : MonoBehaviour
 
     public void Play(int steps)
     {
-        string label = "+" + steps;
+        string label = steps > 0 ? "+" + steps : steps.ToString();
         number.Show(label, Color.white); // the digits carry their own gold + outline
         // Number and icon side by side, centred together (digits are 5 art pixels apart, the icon is 10 wide)
         ((RectTransform)number.transform).anchoredPosition = new Vector2(-5f, 0f);

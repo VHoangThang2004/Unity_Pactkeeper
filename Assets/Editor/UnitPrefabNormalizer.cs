@@ -15,7 +15,7 @@ public static class UnitPrefabNormalizer
     const float RootScale = 0.8f;     // uniform root scale for every unit (bars / VFX children scale with it)
     const float TargetHeight = 0.8f;  // visible art height
     const float MaxWidth = 0.95f;     // wide units are capped so they never spill past the tile
-    const float BaselineY = -0.4f;    // feet line relative to the tile centre
+    const float BaselineY = ClientUnit.FeetY; // feet line relative to the tile centre: as low as it goes with the bars still inside the tile
     const float AlphaCutoff = 0.1f;
 
     const string UnitsFolder = "Assets/Prefabs/Units";
@@ -85,12 +85,6 @@ public static class UnitPrefabNormalizer
         rt.localScale = new Vector3(RootScale, RootScale, 1f);
         body.localScale = new Vector3(k, k, 1f);
         body.localPosition = new Vector3(x, y, oldPos.z);
-
-        if (unit.hoverUnit != null)
-        {
-            var h = unit.hoverUnit.transform;
-            h.localPosition = new Vector3(0f, h.localPosition.y, h.localPosition.z);
-        }
 
         row = $"{oldRoot:0.##}→{RootScale:0.##} | {oldK:0.###}→{k:0.###} | ({oldPos.x:0.###},{oldPos.y:0.###})→({x:0.###},{y:0.###})";
         return true;

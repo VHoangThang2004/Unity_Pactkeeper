@@ -17,8 +17,18 @@ MonoBehaviour:
   baseValue: 0
   aoePattern: {fileID: 0}
   isAoePatternFixed: 0
-  statusIcon: {fileID: 5395825728034878220, guid: 3d6104bc4fb494449b25a64f20f4ff9f, type: 3}
+  statusIcon: {fileID: 21300000, guid: 2b82bc2b97011a38b6ff51e0cff583c2, type: 3}
   statusName: Momentum
   isDebuff: 0
   relatedEffectIds: 364e0000
   description: Gained each time the Warrior moves. Lasts 4 instants; at 3 stacks, converts into 1 "Charging Strike"
+  summary: Does nothing by itself. Collect 3.
+  rules:
+  - kind: 0
+    text: "+1 every time the Warrior moves"
+  - kind: 1
+    text: 3 turn into 1 <b>Charging Strike</b>
+  - kind: 2
+    text: Every move fills it up again. At 0, all stacks are lost
+  maxStacks: 3
+  durationInstants: 4
