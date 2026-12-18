@@ -33,13 +33,19 @@ public class UnitListDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandle
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (container == null || container.isEmpty) return;
+        if (container == null || container.isEmpty || container.isLocked) return;
 
         container.suppressNextClick = true;
         eventData.eligibleForClick = false;
 
+        // Only route to ScrollRect when the bench actually overflows vertically AND user isn't dragging upward to deploy;
+        // otherwise start dragging the unit card immediately so drag-and-drop to Team Loadout feels instant!
         scroll = container.isFormationSlot ? null : GetComponentInParent<ScrollRect>();
-        if (scroll != null && scroll.isActiveAndEnabled)
+        bool benchCanScroll = scroll != null && scroll.isActiveAndEnabled &&
+                              scroll.content != null && scroll.viewport != null &&
+                              scroll.content.rect.height > scroll.viewport.rect.height + 12f;
+
+        if (benchCanScroll && Mathf.Abs(eventData.delta.y) > Mathf.Abs(eventData.delta.x) * 1.5f && eventData.delta.y < 0f)
         {
             routingToScroll = true;
             scroll.OnBeginDrag(eventData);
@@ -265,7 +271,7 @@ public class UnitListDragHandler : MonoBehaviour, IBeginDragHandler, IDragHandle
 
     bool IsLegalTarget(UnitContainer candidate)
     {
-        if (candidate == null || candidate == container) return false;
+        if (candidate == null || candidate == container || candidate.isLocked) return false;
         if (!container.isFormationSlot)
             return candidate.isFormationSlot;
         return true;

@@ -42,15 +42,36 @@ public class LeaderboardEntryCard : MonoBehaviour
 
         // Rank position
         if (rankPositionText != null)
+        {
             rankPositionText.text = entryData.position.ToString();
+            rankPositionText.fontStyle = entryData.position <= 3 ? FontStyles.Bold : FontStyles.Normal;
+            rankPositionText.color = entryData.position switch
+            {
+                1 => new Color32(0xFF, 0xDF, 0x5A, 0xFF), // Gold
+                2 => new Color32(0xE2, 0xEB, 0xF5, 0xFF), // Silver
+                3 => new Color32(0xF0, 0xA4, 0x62, 0xFF), // Bronze
+                _ => new Color32(0xFF, 0xF3, 0xD6, 0xFF)
+            };
+        }
 
-        // Username
+        // Username (never clip with "[YOU]" suffix; highlight current player in warm gold instead)
         if (usernameText != null)
+        {
             usernameText.text = entryData.username;
+            usernameText.textWrappingMode = TextWrappingModes.NoWrap;
+            usernameText.overflowMode = TextOverflowModes.Ellipsis;
+            usernameText.color = entryData.isCurrentPlayer
+                ? new Color32(0xFF, 0xDE, 0x6A, 0xFF)
+                : Color.white;
+        }
 
-        // Level
+        // Level (prevent "Lv\n2" wrapping on 2-digit or wider glyphs)
         if (levelText != null)
+        {
             levelText.text = $"Lv {entryData.level}";
+            levelText.textWrappingMode = TextWrappingModes.NoWrap;
+            levelText.overflowMode = TextOverflowModes.Overflow;
+        }
 
         // Rank badge sprite — RankingManager sẽ cung cấp sprite array theo tier
         if (rankBadgeImage != null && entryData.rankBadgeSprite != null)
@@ -64,7 +85,7 @@ public class LeaderboardEntryCard : MonoBehaviour
         if (scoreText != null)
             scoreText.text = entryData.score.ToString();
 
-        ApplyPlacementArt(entryData.position);
+        ApplyPlacementArt(entryData.position, entryData.isCurrentPlayer);
     }
 
     static int PlacementIndex(int position)
@@ -81,7 +102,7 @@ public class LeaderboardEntryCard : MonoBehaviour
         return sprites[index];
     }
 
-    void ApplyPlacementArt(int position)
+    void ApplyPlacementArt(int position, bool isCurrentPlayer)
     {
         int index = PlacementIndex(position);
         Sprite background = SpriteAt(backgroundSprites, index);
@@ -90,11 +111,23 @@ public class LeaderboardEntryCard : MonoBehaviour
             if (background != null)
             {
                 backgroundImage.sprite = background;
-                backgroundImage.color = Color.white;
+                backgroundImage.color = position switch
+                {
+                    1 => new Color(1.00f, 0.96f, 0.80f, 1f), // Subtle Gold metallic tint
+                    2 => new Color(0.92f, 0.96f, 1.00f, 1f), // Subtle Silver metallic tint
+                    3 => new Color(1.00f, 0.89f, 0.78f, 1f), // Subtle Bronze metallic tint
+                    _ => isCurrentPlayer ? new Color(1.00f, 0.95f, 0.82f, 1f) : Color.white
+                };
             }
             else
             {
-                backgroundImage.color = position <= 3 ? topThreeColor : normalColor;
+                backgroundImage.color = position switch
+                {
+                    1 => new Color32(0x4E, 0x3D, 0x16, 0xF0),
+                    2 => new Color32(0x36, 0x3F, 0x4A, 0xF0),
+                    3 => new Color32(0x47, 0x2E, 0x1D, 0xF0),
+                    _ => isCurrentPlayer ? new Color32(0x3B, 0x30, 0x18, 0xF0) : normalColor
+                };
             }
         }
 
@@ -102,7 +135,29 @@ public class LeaderboardEntryCard : MonoBehaviour
         if (numberFrame != null && frame != null)
         {
             numberFrame.sprite = frame;
-            numberFrame.color = Color.white;
+            numberFrame.color = position switch
+            {
+                1 => new Color32(0xFF, 0xE6, 0x80, 0xFF),
+                2 => new Color32(0xDF, 0xEC, 0xF8, 0xFF),
+                3 => new Color32(0xF0, 0xAE, 0x74, 0xFF),
+                _ => Color.white
+            };
+        }
+
+        // Crisp metallic border for Top-3 or current player row
+        if (position <= 3 || isCurrentPlayer)
+        {
+            var outline = gameObject.GetOrAddComponent<Outline>();
+            outline.enabled = true;
+            outline.effectColor = isCurrentPlayer
+                ? new Color32(0xFF, 0xD7, 0x00, 0xFF)
+                : position switch
+                {
+                    1 => new Color32(0xFF, 0xD7, 0x00, 0xE6), // Gold
+                    2 => new Color32(0xD8, 0xE2, 0xEC, 0xD8), // Silver
+                    _ => new Color32(0xE0, 0x91, 0x53, 0xD8)  // Bronze
+                };
+            outline.effectDistance = isCurrentPlayer ? new Vector2(2.5f, -2.5f) : new Vector2(2f, -2f);
         }
     }
 

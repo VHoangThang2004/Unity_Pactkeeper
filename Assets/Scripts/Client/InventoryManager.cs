@@ -52,6 +52,8 @@ public class InventoryManager : MonoBehaviour
     const string WelcomeHasItems = "Welcome to inventory. Please select an item to view details";
     const string WelcomeEmpty = "Welcome to inventory. There is no item in your inventory at all";
 
+    static readonly Color32 ParchmentInkColor = new Color32(0x2B, 0x1B, 0x12, 0xFF); // #2B1B12 dark ink brown
+
     readonly List<InventoryItemData> weapons = new();
     readonly List<InventoryItemData> trinkets = new();
 
@@ -95,6 +97,8 @@ public class InventoryManager : MonoBehaviour
         HideDetailImmediate(nameTypePanel);
         HideDetailImmediate(statPanel);
         HideDetailImmediate(commandPanel);
+
+        ApplyParchmentReadability();
 
         if (isStandaloneScene)
         {
@@ -140,7 +144,7 @@ public class InventoryManager : MonoBehaviour
     public void Close()
     {
         if (isStandaloneScene)
-            SceneManager.LoadScene(sceneConfig.mainMenuScene);
+            UISceneTransition.LoadScene(sceneConfig.mainMenuScene);
         else if (panel != null)
             panel.SetActive(false);
     }
@@ -152,9 +156,24 @@ public class InventoryManager : MonoBehaviour
 
     IEnumerator LoadInventoryCoroutine()
     {
+        Transform weaponHost = weaponListContainer != null && weaponListContainer.parent != null
+            ? weaponListContainer.parent
+            : (panel != null ? panel.transform : null);
+        Transform trinketHost = trinketListContainer != null && trinketListContainer.parent != null
+            ? trinketListContainer.parent
+            : null;
+
+        ComponentLoadingView.Show(weaponHost, "Loading Weapons", compact: true);
+        if (trinketHost != null && trinketHost != weaponHost)
+            ComponentLoadingView.Show(trinketHost, "Loading Trinkets", compact: true);
+
         using var request = UnityWebRequest.Get($"{config.backendUrl}/api/PlayerProfile");
         config.SetHeaders(request, PlayerSession.Token);
         yield return request.SendWebRequest();
+
+        ComponentLoadingView.Hide(weaponHost);
+        if (trinketHost != null && trinketHost != weaponHost)
+            ComponentLoadingView.Hide(trinketHost);
 
         weapons.Clear();
         trinkets.Clear();
@@ -326,11 +345,31 @@ public class InventoryManager : MonoBehaviour
             detailIcon.enabled = itemData.icon != null;
         }
         if (descriptionText != null)
-            descriptionText.text = $"This is {itemData.name}. {DescribeItem(itemData)}";
+        {
+            descriptionText.color = ParchmentInkColor;
+            descriptionText.text = $"<b>{itemData.name}</b>\n{DescribeItem(itemData)}";
+        }
 
         RiseClose(commandPanel);
         HideDetailImmediate(statPanel);
         RiseOpen(nameTypePanel);
+    }
+
+    void ApplyParchmentReadability()
+    {
+        ConfigureParchmentText(commandText, 18f, 28f);
+        ConfigureParchmentText(descriptionText, 18f, 28f);
+        ConfigureParchmentText(detailStatText, 18f, 28f);
+    }
+
+    static void ConfigureParchmentText(TMP_Text tmp, float minSize, float maxSize)
+    {
+        if (tmp == null) return;
+        tmp.color = ParchmentInkColor;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = minSize;
+        tmp.fontSizeMax = maxSize;
+        tmp.textWrappingMode = TextWrappingModes.Normal;
     }
 
     void RiseClose(GameObject target)
@@ -359,11 +398,29 @@ public class InventoryManager : MonoBehaviour
 
     static string DescribeStats(InventoryItemData item)
     {
-        var stats = item.stats;
-        if (stats == null)
-            return $"This is {item.name}'s Stat: nothing readable.";
+        if (item == null) return string.Empty;
 
-        return $"This is {item.name}'s Stat: HP {stats.maxHP}, Speed {stats.speed}, Skill Point {stats.maxSkillPoint}, Damage {stats.damageMultiplier}, Defense {stats.damageReduction}.";
+        var parts = new List<string>(5);
+        var stats = item.stats;
+        if (stats != null)
+        {
+            if (stats.maxHP != 0)            parts.Add($"{FormatSigned(stats.maxHP)} HP");
+            if (stats.speed != 0)            parts.Add($"{FormatSigned(stats.speed)} Speed");
+            if (stats.maxSkillPoint != 0)    parts.Add($"{FormatSigned(stats.maxSkillPoint)} Max SP");
+            if (stats.damageMultiplier != 0) parts.Add($"{FormatSigned(stats.damageMultiplier)}% Damage");
+            if (stats.damageReduction != 0)  parts.Add($"{FormatSigned(stats.damageReduction)}% Defense");
+        }
+
+        string effectLine = DescribeItem(item);
+        if (parts.Count == 0)
+            return $"<b>{item.name}</b>\n{effectLine}";
+
+        return $"<b>{item.name}</b>\n{string.Join("  |  ", parts)}\n{effectLine}";
+    }
+
+    static string FormatSigned(int value)
+    {
+        return value > 0 ? $"+{value}" : value.ToString();
     }
 
     void FadeClose(GameObject target)

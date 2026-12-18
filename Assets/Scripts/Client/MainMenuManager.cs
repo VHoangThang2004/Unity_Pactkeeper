@@ -36,7 +36,13 @@ public class MainMenuManager : MonoBehaviour
 
     void Start()
     {
-        loadingScreen?.SetActive(true);
+        bool skipTavernLoading = UISceneTransition.LastLoadWasUIFade;
+        UISceneTransition.ResetUIFadeFlag();
+
+        if (!skipTavernLoading)
+            loadingScreen?.SetActive(true);
+        else
+            loadingScreen?.SetActive(false);
 
         if (!PlayerSession.IsLoggedIn)
         {
@@ -66,7 +72,8 @@ public class MainMenuManager : MonoBehaviour
             AudioManager.Instance.PlayBGM(mainMenuBGM);
         }
 
-        loadingScreen?.SetActive(true);
+        if (!skipTavernLoading)
+            loadingScreen?.SetActive(true);
         welcomeText.text = Loc.Format(LocTables.MainMenu, LocKeys.MainMenu.WelcomeUser, PlayerSession.Username);
         if (usernameText != null)
             usernameText.text = PlayerSession.Username;
@@ -345,7 +352,7 @@ public class MainMenuManager : MonoBehaviour
             Debug.Log("[MainMenu] Tutorial active - deferring scene transition to StoryScene manager.");
             return;
         }
-        SceneManager.LoadScene(sceneConfig.unitListScene);
+        UISceneTransition.LoadScene(sceneConfig.unitListScene);
     }
 
     public void GoToGacha()
@@ -356,7 +363,7 @@ public class MainMenuManager : MonoBehaviour
             Debug.Log("[MainMenu] Tutorial active - deferring scene transition to StoryScene manager.");
             return;
         }
-        SceneManager.LoadScene(sceneConfig.gachaScene);
+        UISceneTransition.LoadScene(sceneConfig.gachaScene);
     }
 
     public void GoToStoryProgress()
@@ -367,7 +374,7 @@ public class MainMenuManager : MonoBehaviour
             Debug.Log("[MainMenu] Tutorial active - deferring scene transition to StoryScene manager.");
             return;
         }
-        SceneManager.LoadScene(sceneConfig.storyProgressScene);
+        UISceneTransition.LoadScene(sceneConfig.storyProgressScene);
     }
 
     public void GoToRanking()
@@ -378,7 +385,7 @@ public class MainMenuManager : MonoBehaviour
             Debug.Log("[MainMenu] Tutorial active - deferring scene transition to StoryScene manager.");
             return;
         }
-        SceneManager.LoadScene(sceneConfig.rankingScene);
+        UISceneTransition.LoadScene(sceneConfig.rankingScene);
     }
 
     public void GoToInventory()
@@ -389,20 +396,20 @@ public class MainMenuManager : MonoBehaviour
             Debug.Log("[MainMenu] Tutorial active - deferring scene transition to StoryScene manager.");
             return;
         }
-        SceneManager.LoadScene(sceneConfig.inventoryScene);
+        UISceneTransition.LoadScene(sceneConfig.inventoryScene);
     }
 
     public void GoToQuest()
     {
         matchmakingManager.OnClickCancel();
-        SceneManager.LoadScene(sceneConfig.questScene);
+        UISceneTransition.LoadScene(sceneConfig.questScene);
     }
 
     public void GoToChat()
     {
         matchmakingManager.OnClickCancel();
         notificationDotManager?.ClearChatDot();
-        SceneManager.LoadScene(sceneConfig.chatScene);
+        UISceneTransition.LoadScene(sceneConfig.chatScene);
     }
 
     public void GoToEvent()
@@ -416,7 +423,7 @@ public class MainMenuManager : MonoBehaviour
         string targetScene = sceneConfig != null && !string.IsNullOrEmpty(sceneConfig.eventScene)
             ? sceneConfig.eventScene
             : "15_Event";
-        SceneManager.LoadScene(targetScene);
+        UISceneTransition.LoadScene(targetScene);
     }
 
     IEnumerator FetchEventBannerSummary()

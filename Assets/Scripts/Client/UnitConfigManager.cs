@@ -54,6 +54,10 @@ public class UnitConfigManager : MonoBehaviour
     public List<WeaponDefinitionDto> WeaponDefinitions { get; private set; } = new();
     public List<TrinketDefinitionDto> TrinketDefinitions { get; private set; } = new();
 
+    private readonly List<OwnedUnitDto> _allOwnedUnits = new();
+    private UnitConfigPolishUI _polishUI;
+    public UnitConfigPolishUI PolishUI => _polishUI;
+
     //triggers
 
     public void OnClickCloseAll()
@@ -94,7 +98,18 @@ public class UnitConfigManager : MonoBehaviour
         trinketRegistry.Init();
         effectRegistry.Init();
         classLibrary.Init();
+
+        _polishUI = gameObject.GetOrAddComponent<UnitConfigPolishUI>();
+        _polishUI.Initialize(this);
+        _polishUI.OnSwitchUnitDelta += HandleSwitchOwnedUnitDelta;
+
         StartCoroutine(FullInitSequence(loadingScreen));
+    }
+
+    void OnDestroy()
+    {
+        if (_polishUI != null)
+            _polishUI.OnSwitchUnitDelta -= HandleSwitchOwnedUnitDelta;
     }
 
     // -------------------------------------------------------
@@ -104,13 +119,26 @@ public class UnitConfigManager : MonoBehaviour
     IEnumerator FullInitSequence(LoadingScreen screen)
     {
         IsBusy = true;
-        screen?.Show();
+        // Reserve full-screen Tavern Loading Screen for Battle scenes; UI scenes use 0.15s black fade
+        screen?.Hide();
+
+        Transform unitHost = currentUnitContainer != null ? currentUnitContainer.transform : null;
+        Transform statsHost = unitHp != null && unitHp.transform.parent != null && unitHp.transform.parent.parent != null
+            ? unitHp.transform.parent.parent
+            : null;
+        ComponentLoadingView.Show(unitHost, "Loading Unit", compact: true);
+        if (statsHost != null && statsHost != unitHost && statsHost.GetComponent<Canvas>() == null)
+            ComponentLoadingView.Show(statsHost, "Loading Stats", compact: true);
 
         yield return FetchPlayerProfile();
         yield return FetchUnitConfig();
         yield return FetchSkillOptions();
         yield return FetchEquipmentOptions();
         PopulateAllSlots();
+
+        ComponentLoadingView.Hide(unitHost);
+        if (statsHost != null && statsHost != unitHost)
+            ComponentLoadingView.Hide(statsHost);
 
         screen?.Hide();
         IsBusy = false;
@@ -153,6 +181,84 @@ public class UnitConfigManager : MonoBehaviour
         unitDamageMultiplier.text = Loc.Format(LocTables.UnitConfig, LocKeys.UnitConfig.DmgPercentFormat, CurrentStats.damageMultiplier);
         unitDamageReduction.text = Loc.Format(LocTables.UnitConfig, LocKeys.UnitConfig.DmgReductionFormat, CurrentStats.damageReduction);
 
+        _polishUI?.UpdateStatsStrip(CurrentStats, preview: null);
+    }
+
+    public void PreviewEquipmentDelta(SlotConfig.SlotType slotType, EquipmentStatModifiersDto candidateMods)
+    {
+        if (CurrentUnit == null || CurrentStats == null) return;
+        if (slotType != SlotConfig.SlotType.Weapon && slotType != SlotConfig.SlotType.Trinket) return;
+
+        var otherEquip = slotType == SlotConfig.SlotType.Weapon ? CurrentUnit.equippedTrinket : CurrentUnit.equippedWeapon;
+        int candHp  = candidateMods != null ? candidateMods.maxHP : 0;
+        int candSp  = candidateMods != null ? candidateMods.maxSkillPoint : 0;
+        int candSpd = candidateMods != null ? candidateMods.speed : 0;
+        int candDmg = candidateMods != null ? candidateMods.damageMultiplier : 0;
+        int candDef = candidateMods != null ? candidateMods.damageReduction : 0;
+
+        var projected = new UnitGradeStatsDto
+        {
+            maxHP            = CurrentUnit.gradeStats.maxHP + (otherEquip != null ? otherEquip.maxHP : 0) + candHp,
+            maxSkillPoint    = CurrentUnit.gradeStats.maxSkillPoint + (otherEquip != null ? otherEquip.maxSkillPoint : 0) + candSp,
+            speed            = CurrentUnit.gradeStats.speed + (otherEquip != null ? otherEquip.speed : 0) + candSpd,
+            damageMultiplier = CurrentUnit.gradeStats.damageMultiplier + (otherEquip != null ? otherEquip.damageMultiplier : 0) + candDmg,
+            damageReduction  = CurrentUnit.gradeStats.damageReduction + (otherEquip != null ? otherEquip.damageReduction : 0) + candDef
+        };
+
+        _polishUI?.UpdateStatsStrip(CurrentStats, projected);
+
+        if (unitHp != null)               unitHp.text = UnitConfigPolishUI.FormatStatDeltaRichText("HP", CurrentStats.maxHP, projected.maxHP, "");
+        if (unitSP != null)               unitSP.text = UnitConfigPolishUI.FormatStatDeltaRichText("SP", CurrentStats.maxSkillPoint, projected.maxSkillPoint, "");
+        if (unitSpeed != null)            unitSpeed.text = UnitConfigPolishUI.FormatStatDeltaRichText("SPD", CurrentStats.speed, projected.speed, "");
+        if (unitDamageMultiplier != null) unitDamageMultiplier.text = UnitConfigPolishUI.FormatStatDeltaRichText("DMG", CurrentStats.damageMultiplier, projected.damageMultiplier, "%");
+        if (unitDamageReduction != null)  unitDamageReduction.text = UnitConfigPolishUI.FormatStatDeltaRichText("DEF", CurrentStats.damageReduction, projected.damageReduction, "%");
+    }
+
+    public void ClearStatPreview()
+    {
+        if (CurrentStats == null) return;
+        RecalculateStats();
+    }
+
+    private void HandleSwitchOwnedUnitDelta(int delta)
+    {
+        if (IsBusy || IsOverlay || TutorialContext.IsActive || PlayerSession.OnboardingStage == "NeedUnitConfig")
+            return;
+        if (_allOwnedUnits.Count <= 1)
+            return;
+
+        int curIdx = _allOwnedUnits.FindIndex(u => u.ownedUnitId == PlayerSession.SelectedOwnedUnitId);
+        if (curIdx < 0) curIdx = 0;
+        int nextIdx = (curIdx + delta + _allOwnedUnits.Count) % _allOwnedUnits.Count;
+
+        CurrentUnitDataWithUnlockedClass = _allOwnedUnits[nextIdx];
+        PlayerSession.SelectedOwnedUnitId = CurrentUnitDataWithUnlockedClass.ownedUnitId;
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.TabOpen);
+
+        OnClickCloseAll();
+        HoverTooltipUI.Hide();
+        StartCoroutine(SwitchUnitInPlaceSequence());
+    }
+
+    private IEnumerator SwitchUnitInPlaceSequence()
+    {
+        IsBusy = true;
+        yield return FetchUnitConfig();
+        yield return FetchSkillOptions();
+        yield return FetchEquipmentOptions();
+        PopulateAllSlots();
+        RefreshUnitSwitcherUI();
+        IsBusy = false;
+    }
+
+    private void RefreshUnitSwitcherUI()
+    {
+        if (_polishUI == null) return;
+        int curIdx = _allOwnedUnits.FindIndex(u => u.ownedUnitId == PlayerSession.SelectedOwnedUnitId);
+        if (curIdx < 0) curIdx = 0;
+        _polishUI.UpdateUnitSwitcherVisibility(curIdx, _allOwnedUnits.Count, allowSwitch: true);
     }
 
 
@@ -174,12 +280,18 @@ public class UnitConfigManager : MonoBehaviour
 
         var profile = JsonUtility.FromJson<PlayerProfileResponse>(request.downloadHandler.text);
         List<OwnedUnitDto> ownedUnits = profile.ownedUnits != null ? new List<OwnedUnitDto>(profile.ownedUnits) : new List<OwnedUnitDto>();
-        CurrentUnitDataWithUnlockedClass = ownedUnits.Find(u => u.ownedUnitId == PlayerSession.SelectedOwnedUnitId);
-        if (CurrentUnitDataWithUnlockedClass == null && ownedUnits.Count > 0)
+        ownedUnits.Sort((a, b) => a.unitDefinitionUId.CompareTo(b.unitDefinitionUId));
+
+        _allOwnedUnits.Clear();
+        _allOwnedUnits.AddRange(ownedUnits);
+
+        CurrentUnitDataWithUnlockedClass = _allOwnedUnits.Find(u => u.ownedUnitId == PlayerSession.SelectedOwnedUnitId);
+        if (CurrentUnitDataWithUnlockedClass == null && _allOwnedUnits.Count > 0)
         {
-            CurrentUnitDataWithUnlockedClass = ownedUnits[0];
-            PlayerSession.SelectedOwnedUnitId = ownedUnits[0].ownedUnitId;
+            CurrentUnitDataWithUnlockedClass = _allOwnedUnits[0];
+            PlayerSession.SelectedOwnedUnitId = _allOwnedUnits[0].ownedUnitId;
         }
+        RefreshUnitSwitcherUI();
     }
 
     IEnumerator FetchUnitConfig()
@@ -506,7 +618,7 @@ public class UnitConfigManager : MonoBehaviour
             Debug.Log("[UnitConfig] Tutorial active - deferring scene transition to StoryScene manager.");
             return;
         }
-        UnityEngine.SceneManagement.SceneManager.LoadScene(sceneConfig.mainMenuScene);
+        UISceneTransition.LoadScene(sceneConfig.mainMenuScene);
     }
 
     public void OnClickReturnUnitList()
@@ -517,7 +629,7 @@ public class UnitConfigManager : MonoBehaviour
             Debug.Log("[UnitConfig] Tutorial active - deferring scene transition to StoryScene manager.");
             return;
         }
-        UnityEngine.SceneManagement.SceneManager.LoadScene(sceneConfig.unitListScene);
+        UISceneTransition.LoadScene(sceneConfig.unitListScene);
     }
 
     void CloseOverlay() => UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(gameObject.scene);

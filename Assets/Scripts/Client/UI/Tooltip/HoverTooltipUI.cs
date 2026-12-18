@@ -161,7 +161,7 @@ public class HoverTooltipUI : MonoBehaviour
         _canvasRect = gameObject.GetComponent<RectTransform>();
 
         if (_canvasGroup == null && _panelRect != null)
-            _canvasGroup = _panelRect.GetComponent<CanvasGroup>() ?? _panelRect.gameObject.AddComponent<CanvasGroup>();
+            _canvasGroup = _panelRect.GetOrAddComponent<CanvasGroup>();
         if (_canvasGroup != null)
         {
             _canvasGroup.blocksRaycasts = false;
@@ -170,7 +170,7 @@ public class HoverTooltipUI : MonoBehaviour
         }
 
         if (_panelLayout == null && _panelRect != null)
-            _panelLayout = _panelRect.GetComponent<LayoutElement>() ?? _panelRect.gameObject.AddComponent<LayoutElement>();
+            _panelLayout = _panelRect.GetOrAddComponent<LayoutElement>();
         if (_panelLayout != null)
         {
             _panelLayout.minWidth = minWidth;

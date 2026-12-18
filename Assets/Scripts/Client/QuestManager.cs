@@ -234,7 +234,7 @@ public class QuestManager : MonoBehaviour
     {
         if (isStandaloneScene)
         {
-            SceneManager.LoadScene(sceneConfig.mainMenuScene);
+            UISceneTransition.LoadScene(sceneConfig.mainMenuScene);
         }
         else
         {
@@ -347,6 +347,12 @@ public class QuestManager : MonoBehaviour
         allQuests.Clear();
         questNumberMap.Clear();
 
+        Transform listHost = questListContainer != null && questListContainer.parent != null
+            ? questListContainer.parent
+            : (questTab != null ? questTab.transform : (panel != null ? panel.transform : null));
+        if (emptyStatePanel != null) emptyStatePanel.SetActive(false);
+        ComponentLoadingView.Show(listHost, "Loading Quests");
+
         weaponRegistry?.Init();
         trinketRegistry?.Init();
         classRegistry?.Init();
@@ -357,11 +363,21 @@ public class QuestManager : MonoBehaviour
         {
             config.SetHeaders(req, PlayerSession.Token);
             yield return req.SendWebRequest();
-            if (req.result != UnityWebRequest.Result.Success) { ShowEmptyState(); yield break; }
+            if (req.result != UnityWebRequest.Result.Success)
+            {
+                ComponentLoadingView.Hide(listHost);
+                ShowEmptyState();
+                yield break;
+            }
             rules = JsonUtility.FromJson<RuleArrayWrapper>("{\"items\":" + req.downloadHandler.text + "}").items;
         }
 
-        if (rules == null || rules.Length == 0) { ShowEmptyState(); yield break; }
+        if (rules == null || rules.Length == 0)
+        {
+            ComponentLoadingView.Hide(listHost);
+            ShowEmptyState();
+            yield break;
+        }
 
         RewardProgressDto[] progressList = null;
         using (var req = UnityWebRequest.Get($"{config.backendUrl}/api/rewardprogress"))
@@ -402,6 +418,7 @@ public class QuestManager : MonoBehaviour
         }
 
         RefreshEntryDots();
+        ComponentLoadingView.Hide(listHost);
     }
 
     bool HasQuestRule(string ruleId)

@@ -128,6 +128,8 @@ public class RankingManager : MonoBehaviour
     private PlayerProfileResponse currentPlayerProfile;
     private LeaderboardResponse leaderboardResponse;
     private LeaderboardEntryData selectedEntry;
+    private RankingPolishUI _polishUI;
+    private RectTransform _currentPlayerRowRect;
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -149,12 +151,23 @@ public class RankingManager : MonoBehaviour
         if (matchHistoryPopup == null)
             matchHistoryPopup = FindAnyObjectByType<MatchHistoryPopupController>(FindObjectsInactive.Include);
         if (matchHistoryPopup != null) matchHistoryPopup.Close();
-        if (loadingIndicator  != null) loadingIndicator.SetActive(true);
+        if (loadingIndicator  != null) loadingIndicator.SetActive(false);
         if (emptyState        != null) emptyState.SetActive(false);
 
         ResolveLoadingScreen();
         if (loadingScreen != null)
-            loadingScreen.Show();
+            loadingScreen.Hide();
+
+        // Phase 4: Sticky My Rank footer (reusing native entryCardPrefab), Rank Progress Bar, Rank Tier popup polish
+        _polishUI = gameObject.GetOrAddComponent<RankingPolishUI>();
+        _polishUI.Initialize(
+            leaderboardScrollRect,
+            playerDetailPanel,
+            detailScoreText,
+            rankTierPopupPanel,
+            rankTierCardContainer,
+            entryCardPrefab,
+            this);
     }
 
 #if UNITY_EDITOR
@@ -201,14 +214,54 @@ public class RankingManager : MonoBehaviour
 
     // ── Data loading ──────────────────────────────────────────────────────────
 
+    private Transform GetLeaderboardLoadingHost()
+    {
+        if (leaderboardScrollRect != null)
+            return leaderboardScrollRect.transform;
+        return leaderboardContainer != null ? leaderboardContainer.parent : null;
+    }
+
+    private Transform GetRankDetailLoadingHost()
+    {
+        if (playerDetailPanel == null)
+            return null;
+        return playerDetailPanel.transform.parent != null && playerDetailPanel.transform.parent.GetComponent<Canvas>() == null
+            ? playerDetailPanel.transform.parent
+            : playerDetailPanel.transform;
+    }
+
+    private void SetRankingLoadingState(bool loading)
+    {
+        Transform listHost = GetLeaderboardLoadingHost();
+        Transform detailHost = GetRankDetailLoadingHost();
+
+        if (loading)
+        {
+            if (loadingIndicator != null) loadingIndicator.SetActive(false);
+            ComponentLoadingView.Show(listHost, "Loading Leaderboard");
+            if (playerDetailPanel != null && !playerDetailPanel.activeSelf)
+                playerDetailPanel.SetActive(true);
+            if (detailHost != null && detailHost.gameObject.activeInHierarchy)
+                ComponentLoadingView.Show(detailHost, "Loading Rank");
+        }
+        else
+        {
+            ComponentLoadingView.Hide(listHost);
+            ComponentLoadingView.Hide(detailHost);
+        }
+    }
+
     IEnumerator LoadDataCoroutine()
     {
+        SetRankingLoadingState(true);
+
         // Fetch current player profile
         yield return FetchPlayerProfile();
 
         if (currentPlayerProfile == null)
         {
             Debug.LogError("[RankingManager] Failed to load player profile");
+            SetRankingLoadingState(false);
             if (loadingIndicator != null) loadingIndicator.SetActive(false);
             if (emptyState       != null) emptyState.SetActive(true);
             if (loadingScreen    != null) loadingScreen.Hide();
@@ -225,6 +278,7 @@ public class RankingManager : MonoBehaviour
 
         if (leaderboardEntries.Count == 0)
         {
+            SetRankingLoadingState(false);
             if (emptyState    != null) emptyState.SetActive(true);
             if (loadingScreen != null) loadingScreen.Hide();
             yield break;
@@ -232,16 +286,12 @@ public class RankingManager : MonoBehaviour
 
         RenderLeaderboard();
 
-        // Auto-select current player entry in right panel
+        // Auto-select current player entry in right panel & bind Sticky "My Rank" footer
         var currentEntry = leaderboardEntries.Find(e => e.isCurrentPlayer);
-        if (currentEntry != null)
-        {
-            ShowPlayerDetail(currentEntry);
-        }
-        else if (leaderboardResponse?.currentPlayer != null)
+        if (currentEntry == null && leaderboardResponse?.currentPlayer != null)
         {
             var cp = leaderboardResponse.currentPlayer;
-            ShowPlayerDetail(new LeaderboardEntryData
+            currentEntry = new LeaderboardEntryData
             {
                 position        = cp.position,
                 playerId        = cp.playerId,
@@ -254,13 +304,21 @@ public class RankingManager : MonoBehaviour
                 rankName        = GetRankTierName(cp.rankTier),
                 rankBadgeSprite = GetRankBadgeSprite(cp.rankTier),
                 isCurrentPlayer = true
-            });
+            };
+        }
+
+        if (currentEntry != null)
+        {
+            var pinnedEntry = currentEntry;
+            _polishUI?.UpdateStickyMyRank(pinnedEntry, () => OnEntryCardClicked(pinnedEntry), _currentPlayerRowRect);
+            ShowPlayerDetail(pinnedEntry);
         }
         else if (leaderboardEntries.Count > 0)
         {
             ShowPlayerDetail(leaderboardEntries[0]);
         }
 
+        SetRankingLoadingState(false);
         if (loadingScreen != null)
             loadingScreen.Hide();
     }
@@ -399,6 +457,7 @@ public class RankingManager : MonoBehaviour
     void RenderLeaderboard()
     {
         // Clear old entries
+        _currentPlayerRowRect = null;
         foreach (Transform child in leaderboardContainer)
             Destroy(child.gameObject);
 
@@ -408,10 +467,10 @@ public class RankingManager : MonoBehaviour
             var card = obj.GetComponent<LeaderboardEntryCard>();
             card?.Setup(entry, this);
 
-            // Highlight current player entry
+            // Track player's real list row so RankingPolishUI hides sticky bar when visible (no duplicate!)
             if (entry.isCurrentPlayer)
             {
-                // Add visual indicator (optional) — e.g., different color border
+                _currentPlayerRowRect = obj.GetComponent<RectTransform>();
                 var outline = obj.GetComponent<Outline>();
                 if (outline != null)
                 {
@@ -474,13 +533,45 @@ public class RankingManager : MonoBehaviour
             detailMatchCountText.text = totalMatches.ToString();
         if (detailWinrateText != null)
             detailWinrateText.text = $"{winratePct}%";
+
+        // Update Rank Progress Bar toward next tier
+        if (_polishUI != null)
+        {
+            int maxTierIndex = RankTierNamesEN.Length - 1;
+            int tier = entry.rankTier;
+            if (tier >= maxTierIndex)
+            {
+                _polishUI.UpdateRankProgress(
+                    entry.score, tier,
+                    RankTierMinScores[maxTierIndex], RankTierMinScores[maxTierIndex],
+                    RankTierNamesEN[maxTierIndex], GetRankBadgeSprite(maxTierIndex),
+                    isMaxTier: true);
+            }
+            else if (tier < 0)
+            {
+                _polishUI.UpdateRankProgress(
+                    entry.score, -1,
+                    0, RankTierMinScores[1],
+                    RankTierNamesEN[1], GetRankBadgeSprite(1),
+                    isMaxTier: false);
+            }
+            else
+            {
+                int nextTier = tier + 1;
+                _polishUI.UpdateRankProgress(
+                    entry.score, tier,
+                    RankTierMinScores[tier], RankTierMinScores[nextTier],
+                    RankTierNamesEN[nextTier], GetRankBadgeSprite(nextTier),
+                    isMaxTier: false);
+            }
+        }
     }
 
     // ── Button callbacks ──────────────────────────────────────────────────────
 
     void OnBackClick()
     {
-        SceneManager.LoadScene(sceneConfig.mainMenuScene);
+        UISceneTransition.LoadScene(sceneConfig.mainMenuScene);
     }
 
     void OnViewHistoryClick()
@@ -516,6 +607,7 @@ public class RankingManager : MonoBehaviour
     {
         if (rankTierPopupPanel == null) return;
 
+        _polishUI?.EnsureRankTierPopupPolished();
         rankTierPopupPanel.SetActive(true);
         RenderRankTierCards();
     }

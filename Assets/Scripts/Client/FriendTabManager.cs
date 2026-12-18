@@ -68,6 +68,13 @@ public class FriendTabManager : MonoBehaviour
     private readonly List<GameObject> searchItemViews = new();
 
     private Coroutine searchDebounceCoroutine;
+    private GameObject searchEmptyStateCard;
+    private static Sprite _cachedMagnifierSprite;
+
+    private static readonly Color32 SearchSoftCreamColor   = new Color32(0xD8, 0xC8, 0xA8, 0xFF); // #D8C8A8
+    private static readonly Color32 SearchPanelBgColor     = new Color32(0x22, 0x19, 0x13, 0xD6); // warm dark wood/parchment
+    private static readonly Color32 SearchCardBgColor      = new Color32(0x2C, 0x20, 0x17, 0xE0);
+    private static readonly Color32 SearchCardBorderColor  = new Color32(0x9E, 0x7B, 0x48, 0x99);
 
     // Pending removal — stored while waiting for player to confirm
     private string pendingRemovePlayerId;
@@ -84,6 +91,7 @@ public class FriendTabManager : MonoBehaviour
 
         EnsureLobbyHubClient();
         InitializeSearchTabUI();
+        ApplySearchTabPolish();
 
         if (openButton != null) openButton.onClick.AddListener(Open);
         if (closeButton != null) closeButton.onClick.AddListener(Close);
@@ -311,12 +319,161 @@ public class FriendTabManager : MonoBehaviour
         else
         {
             ClearSearchResults();
-            if (emptySearchText != null)
+            SetSearchEmptyState(true, "Type a username or ID to search");
+        }
+    }
+
+    private void ApplySearchTabPolish()
+    {
+        // 1. Replace plain transparent/black void with a warm translucent dark-parchment/wood container
+        if (searchView != null)
+        {
+            var bgImg = searchView.GetComponent<Image>();
+            if (bgImg != null && bgImg.color.a < 0.1f)
             {
-                emptySearchText.text = "Type a username or ID to search";
-                emptySearchText.gameObject.SetActive(true);
+                bgImg.sprite = null;
+                bgImg.color = SearchPanelBgColor;
+                var border = searchView.GetOrAddComponent<Outline>();
+                border.effectColor = SearchCardBorderColor;
+                border.effectDistance = new Vector2(1.5f, -1.5f);
             }
         }
+
+        if (searchStatusText != null)
+            searchStatusText.color = SearchSoftCreamColor;
+
+        // 2. Build a warm empty-state container with subtle magnifying-glass icon + soft cream text (#D8C8A8)
+        if (emptySearchText != null && searchEmptyStateCard == null)
+        {
+            var parent = emptySearchText.transform.parent;
+            searchEmptyStateCard = new GameObject("SearchEmptyStateCard", typeof(RectTransform), typeof(Image), typeof(Outline));
+            searchEmptyStateCard.transform.SetParent(parent, false);
+            searchEmptyStateCard.transform.SetSiblingIndex(emptySearchText.transform.GetSiblingIndex());
+
+            var cardRt = searchEmptyStateCard.GetComponent<RectTransform>();
+            cardRt.anchorMin = new Vector2(0.5f, 0.5f);
+            cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRt.pivot     = new Vector2(0.5f, 0.5f);
+            cardRt.anchoredPosition = new Vector2(0f, 32f);
+            cardRt.sizeDelta = new Vector2(640f, 152f);
+
+            var cardImg = searchEmptyStateCard.GetComponent<Image>();
+            cardImg.raycastTarget = false;
+            if (!PactkeeperUISpriteKit.ApplyModalFrame(cardImg, 2.4f))
+            {
+                cardImg.color = SearchCardBgColor;
+                var cardBorder = searchEmptyStateCard.GetComponent<Outline>();
+                cardBorder.effectColor = SearchCardBorderColor;
+                cardBorder.effectDistance = new Vector2(1.5f, -1.5f);
+            }
+
+            // Subtle magnifying-glass icon above the placeholder text
+            var iconObj = new GameObject("SearchMagnifierIcon", typeof(RectTransform), typeof(Image));
+            iconObj.transform.SetParent(searchEmptyStateCard.transform, false);
+            var iconRt = iconObj.GetComponent<RectTransform>();
+            iconRt.anchorMin = new Vector2(0.5f, 0.5f);
+            iconRt.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRt.pivot     = new Vector2(0.5f, 0.5f);
+            iconRt.anchoredPosition = new Vector2(0f, 28f);
+            iconRt.sizeDelta = new Vector2(40f, 40f);
+
+            var iconImg = iconObj.GetComponent<Image>();
+            iconImg.sprite = GetOrCreateMagnifierSprite();
+            iconImg.color = new Color32(0xD8, 0xC8, 0xA8, 0xD8);
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+
+            // Reparent emptySearchText cleanly inside the card right below the icon
+            emptySearchText.transform.SetParent(searchEmptyStateCard.transform, false);
+            var txtRt = emptySearchText.rectTransform;
+            txtRt.anchorMin = new Vector2(0f, 0f);
+            txtRt.anchorMax = new Vector2(1f, 0.5f);
+            txtRt.pivot     = new Vector2(0.5f, 0.5f);
+            txtRt.offsetMin = new Vector2(24f, 12f);
+            txtRt.offsetMax = new Vector2(-24f, -4f);
+
+            emptySearchText.color = SearchSoftCreamColor;
+            emptySearchText.alignment = TextAlignmentOptions.Center;
+            emptySearchText.enableAutoSizing = true;
+            emptySearchText.fontSizeMin = 20f;
+            emptySearchText.fontSizeMax = 28f;
+            emptySearchText.raycastTarget = false;
+        }
+        else if (emptySearchText != null)
+        {
+            emptySearchText.color = SearchSoftCreamColor;
+        }
+    }
+
+    private void SetSearchEmptyState(bool visible, string message = null)
+    {
+        if (emptySearchText != null)
+        {
+            if (message != null)
+                emptySearchText.text = message;
+            emptySearchText.color = SearchSoftCreamColor;
+            emptySearchText.gameObject.SetActive(visible);
+        }
+
+        if (searchEmptyStateCard != null)
+            searchEmptyStateCard.SetActive(visible);
+    }
+
+    private static Sprite GetOrCreateMagnifierSprite()
+    {
+        if (_cachedMagnifierSprite != null)
+            return _cachedMagnifierSprite;
+
+        const int size = 32;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp
+        };
+
+        var pixels = new Color32[size * size];
+        var clear = new Color32(0, 0, 0, 0);
+        var fg    = new Color32(255, 255, 255, 255);
+        for (int i = 0; i < pixels.Length; i++) pixels[i] = clear;
+
+        // Draw crisp pixel-art magnifying glass (circle centered at (13, 19), radius 8, handle to bottom-right)
+        float cx = 13f, cy = 19f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x - cx;
+                float dy = y - cy;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                if (dist >= 6.4f && dist <= 9.0f)
+                {
+                    pixels[y * size + x] = fg;
+                }
+            }
+        }
+
+        // Handle diagonal from (19, 13) down-right to (27, 5)
+        for (int step = 0; step <= 9; step++)
+        {
+            int hx = 19 + step;
+            int hy = 13 - step;
+            for (int oy = -1; oy <= 1; oy++)
+            {
+                for (int ox = -1; ox <= 1; ox++)
+                {
+                    if (Mathf.Abs(ox) + Mathf.Abs(oy) > 1) continue;
+                    int px = hx + ox;
+                    int py = hy + oy;
+                    if (px >= 0 && px < size && py >= 0 && py < size)
+                        pixels[py * size + px] = fg;
+                }
+            }
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        _cachedMagnifierSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 32f);
+        return _cachedMagnifierSprite;
     }
 
     // -------------------------------------------------------
@@ -327,6 +484,10 @@ public class FriendTabManager : MonoBehaviour
     {
         if (!PlayerSession.IsLoggedIn) yield break;
 
+        Transform loadHost = friendsView != null ? friendsView.transform : (friendsContainer != null ? friendsContainer.parent : null);
+        if (emptyStateText != null) emptyStateText.gameObject.SetActive(false);
+        ComponentLoadingView.Show(loadHost, "Loading Friends");
+
         using var request = UnityWebRequest.Get($"{config.backendUrl}/api/friends");
         config.SetHeaders(request, PlayerSession.Token);
         yield return request.SendWebRequest();
@@ -334,6 +495,7 @@ public class FriendTabManager : MonoBehaviour
         if (request.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError($"[FriendTabManager] Failed to fetch friends: {request.error}");
+            ComponentLoadingView.Hide(loadHost);
             yield break;
         }
 
@@ -354,6 +516,7 @@ public class FriendTabManager : MonoBehaviour
 
         RebuildFriendListView();
         UpdateOnlineCount();
+        ComponentLoadingView.Hide(loadHost);
     }
 
     private IEnumerator FetchPendingRequestsCount()
@@ -381,6 +544,10 @@ public class FriendTabManager : MonoBehaviour
     {
         if (!PlayerSession.IsLoggedIn) yield break;
 
+        Transform loadHost = requestsView != null ? requestsView.transform : (requestsContainer != null ? requestsContainer.parent : null);
+        if (emptyRequestsText != null) emptyRequestsText.gameObject.SetActive(false);
+        ComponentLoadingView.Show(loadHost, "Loading Requests");
+
         using var request = UnityWebRequest.Get($"{config.backendUrl}/api/friends/requests");
         config.SetHeaders(request, PlayerSession.Token);
         yield return request.SendWebRequest();
@@ -388,6 +555,7 @@ public class FriendTabManager : MonoBehaviour
         if (request.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError($"[FriendTabManager] Failed to fetch pending requests: {request.error}");
+            ComponentLoadingView.Hide(loadHost);
             yield break;
         }
 
@@ -400,6 +568,7 @@ public class FriendTabManager : MonoBehaviour
         if (requestsBadgeCountText != null) requestsBadgeCountText.text = count > 0 ? count.ToString() : string.Empty;
 
         RebuildRequestsListView(wrapper?.requests ?? new FriendRequestItem[0]);
+        ComponentLoadingView.Hide(loadHost);
     }
 
     // -------------------------------------------------------
@@ -472,7 +641,7 @@ public class FriendTabManager : MonoBehaviour
         ChatManager.PendingTargetFriendId = friend.playerId;
         ChatManager.PendingTargetFriendUsername = friend.username;
         string targetScene = sceneConfig != null ? sceneConfig.chatScene : "14_Chat";
-        UnityEngine.SceneManagement.SceneManager.LoadScene(targetScene);
+        UISceneTransition.LoadScene(targetScene);
     }
 
     private void UpdateFriendItemView(GameObject itemObj, FriendProfile friend)
@@ -603,13 +772,9 @@ public class FriendTabManager : MonoBehaviour
         if (trimmed.Length < 2)
         {
             ClearSearchResults();
-            if (emptySearchText != null)
-            {
-                emptySearchText.text = trimmed.Length == 0
-                    ? "Type a username or ID to search"
-                    : "Type at least 2 characters...";
-                emptySearchText.gameObject.SetActive(true);
-            }
+            SetSearchEmptyState(true, trimmed.Length == 0
+                ? "Type a username or ID to search"
+                : "Type at least 2 characters...");
             if (searchStatusText != null) searchStatusText.text = string.Empty;
             return;
         }
@@ -635,11 +800,11 @@ public class FriendTabManager : MonoBehaviour
     private IEnumerator PerformSearch(string query)
     {
         if (searchStatusText != null)
-        {
-            searchStatusText.text = "Searching...";
-            searchStatusText.color = Color.white;
-        }
-        if (emptySearchText != null) emptySearchText.gameObject.SetActive(false);
+            searchStatusText.text = string.Empty;
+        SetSearchEmptyState(false);
+
+        Transform searchHost = searchView != null ? searchView.transform : (searchContainer != null ? searchContainer.parent : null);
+        ComponentLoadingView.Show(searchHost, "Searching");
 
         string encoded = UnityWebRequest.EscapeURL(query);
         using var req = UnityWebRequest.Get($"{config.backendUrl}/api/friends/search?q={encoded}&limit=10");
@@ -647,17 +812,14 @@ public class FriendTabManager : MonoBehaviour
 
         yield return req.SendWebRequest();
 
+        ComponentLoadingView.Hide(searchHost);
         if (searchStatusText != null) searchStatusText.text = string.Empty;
 
         if (req.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError($"[FriendTabManager] Search failed ({req.responseCode}): {req.error}");
             ClearSearchResults();
-            if (emptySearchText != null)
-            {
-                emptySearchText.text = "Search failed. Please try again.";
-                emptySearchText.gameObject.SetActive(true);
-            }
+            SetSearchEmptyState(true, "Search failed. Please try again.");
             yield break;
         }
 
@@ -677,15 +839,11 @@ public class FriendTabManager : MonoBehaviour
 
         if (results == null || results.Length == 0)
         {
-            if (emptySearchText != null)
-            {
-                emptySearchText.text = "No players found";
-                emptySearchText.gameObject.SetActive(true);
-            }
+            SetSearchEmptyState(true, "No players found");
             return;
         }
 
-        if (emptySearchText != null) emptySearchText.gameObject.SetActive(false);
+        SetSearchEmptyState(false);
 
         var prefab = searchItemPrefab != null ? searchItemPrefab : (requestItemPrefab != null ? requestItemPrefab : friendItemPrefab);
         if (prefab == null) return;

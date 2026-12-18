@@ -16,6 +16,8 @@ public class UnitPrefabRegistry : ScriptableObject
 
     private Dictionary<int, Entry> _lookup;
 
+    public IReadOnlyList<Entry> Entries => entries;
+
     public void Init()
     {
         _lookup = new Dictionary<int, Entry>();
@@ -60,7 +62,23 @@ public class UnitPrefabRegistry : ScriptableObject
     public string GetName(int uId)
     {
         if (_lookup != null && _lookup.TryGetValue(uId, out var entry))
-            return string.IsNullOrEmpty(entry.unitName) ? $"Unit {uId}" : entry.unitName;
+        {
+            if (string.IsNullOrEmpty(entry.unitName))
+                return $"Unit {uId}";
+            return NormalizeUnitDisplayName(entry.unitName);
+        }
         return $"Unit {uId}";
+    }
+
+    public static string NormalizeUnitDisplayName(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return raw ?? string.Empty;
+
+        string trimmed = raw.Trim();
+        if (string.Equals(trimmed, "Assasin", System.StringComparison.OrdinalIgnoreCase))
+            return trimmed == trimmed.ToUpperInvariant() ? "ASSASSIN" : "Assassin";
+
+        return trimmed;
     }
 }

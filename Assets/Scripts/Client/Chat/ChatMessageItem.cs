@@ -21,8 +21,19 @@ public class ChatMessageItem : MonoBehaviour
     [SerializeField] private TMP_Text   friendMessageText;
     [SerializeField] private TMP_Text   friendTimeText;
 
+    private static readonly Color32 InkBrownColor    = new Color32(0x2B, 0x1B, 0x12, 0xFF); // #2B1B12 on light parchment bubble
+    private static readonly Color32 TimeParchmentCol = new Color32(0xC8, 0xB6, 0x96, 0xE6); // Warm parchment on dark wood bg
+    private static readonly Color32 SenderUmberColor = new Color32(0xE8, 0xD4, 0xB0, 0xFF); // Warm cream on dark wood bg
+
+    void Awake()
+    {
+        ApplyReadableTextColors();
+    }
+
     public void Setup(DirectChatMessageDto msg)
     {
+        ApplyReadableTextColors();
+
         bool isMyMessage = msg.senderId == PlayerSession.PlayerId
             || (!string.IsNullOrEmpty(msg.senderUsername)
                 && msg.senderUsername == PlayerSession.Username);
@@ -43,6 +54,25 @@ public class ChatMessageItem : MonoBehaviour
             if (friendMessageText    != null) friendMessageText.text    = msg.text;
             if (friendTimeText       != null) friendTimeText.text       = timeStr;
         }
+    }
+
+    private void ApplyReadableTextColors()
+    {
+        if (playerMessageText != null)
+        {
+            playerMessageText.color = InkBrownColor;
+            playerMessageText.alignment = TextAlignmentOptions.MidlineLeft;
+            playerMessageText.margin = new Vector4(12f, 6f, 12f, 6f);
+        }
+        if (friendMessageText != null)
+        {
+            friendMessageText.color = InkBrownColor;
+            friendMessageText.alignment = TextAlignmentOptions.MidlineLeft;
+            friendMessageText.margin = new Vector4(12f, 6f, 12f, 6f);
+        }
+        if (playerTimeText       != null) playerTimeText.color       = TimeParchmentCol;
+        if (friendTimeText       != null) friendTimeText.color       = TimeParchmentCol;
+        if (friendSenderNameText != null) friendSenderNameText.color = SenderUmberColor;
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

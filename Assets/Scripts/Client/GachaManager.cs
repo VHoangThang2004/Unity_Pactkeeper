@@ -97,6 +97,9 @@ public class GachaManager : MonoBehaviour
     private SpriteRenderer idleBody;
     private GameObject previewOutsideClick;
     private GameObject detailOutsideClick;
+    private GachaPolishUI _polishUI;
+    private GachaUnitPreviewModal _showcaseModal;
+    private string _lastPullType = "Single";
 
     void Start()
     {
@@ -126,6 +129,11 @@ public class GachaManager : MonoBehaviour
         if (previewDetailCloseButton != null)
             previewDetailCloseButton.onClick.AddListener(ClosePreviewDetail);
         EnsurePreviewOutsideClick();
+
+        // Phase 4: Visual polish & interactive Unit Showcase modal (client-side only)
+        _polishUI = gameObject.GetOrAddComponent<GachaPolishUI>();
+        _showcaseModal = gameObject.GetOrAddComponent<GachaUnitPreviewModal>();
+        _polishUI.Initialize(this, GetGemIcon(100));
 
         // Start initialization sequence
         StartCoroutine(InitSequence());
@@ -189,7 +197,16 @@ public class GachaManager : MonoBehaviour
     // and active banners from the backend, then binds the default banner UI.
     IEnumerator InitSequence()
     {
-        loadingScreen?.Show();
+        // Reserve full-screen Tavern Loading Screen for Battle scenes; UI scenes use 0.15s black fade
+        loadingScreen?.Hide();
+
+        Transform bannerHost = bannerPromotionalImage != null ? bannerPromotionalImage.transform : null;
+        Transform listHost = unitListContainer != null && unitListContainer.parent != null
+            ? unitListContainer.parent
+            : null;
+        ComponentLoadingView.Show(bannerHost, "Loading Banners");
+        if (listHost != null && listHost != bannerHost && listHost.GetComponent<Canvas>() == null)
+            ComponentLoadingView.Show(listHost, "Loading", compact: true);
 
         // 1. Fetch Weapon and Trinket definitions from the backend catalog
         yield return StartCoroutine(FetchCatalogDefinitions());
@@ -210,6 +227,10 @@ public class GachaManager : MonoBehaviour
             SelectBanner(activeBanners[0]);
             loadingScreen?.Hide();
         }
+
+        ComponentLoadingView.Hide(bannerHost);
+        if (listHost != null && listHost != bannerHost)
+            ComponentLoadingView.Hide(listHost);
     }
 
     IEnumerator FetchCatalogDefinitions()
@@ -393,7 +414,8 @@ public class GachaManager : MonoBehaviour
 
         if (bannerTitleText != null) bannerTitleText.text = banner.name;
         if (bannerDescText != null) bannerDescText.text = banner.description;
-        if (bannerExpireTimeText != null) bannerExpireTimeText.text = FormatBannerTime(banner);
+        if (bannerExpireTimeText != null) bannerExpireTimeText.text = GachaPolishUI.FormatCompactBannerTimer(banner);
+        _polishUI?.RefreshBannerOverlay(banner, GetBannerPity(banner.id), GetGemIcon(100));
 
         if (bannerPromotionalImage != null)
         {
@@ -432,7 +454,30 @@ public class GachaManager : MonoBehaviour
 
     public void OnClickPreview()
     {
-        if (previewPanel == null || selectedBanner == null)
+        if (selectedBanner == null)
+            return;
+
+        if (_showcaseModal != null)
+        {
+            if (previewPanel != null) previewPanel.SetActive(false);
+            if (previewDetail != null) previewDetail.SetActive(false);
+
+            var models = BuildShowcaseModelsForBanner(selectedBanner);
+            if (models.Count > 0)
+            {
+                Canvas canvas = roll1Button != null
+                    ? roll1Button.GetComponentInParent<Canvas>()
+                    : FindAnyObjectByType<Canvas>();
+                if (canvas != null)
+                {
+                    _showcaseModal.Open(canvas, models, 0);
+                    return;
+                }
+            }
+        }
+
+        // Legacy fallback if modal cannot be built
+        if (previewPanel == null)
             return;
         bool show = !previewPanel.activeSelf;
         previewPanel.SetActive(show);
@@ -441,6 +486,249 @@ public class GachaManager : MonoBehaviour
             ShowPreviewUnits();
         else
             ClosePreviewDetail();
+    }
+
+    private List<GachaUnitPreviewModal.ShowcaseUnitModel> BuildShowcaseModelsForBanner(GachaBannerDto banner)
+    {
+        var result = new List<GachaUnitPreviewModal.ShowcaseUnitModel>();
+        var orderedIds = new List<int>();
+        var seen = new HashSet<int>();
+
+        // 1. Featured units first
+        if (banner?.items != null)
+        {
+            foreach (var item in banner.items)
+            {
+                if (item?.reward == null || item.reward.type != "Unit" || !item.isFeatured) continue;
+                if (seen.Add(item.reward.definitionId))
+                    orderedIds.Add(item.reward.definitionId);
+            }
+            // 2. Other units in banner pool
+            foreach (var item in banner.items)
+            {
+                if (item?.reward == null || item.reward.type != "Unit") continue;
+                if (seen.Add(item.reward.definitionId))
+                    orderedIds.Add(item.reward.definitionId);
+            }
+        }
+
+        // 3. Fallback to unit catalog if banner has no unit items yet
+        if (orderedIds.Count == 0 && unitCatalog != null)
+        {
+            foreach (var u in unitCatalog)
+            {
+                if (u != null && seen.Add(u.uId))
+                    orderedIds.Add(u.uId);
+            }
+        }
+
+        foreach (int unitId in orderedIds)
+        {
+            var model = BuildSingleShowcaseModel(unitId);
+            if (model != null)
+                result.Add(model);
+        }
+
+        return result;
+    }
+
+    private GachaUnitPreviewModal.ShowcaseUnitModel BuildSingleShowcaseModel(int unitId)
+    {
+        PreviewUnitDto unit = FindPreviewUnit(unitId);
+        PreviewGradeStatsDto stats = null;
+        if (unit?.statsByGrade != null)
+        {
+            foreach (var entry in unit.statsByGrade)
+            {
+                if (entry != null && entry.grade == 1) { stats = entry; break; }
+            }
+            if (stats == null && unit.statsByGrade.Length > 0)
+                stats = unit.statsByGrade[0];
+        }
+
+        int primaryClassId = (unit?.classIds != null && unit.classIds.Length > 0) ? unit.classIds[0] : 1;
+        string displayName = unit != null && !string.IsNullOrEmpty(unit.unitName)
+            ? unit.unitName
+            : GetRewardName(new RewardDto { type = "Unit", definitionId = unitId });
+        displayName = UnitPrefabRegistry.NormalizeUnitDisplayName(displayName);
+
+        var statUnit = new UnitData
+        {
+            MaxHP = stats != null ? stats.maxHP : 4,
+            MaxSkillPoint = stats != null ? stats.maxSkillPoint : 2,
+            Speed = stats != null ? stats.speed : 110,
+            DamageMultiplier = stats != null ? stats.damageMultiplier : 100,
+            DamageReduction = stats != null ? stats.damageReduction : 0
+        };
+
+        SkillDefinition passive = unit != null && skillLibrary != null ? skillLibrary.Get(unit.passiveSkillId) : null;
+        string passiveName = passive != null && !string.IsNullOrEmpty(passive.skillName) ? passive.skillName : "Tactical Trait";
+        string passiveBody = passive != null && !string.IsNullOrEmpty(passive.description) ? passive.description : "";
+        if (passive != null && effectRegistry != null)
+        {
+            string effects = effectRegistry.Describe(passive.effectIds, statUnit);
+            if (!string.IsNullOrEmpty(effects))
+                passiveBody = string.IsNullOrEmpty(passiveBody) ? effects : (passiveBody + "\n" + effects);
+        }
+        if (string.IsNullOrWhiteSpace(passiveBody))
+            passiveBody = "Signature combat trait active throughout battle.";
+        else
+        {
+            // Strip redundant leading "Passive" header line so passive rules start immediately
+            string trimmed = passiveBody.Trim();
+            if (trimmed.StartsWith("Passive\n", System.StringComparison.OrdinalIgnoreCase))
+                trimmed = trimmed.Substring("Passive\n".Length).TrimStart();
+            else if (trimmed.StartsWith("Passive\r\n", System.StringComparison.OrdinalIgnoreCase))
+                trimmed = trimmed.Substring("Passive\r\n".Length).TrimStart();
+            passiveBody = trimmed;
+        }
+
+        var model = new GachaUnitPreviewModal.ShowcaseUnitModel
+        {
+            uId = unitId,
+            displayName = displayName,
+            primaryClassId = primaryClassId,
+            rarityStars = 5,
+            archetypeTag = ResolveArchetypeTag(primaryClassId),
+            hp = statUnit.MaxHP,
+            speed = statUnit.Speed,
+            maxSp = statUnit.MaxSkillPoint,
+            passiveTitle = passiveName,
+            passiveDesc = passiveBody.Replace("\u2014", "-"),
+            unitPrefab = unitPrefabRegistry != null ? unitPrefabRegistry.Get(unitId) : null,
+            fallbackSprite = GetRewardIcon(new RewardDto { type = "Unit", definitionId = unitId })
+        };
+
+        // 3 Skill slots: Movement, Class Skill, Weapon Skill
+        PreviewClassDto cls = classCatalog != null ? classCatalog.Find(c => c != null && c.classId == primaryClassId) : null;
+        if (cls != null)
+        {
+            if (cls.movementSkillId > 0)
+            {
+                var moveEntry = BuildShowcaseSkillEntry("Movement", cls.movementSkillId, statUnit);
+                if (moveEntry != null) model.skills.Add(moveEntry);
+            }
+            if (cls.classSkillId > 0)
+            {
+                var clsEntry = BuildShowcaseSkillEntry("Class Skill", cls.classSkillId, statUnit);
+                if (clsEntry != null) model.skills.Add(clsEntry);
+            }
+        }
+
+        // Signature / class-matching Weapon Skill
+        WeaponDefinitionDto matchingWeapon = weaponDefinitions != null
+            ? weaponDefinitions.Find(w => w != null && w.classId == primaryClassId && w.skillId > 0)
+            : null;
+        if (matchingWeapon != null)
+        {
+            var weapEntry = BuildShowcaseSkillEntry("Weapon Skill", matchingWeapon.skillId, statUnit);
+            if (weapEntry != null)
+            {
+                if (weapEntry.icon == null && weaponRegistry != null)
+                    weapEntry.icon = weaponRegistry.GetIcon(matchingWeapon.weaponId);
+                model.skills.Add(weapEntry);
+            }
+        }
+
+        return model;
+    }
+
+    private GachaUnitPreviewModal.ShowcaseSkillEntry BuildShowcaseSkillEntry(string slotLabel, int skillId, UnitData statUnit)
+    {
+        SkillDefinition skill = skillLibrary != null ? skillLibrary.Get(skillId) : null;
+        if (skill == null) return null;
+
+        string timingBadge = "DELAYED";
+        Color32 timingColor = new Color32(0xF5, 0xA6, 0x23, 0xFF);
+        var aoeCells = new List<Vector2Int>();
+
+        if (skill.effectIds != null && skill.effectIds.Length > 0 && effectRegistry != null)
+        {
+            ClientActiveEffectBase eff = effectRegistry.Get(skill.effectIds[0]);
+            if (eff != null)
+            {
+                if (eff.InstantType == InstantType.Instant)
+                {
+                    timingBadge = "INSTANT";
+                    timingColor = new Color32(0x4E, 0xE2, 0xC0, 0xFF);
+                }
+                else if (eff.InstantType == InstantType.HalfInstant)
+                {
+                    timingBadge = "HALF";
+                    timingColor = new Color32(0x6D, 0xB8, 0xFF, 0xFF);
+                }
+                if (eff.aoePattern != null && eff.aoePattern.cells != null)
+                    aoeCells.AddRange(eff.aoePattern.cells);
+            }
+        }
+
+        var targetCells = new List<Vector2Int>();
+        if (skill.targetPattern != null && skill.targetPattern.cells != null)
+            targetCells.AddRange(skill.targetPattern.cells);
+
+        string desc = !string.IsNullOrEmpty(skill.description) ? skill.description : "";
+        if (effectRegistry != null && skill.effectIds != null && skill.effectIds.Length > 0)
+        {
+            string effDesc = effectRegistry.Describe(skill.effectIds, statUnit);
+            if (!string.IsNullOrEmpty(effDesc))
+                desc = string.IsNullOrEmpty(desc) ? effDesc : (desc + "\n" + effDesc);
+        }
+
+        return new GachaUnitPreviewModal.ShowcaseSkillEntry
+        {
+            slotLabel = slotLabel,
+            skillName = !string.IsNullOrEmpty(skill.skillName) ? skill.skillName : slotLabel,
+            icon = skill.icon,
+            timingBadge = timingBadge,
+            timingColor = timingColor,
+            description = (string.IsNullOrWhiteSpace(desc) ? "Tactical combat ability." : desc).Replace("\u2014", "-"),
+            spCost = skill.skillPointCost,
+            targetCells = targetCells,
+            aoeCells = aoeCells
+        };
+    }
+
+    private static string ResolveArchetypeTag(int classId)
+    {
+        return classId switch
+        {
+            1 => "Assassin - High-Ground Burst",
+            2 => "Tank - Shield Vanguard",
+            3 => "Warrior - Frontline Bruiser",
+            4 => "Archer - Long-Range Precision",
+            5 => "Mage - Arcane Control",
+            6 => "Support - Nature Tactician",
+            7 => "Warrior - Frontline Berserker",
+            _ => "Tactical Specialist"
+        };
+    }
+
+    private static int GetBannerPity(string bannerId)
+    {
+        if (string.IsNullOrEmpty(bannerId)) return 0;
+        return Mathf.Max(0, PlayerPrefs.GetInt($"GachaPity_{bannerId}", 0));
+    }
+
+    private static void UpdateBannerPity(string bannerId, GachaPullResultItemDto[] results)
+    {
+        if (string.IsNullOrEmpty(bannerId) || results == null || results.Length == 0)
+            return;
+
+        int pity = GetBannerPity(bannerId);
+        foreach (var item in results)
+        {
+            if (item?.reward != null &&
+                string.Equals(item.reward.type, "Unit", System.StringComparison.OrdinalIgnoreCase))
+            {
+                pity = 0;
+            }
+            else
+            {
+                pity++;
+            }
+        }
+        PlayerPrefs.SetInt($"GachaPity_{bannerId}", pity);
+        PlayerPrefs.Save();
     }
 
     void ClosePreviewDetail()
@@ -849,6 +1137,7 @@ public class GachaManager : MonoBehaviour
     // onboarding/gem state, plays the chest reveal animation, and renders result cards.
     IEnumerator SendPullRequest(string pullType)
     {
+        _lastPullType = pullType;
         SetRollButtons(false);
 
         // During Story Replay of C0_S4 only, preview the tutorial summon locally
@@ -903,6 +1192,11 @@ public class GachaManager : MonoBehaviour
             if (PlayerSession.OnboardingStage == "NeedGacha" && pullType == "Ten")
                 PlayerSession.OnboardingStage = "NeedUnitConfig";
             UpdateGemsDisplay(response.gemsRemaining);
+            if (selectedBanner != null)
+            {
+                UpdateBannerPity(selectedBanner.id, response.results);
+                _polishUI?.RefreshBannerOverlay(selectedBanner, GetBannerPity(selectedBanner.id), GetGemIcon(100));
+            }
             int tier = HighestRewardTier(response.results);
             if (chestAnimator != null && !chestAnimator.Skip)
                 yield return chestAnimator.PlayAndReveal(tier, () => DisplayRollResults(response.results));
@@ -957,6 +1251,8 @@ public class GachaManager : MonoBehaviour
         foreach (Transform child in resultsContainer)
             Destroy(child.gameObject);
 
+        var spawnedCards = new List<GameObject>(results != null ? results.Length : 0);
+
         foreach (var result in results)
         {
             // Ưu tiên unitGachaPrefab mới; fallback về unitContainerPrefab nếu chưa gán
@@ -967,6 +1263,7 @@ public class GachaManager : MonoBehaviour
             if (prefab == null) continue;
 
             GameObject cardGo = Instantiate(prefab, resultsContainer);
+            spawnedCards.Add(cardGo);
 
             // --- Path mới: UnitGachaPrefab ---
             UnitGachaPrefab gachaCard = cardGo.GetComponent<UnitGachaPrefab>();
@@ -1010,6 +1307,105 @@ public class GachaManager : MonoBehaviour
         }
 
         resultsPanel.SetActive(true);
+        _polishUI?.DecorateAndRevealResults(
+            spawnedCards,
+            results,
+            BuildResultTooltip,
+            allowPull10Again: string.Equals(_lastPullType, "Ten", System.StringComparison.OrdinalIgnoreCase));
+    }
+
+    private TooltipData BuildResultTooltip(GachaPullResultItemDto result)
+    {
+        if (result?.reward == null) return default;
+        var reward = result.reward;
+        string name = UnitPrefabRegistry.NormalizeUnitDisplayName(GetRewardName(reward));
+
+        string badge = "COMMON";
+        Color badgeColor = GachaPolishUI.RarityCommonColor;
+        string statsLine = "";
+        string body = "";
+
+        if (string.Equals(reward.type, "Unit", System.StringComparison.OrdinalIgnoreCase))
+        {
+            badge = "LEGENDARY UNIT";
+            badgeColor = GachaPolishUI.RarityLegendaryColor;
+            var u = FindPreviewUnit(reward.definitionId);
+            if (u?.statsByGrade != null && u.statsByGrade.Length > 0)
+            {
+                var s = u.statsByGrade[0];
+                statsLine = $"HP {s.maxHP} | SPD {s.speed} | SP {s.maxSkillPoint}";
+            }
+            body = "Deployable tactical unit added to your roster.";
+        }
+        else if (string.Equals(reward.type, "Weapon", System.StringComparison.OrdinalIgnoreCase))
+        {
+            bool isEpic = reward.definitionId >= 7;
+            badge = isEpic ? "EPIC WEAPON" : "RARE WEAPON";
+            badgeColor = isEpic ? GachaPolishUI.RarityEpicColor : GachaPolishUI.RarityRareColor;
+            var w = weaponDefinitions.Find(d => d != null && d.weaponId == reward.definitionId);
+            if (w != null)
+            {
+                statsLine = FormatEquipmentStatsSummary(w.statModifiers);
+                var sk = skillLibrary != null ? skillLibrary.Get(w.skillId) : null;
+                body = sk != null && !string.IsNullOrEmpty(sk.skillName)
+                    ? $"Weapon Skill: {sk.skillName}"
+                    : "Equippable weapon granting combat skill.";
+            }
+        }
+        else if (string.Equals(reward.type, "Trinket", System.StringComparison.OrdinalIgnoreCase))
+        {
+            bool isEpic = reward.definitionId >= 7;
+            badge = isEpic ? "EPIC TRINKET" : "RARE TRINKET";
+            badgeColor = isEpic ? GachaPolishUI.RarityEpicColor : GachaPolishUI.RarityRareColor;
+            var t = trinketDefinitions.Find(d => d != null && d.trinketId == reward.definitionId);
+            if (t != null)
+            {
+                statsLine = FormatEquipmentStatsSummary(t.statModifiers);
+                var sk = skillLibrary != null ? skillLibrary.Get(t.skillId) : null;
+                body = sk != null && !string.IsNullOrEmpty(sk.skillName)
+                    ? $"Passive: {sk.skillName}"
+                    : "Equippable tactical trinket.";
+            }
+        }
+        else if (string.Equals(reward.type, "Gems", System.StringComparison.OrdinalIgnoreCase))
+        {
+            badge = "CURRENCY";
+            badgeColor = GachaPolishUI.RarityCommonColor;
+            statsLine = $"+{reward.amount} Gems";
+            body = "Used for summons and shop purchases.";
+        }
+
+        string highlight = result.isDuplicate
+            ? (result.compensationGems > 0
+                ? $"Duplicate - Converted to +{result.compensationGems} Gems"
+                : "Duplicate item owned")
+            : "NEW! Added to collection";
+        Color highlightColor = result.isDuplicate
+            ? new Color32(0x74, 0xC0, 0xFC, 0xFF)
+            : TooltipData.ForecastGoldColor;
+
+        return new TooltipData
+        {
+            Title = name,
+            BadgeText = badge,
+            BadgeColor = badgeColor,
+            StatsLine = statsLine,
+            BodyText = body,
+            HighlightLine = highlight,
+            HighlightColor = highlightColor
+        };
+    }
+
+    private static string FormatEquipmentStatsSummary(EquipmentStatModifiersDto m)
+    {
+        if (m == null) return "";
+        var parts = new List<string>();
+        if (m.maxHP != 0) parts.Add($"{(m.maxHP > 0 ? "+" : "")}{m.maxHP} HP");
+        if (m.speed != 0) parts.Add($"{(m.speed > 0 ? "+" : "")}{m.speed} SPD");
+        if (m.maxSkillPoint != 0) parts.Add($"{(m.maxSkillPoint > 0 ? "+" : "")}{m.maxSkillPoint} SP");
+        if (m.damageMultiplier != 0) parts.Add($"{(m.damageMultiplier > 0 ? "+" : "")}{m.damageMultiplier}% DMG");
+        if (m.damageReduction != 0) parts.Add($"{(m.damageReduction > 0 ? "+" : "")}{m.damageReduction}% DEF");
+        return string.Join(" | ", parts);
     }
 
     public void OnClickShowRates()
@@ -1043,7 +1439,7 @@ public class GachaManager : MonoBehaviour
                 string typeLabel = item.reward.type;
                 string name = GetRewardName(item.reward);
                 string featuredLabel = item.isFeatured ? " [Featured]" : "";
-                desc += $"★ {name} ({typeLabel}){featuredLabel}: {item.dropRate:0.00}%\n";
+                desc += $"* {name} ({typeLabel}){featuredLabel}: {item.dropRate:0.00}%\n";
             }
 
             if (ratesText != null) ratesText.text = desc;
@@ -1360,11 +1756,11 @@ public class GachaManager : MonoBehaviour
         }
         if (sceneConfig == null)
         {
-            SceneManager.LoadScene("3_MainMenu");
+            UISceneTransition.LoadScene("3_MainMenu");
         }
         else
         {
-            SceneManager.LoadScene(sceneConfig.mainMenuScene);
+            UISceneTransition.LoadScene(sceneConfig.mainMenuScene);
         }
     }
 

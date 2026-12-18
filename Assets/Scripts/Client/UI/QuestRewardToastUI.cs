@@ -268,7 +268,7 @@ public class QuestRewardToastUI : MonoBehaviour
         }
 
         if (_canvasGroup == null && _cardRect != null)
-            _canvasGroup = _cardRect.GetComponent<CanvasGroup>() ?? _cardRect.gameObject.AddComponent<CanvasGroup>();
+            _canvasGroup = _cardRect.GetOrAddComponent<CanvasGroup>();
         if (_canvasGroup != null)
         {
             _canvasGroup.blocksRaycasts = false;

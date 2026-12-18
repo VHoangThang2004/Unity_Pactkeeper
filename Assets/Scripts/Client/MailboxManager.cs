@@ -117,10 +117,17 @@ public class MailboxManager : MonoBehaviour
 
         notifications.Clear();
 
+        Transform mailHost = notificationListContainer != null && notificationListContainer.parent != null
+            ? notificationListContainer.parent
+            : (panel != null ? panel.transform : null);
+        ComponentLoadingView.Show(mailHost, "Loading Mail");
+
         // Fetch notifications
         using var request = UnityWebRequest.Get($"{config.backendUrl}/api/game-notification");
         config.SetHeaders(request, PlayerSession.Token);
         yield return request.SendWebRequest();
+
+        ComponentLoadingView.Hide(mailHost);
 
         if (request.result != UnityWebRequest.Result.Success)
         {

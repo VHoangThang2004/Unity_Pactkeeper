@@ -153,6 +153,10 @@ public class ShopTabManager : MonoBehaviour
     private ShopItemEntry       selectedEntry;
     private int                 localGems      = 0;
     private int                 currentItemPage = 0;
+    private GameObject          shopNoticeBanner;
+    private TextMeshProUGUI     shopNoticeText;
+    private CanvasGroup         shopNoticeGroup;
+    private Coroutine           shopNoticeRoutine;
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -166,6 +170,8 @@ public class ShopTabManager : MonoBehaviour
         if (itemNextButton   != null) itemNextButton.onClick.AddListener(ItemNextPage);
 
         EnsureOutsideClick();
+        StyleModalPopup(confirmPopup, confirmMessageText, "Confirm Purchase", confirmYesButton, confirmNoButton);
+        StyleModalPopup(resultPopup, resultMessageText, "Purchase Result", resultOkButton, null);
         HidePanel();
         HidePopups();
     }
@@ -235,11 +241,98 @@ public class ShopTabManager : MonoBehaviour
 
         bool soldOut = item.HasPurchaseLimit && item.HasRemainingPurchases && item.remainingPurchases <= 0;
         if (soldOut)
+        {
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.Error, 0.85f);
+            NotifySoldOut(item);
             return;
+        }
 
         selectedEntry = entry;
         selectedItem  = item;
         OnClickBuy();
+    }
+
+    public void NotifySoldOut(PlayerShopItemDto item)
+    {
+        string label = item != null ? FormatPurchaseLabel(item.reward) : "This item";
+        ShowShopToast($"{label} is sold out (purchase limit reached).");
+    }
+
+    private void ShowShopToast(string message)
+    {
+        if (panel == null) return;
+
+        if (shopNoticeBanner == null)
+        {
+            shopNoticeBanner = new GameObject("ShopNoticeToast", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(CanvasGroup));
+            shopNoticeBanner.transform.SetParent(panel.transform, false);
+
+            var rt = shopNoticeBanner.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0f);
+            rt.anchorMax = new Vector2(0.5f, 0f);
+            rt.pivot     = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = new Vector2(0f, 118f);
+            rt.sizeDelta = new Vector2(620f, 52f);
+
+            var bg = shopNoticeBanner.GetComponent<Image>();
+            bg.color = new Color32(0x3D, 0x16, 0x16, 0xF5);
+            bg.raycastTarget = false;
+
+            var brd = shopNoticeBanner.GetComponent<Outline>();
+            brd.effectColor = new Color32(0xE8, 0xB8, 0x58, 0xFF);
+            brd.effectDistance = new Vector2(2f, -2f);
+
+            shopNoticeGroup = shopNoticeBanner.GetComponent<CanvasGroup>();
+            shopNoticeGroup.blocksRaycasts = false;
+            shopNoticeGroup.interactable = false;
+
+            var txtObj = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+            txtObj.transform.SetParent(shopNoticeBanner.transform, false);
+            var trt = txtObj.GetComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(18f, 4f);
+            trt.offsetMax = new Vector2(-18f, -4f);
+
+            shopNoticeText = txtObj.GetComponent<TextMeshProUGUI>();
+            shopNoticeText.font = TMP_Settings.defaultFontAsset;
+            shopNoticeText.fontSize = 21f;
+            shopNoticeText.fontStyle = FontStyles.Bold;
+            shopNoticeText.color = new Color32(0xFF, 0xEE, 0xCC, 0xFF);
+            shopNoticeText.alignment = TextAlignmentOptions.Center;
+            shopNoticeText.raycastTarget = false;
+        }
+
+        shopNoticeText.text = message;
+        shopNoticeBanner.transform.SetAsLastSibling();
+        shopNoticeBanner.SetActive(true);
+
+        if (shopNoticeRoutine != null)
+            StopCoroutine(shopNoticeRoutine);
+        shopNoticeRoutine = StartCoroutine(ShopToastFadeRoutine());
+    }
+
+    private IEnumerator ShopToastFadeRoutine()
+    {
+        shopNoticeGroup.alpha = 1f;
+        float wait = 0f;
+        while (wait < 1.9f)
+        {
+            wait += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        float fade = 0f;
+        while (fade < 0.35f)
+        {
+            fade += Time.unscaledDeltaTime;
+            shopNoticeGroup.alpha = 1f - Mathf.Clamp01(fade / 0.35f);
+            yield return null;
+        }
+        shopNoticeGroup.alpha = 0f;
+        if (shopNoticeBanner != null)
+            shopNoticeBanner.SetActive(false);
+        shopNoticeRoutine = null;
     }
 
     // ── Data loading ──────────────────────────────────────────────────────────
@@ -249,6 +342,17 @@ public class ShopTabManager : MonoBehaviour
         ClearShopList();
         ClearItemGrid();
         allShops.Clear();
+
+        Transform gridHost = itemGridContainer != null && itemGridContainer.parent != null
+            ? itemGridContainer.parent
+            : (panel != null ? panel.transform : null);
+        Transform listHost = shopListContainer != null && shopListContainer.parent != null
+            ? shopListContainer.parent
+            : null;
+        if (itemEmptyState != null) itemEmptyState.SetActive(false);
+        ComponentLoadingView.Show(gridHost, "Loading Shop");
+        if (listHost != null && listHost != gridHost)
+            ComponentLoadingView.Show(listHost, "Loading", compact: true);
 
         RefreshGemBalance();
         yield return StartCoroutine(FetchAuthoritativeGemBalance());
@@ -260,6 +364,8 @@ public class ShopTabManager : MonoBehaviour
         if (req.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError($"[Shop] Failed to load shops: {req.error}");
+            ComponentLoadingView.Hide(gridHost);
+            if (listHost != null && listHost != gridHost) ComponentLoadingView.Hide(listHost);
             if (itemEmptyState != null) itemEmptyState.SetActive(true);
             yield break;
         }
@@ -279,6 +385,10 @@ public class ShopTabManager : MonoBehaviour
         // Auto-select first shop
         if (allShops.Count > 0)
             SelectShop(allShops[0], 0);
+
+        ComponentLoadingView.Hide(gridHost);
+        if (listHost != null && listHost != gridHost)
+            ComponentLoadingView.Hide(listHost);
     }
 
     // ── Shop List (Left Panel) ────────────────────────────────────────────────
@@ -319,8 +429,17 @@ public class ShopTabManager : MonoBehaviour
         ApplyShopTag(shop);
 
         if (resetPeriodText != null)
+        {
             resetPeriodText.text = string.IsNullOrEmpty(shop.resetPeriod) ? string.Empty : shop.resetPeriod;
+            resetPeriodText.color = new Color32(0x2B, 0x1B, 0x12, 0xFF);
+            resetPeriodText.fontStyle = FontStyles.Bold;
+        }
 
+        if (shopDescriptionText != null)
+        {
+            shopDescriptionText.color = new Color32(0x2B, 0x1B, 0x12, 0xFF);
+            shopDescriptionText.fontStyle = FontStyles.Bold;
+        }
         descriptionScroll.Play(shopDescriptionText, shop.description ?? string.Empty, 40f);
 
         currentItemPage = 0;
@@ -415,12 +534,16 @@ public class ShopTabManager : MonoBehaviour
     {
         if (selectedItem == null || selectedShop == null) return;
 
-        string itemName = GetRewardName(selectedItem.reward);
+        string purchaseLabel = FormatPurchaseLabel(selectedItem.reward);
         if (confirmMessageText != null)
             confirmMessageText.text =
-                $"Buy {itemName} (x{selectedItem.reward.amount})\nfor {selectedItem.price} Gems?";
+                $"Buy {purchaseLabel}\nfor {selectedItem.price} Gems?";
 
-        if (confirmPopup != null) confirmPopup.SetActive(true);
+        if (confirmPopup != null)
+        {
+            confirmPopup.transform.SetAsLastSibling();
+            confirmPopup.SetActive(true);
+        }
     }
 
     void OnConfirmYes()
@@ -486,15 +609,15 @@ public class ShopTabManager : MonoBehaviour
         if (selectedEntry != null)
             selectedEntry.RefreshLimit(response.remainingPurchases);
 
-        // ── Build result message ──────────────────────────────────────────────
+        // ── Build result message (ASCII-safe — avoids missing glyph box in RobotoSlab SDF) ──
         string itemName = GetRewardName(response.reward);
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine($"✓ Purchased: {itemName}");
-        sb.AppendLine($"Gems spent: {response.gemsSpent}");
-        sb.AppendLine($"Gems remaining: {response.gemsRemaining}");
+        sb.AppendLine($"<color=#6EE7A8><b>Purchased:</b></color> {itemName}");
+        sb.AppendLine($"Gems spent: <color=#FFD966>{response.gemsSpent}</color>");
+        sb.AppendLine($"Gems remaining: <color=#74C0FC>{response.gemsRemaining}</color>");
 
         if (response.isDuplicate && response.compensationGems > 0)
-            sb.AppendLine($"(Duplicate — received {response.compensationGems} gem compensation)");
+            sb.AppendLine($"<color=#B8D4F5>(Duplicate - received +{response.compensationGems} gem refund)</color>");
 
         if (response.HasRemainingPurchases)
             sb.AppendLine($"Purchases remaining: {response.remainingPurchases}");
@@ -507,7 +630,11 @@ public class ShopTabManager : MonoBehaviour
     void ShowResult(string message)
     {
         if (resultMessageText != null) resultMessageText.text = message;
-        if (resultPopup       != null) resultPopup.SetActive(true);
+        if (resultPopup       != null)
+        {
+            resultPopup.transform.SetAsLastSibling();
+            resultPopup.SetActive(true);
+        }
     }
 
     private static string ExtractFriendlyErrorMessage(UnityWebRequest req, string rawBody)
@@ -550,10 +677,195 @@ public class ShopTabManager : MonoBehaviour
 
     // ── Public helpers used by ShopItemEntry ──────────────────────────────────
 
+    public Sprite GemIconSprite => gemDefaultSprite;
+
     public TooltipData BuildItemTooltip(PlayerShopItemDto item)
     {
         return EquipmentTooltipBuilder.BuildShopItemTooltip(
             this, item, localGems, weaponRegistry, trinketRegistry, unitPrefabRegistry);
+    }
+
+    public string FormatPurchaseLabel(RewardDto reward)
+    {
+        if (reward == null) return "this item";
+        if (string.IsNullOrEmpty(reward.type) || reward.type == "Gems")
+            return $"Gems x{reward.amount}";
+
+        string name = GetRewardName(reward);
+        return reward.amount > 1 ? $"{name} x{reward.amount}" : name;
+    }
+
+    public string GetRewardShortSubtitle(RewardDto reward)
+    {
+        if (reward == null) return string.Empty;
+
+        switch (reward.type)
+        {
+            case "Weapon":
+            {
+                var wDef = weaponRegistry?.GetDefinition(reward.definitionId);
+                string statSummary = FormatShortStatSummary(wDef?.statModifiers);
+                if (!string.IsNullOrEmpty(statSummary)) return statSummary;
+                string cls = wDef != null ? CombatTooltipBuilder.GetClassNameById(wDef.classId) : null;
+                return !string.IsNullOrEmpty(cls) ? $"{cls} Weapon" : "Combat Weapon";
+            }
+            case "Trinket":
+            {
+                var tDef = trinketRegistry?.GetDefinition(reward.definitionId);
+                string statSummary = FormatShortStatSummary(tDef?.statModifiers);
+                if (!string.IsNullOrEmpty(statSummary)) return statSummary;
+                return "Tactical Trinket";
+            }
+            case "Unit":
+            {
+                string cls = CombatTooltipBuilder.GetClassNameById(reward.classId);
+                return !string.IsNullOrEmpty(cls) ? $"{cls} Unit" : "Playable Unit";
+            }
+            default:
+                return "Currency Bundle";
+        }
+    }
+
+    private static string FormatShortStatSummary(EquipmentStatModifiersDto mods)
+    {
+        if (mods == null) return string.Empty;
+        var parts = new List<string>(2);
+        if (mods.maxHP != 0)            parts.Add($"{(mods.maxHP > 0 ? "+" : "")}{mods.maxHP} HP");
+        if (mods.speed != 0)            parts.Add($"{(mods.speed > 0 ? "+" : "")}{mods.speed} SPD");
+        if (mods.maxSkillPoint != 0)    parts.Add($"{(mods.maxSkillPoint > 0 ? "+" : "")}{mods.maxSkillPoint} SP");
+        if (mods.damageMultiplier != 0) parts.Add($"{(mods.damageMultiplier > 0 ? "+" : "")}{mods.damageMultiplier}% DMG");
+        if (mods.damageReduction != 0)  parts.Add($"{(mods.damageReduction > 0 ? "+" : "")}{mods.damageReduction}% DEF");
+        if (parts.Count == 0) return string.Empty;
+        return parts.Count <= 2 ? string.Join(" | ", parts) : $"{parts[0]} | {parts[1]}";
+    }
+
+    private void StyleModalPopup(GameObject popup, TMP_Text messageText, string title, Button primaryBtn, Button secondaryBtn)
+    {
+        if (popup == null) return;
+
+        bool isResultModal = secondaryBtn == null;
+        var popupRt = popup.GetComponent<RectTransform>();
+        if (popupRt != null)
+        {
+            // ConfirmPopup / ResultPopup in 3_MainMenu used stretched anchors (0,0)-(1,1) with negative sizeDelta;
+            // switch explicitly to centered anchors before setting explicit pixel size so the modal never overflows fullscreen!
+            popupRt.anchorMin = new Vector2(0.5f, 0.5f);
+            popupRt.anchorMax = new Vector2(0.5f, 0.5f);
+            popupRt.pivot     = new Vector2(0.5f, 0.5f);
+            popupRt.localScale = Vector3.one;
+            popupRt.anchoredPosition = Vector2.zero;
+            popupRt.sizeDelta = new Vector2(isResultModal ? 640f : 560f, isResultModal ? 390f : 310f);
+        }
+
+        // Apply bespoke 9-sliced Dark Fantasy Medieval Oak & Brass frame sprite
+        var popupImg = popup.GetComponent<Image>();
+        if (popupImg != null)
+            PactkeeperUISpriteKit.ApplyModalFrame(popupImg, 2.2f);
+
+        // Add subtle dark modal scrim behind the centered popup dialog
+        Transform existingScrim = popup.transform.Find("ModalScrim");
+        if (existingScrim == null)
+        {
+            var scrim = new GameObject("ModalScrim", typeof(RectTransform), typeof(Image));
+            scrim.transform.SetParent(popup.transform, false);
+            scrim.transform.SetAsFirstSibling();
+            var scrimRt = scrim.GetComponent<RectTransform>();
+            scrimRt.anchorMin = new Vector2(0.5f, 0.5f);
+            scrimRt.anchorMax = new Vector2(0.5f, 0.5f);
+            scrimRt.pivot     = new Vector2(0.5f, 0.5f);
+            scrimRt.anchoredPosition = Vector2.zero;
+            scrimRt.sizeDelta = new Vector2(2600f, 1600f);
+            var scrimImg = scrim.GetComponent<Image>();
+            scrimImg.color = new Color32(0x0B, 0x08, 0x06, 0xB8);
+            scrimImg.raycastTarget = true;
+        }
+
+        // Add clean medieval title inside top safe margin (below ornate oak top rail)
+        if (popup.transform.Find("ModalTitleText") == null)
+        {
+            var titleObj = new GameObject("ModalTitleText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            titleObj.transform.SetParent(popup.transform, false);
+            var titleRt = titleObj.GetComponent<RectTransform>();
+            titleRt.anchorMin = new Vector2(0f, 1f);
+            titleRt.anchorMax = new Vector2(1f, 1f);
+            titleRt.pivot     = new Vector2(0.5f, 1f);
+            titleRt.anchoredPosition = new Vector2(0f, -34f);
+            titleRt.sizeDelta = new Vector2(-84f, 40f);
+
+            var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
+            titleTmp.text = title;
+            titleTmp.fontSize = 27f;
+            titleTmp.fontStyle = FontStyles.Bold;
+            titleTmp.alignment = TextAlignmentOptions.Center;
+            titleTmp.color = new Color32(0xFF, 0xD9, 0x66, 0xFF);
+            titleTmp.raycastTarget = false;
+            titleTmp.font = TMP_Settings.defaultFontAsset != null
+                ? TMP_Settings.defaultFontAsset
+                : (messageText != null ? messageText.font : null);
+        }
+
+        // Lock message strictly in middle safe zone so it NEVER collides with Title or OK/Yes/No buttons
+        if (messageText != null)
+        {
+            if (TMP_Settings.defaultFontAsset != null)
+                messageText.font = TMP_Settings.defaultFontAsset;
+            messageText.color = new Color32(0xFA, 0xF3, 0xE3, 0xFF);
+            messageText.alignment = TextAlignmentOptions.Center;
+            messageText.textWrappingMode = TextWrappingModes.Normal;
+            messageText.overflowMode = TextOverflowModes.Overflow;
+            messageText.enableAutoSizing = true;
+            messageText.fontSizeMin = 17f;
+            messageText.fontSizeMax = isResultModal ? 22f : 26f;
+
+            var msgRt = messageText.rectTransform;
+            msgRt.anchorMin = Vector2.zero;
+            msgRt.anchorMax = Vector2.one;
+            msgRt.pivot     = new Vector2(0.5f, 0.5f);
+            msgRt.offsetMin = new Vector2(58f, 112f);  // generous bottom clearance above buttons
+            msgRt.offsetMax = new Vector2(-58f, -86f); // generous top clearance below title
+        }
+
+        // Pin action buttons cleanly along the bottom safe rail inside the modal frame
+        if (primaryBtn != null)
+        {
+            var brt = primaryBtn.GetComponent<RectTransform>();
+            if (brt != null)
+            {
+                brt.anchorMin = new Vector2(0.5f, 0f);
+                brt.anchorMax = new Vector2(0.5f, 0f);
+                brt.pivot     = new Vector2(0.5f, 0f);
+                brt.localScale = Vector3.one;
+                brt.anchoredPosition = new Vector2(secondaryBtn != null ? -105f : 0f, 38f);
+                brt.sizeDelta = new Vector2(170f, 52f);
+            }
+        }
+        if (secondaryBtn != null)
+        {
+            var srt = secondaryBtn.GetComponent<RectTransform>();
+            if (srt != null)
+            {
+                srt.anchorMin = new Vector2(0.5f, 0f);
+                srt.anchorMax = new Vector2(0.5f, 0f);
+                srt.pivot     = new Vector2(0.5f, 0f);
+                srt.localScale = Vector3.one;
+                srt.anchoredPosition = new Vector2(105f, 38f);
+                srt.sizeDelta = new Vector2(170f, 52f);
+            }
+        }
+
+        StyleModalButtonText(primaryBtn, new Color32(0xFA, 0xF3, 0xE3, 0xFF));
+        StyleModalButtonText(secondaryBtn, new Color32(0xFA, 0xF3, 0xE3, 0xFF));
+    }
+
+    private static void StyleModalButtonText(Button btn, Color color)
+    {
+        if (btn == null) return;
+        var tmp = btn.GetComponentInChildren<TMP_Text>(true);
+        if (tmp != null)
+        {
+            tmp.color = color;
+            tmp.fontStyle = FontStyles.Bold;
+        }
     }
 
     public string GetRewardName(RewardDto reward)

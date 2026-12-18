@@ -98,6 +98,7 @@ public class SceneTransitionOverlay : MonoBehaviour
 
     public static void Show(string message = null)
     {
+        UISceneTransition.ResetUIFadeFlag();
         var inst = EnsureInstance();
         inst.EnsureLoadingScreen();
 

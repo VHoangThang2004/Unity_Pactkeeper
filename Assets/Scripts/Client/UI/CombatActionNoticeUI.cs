@@ -250,7 +250,7 @@ public class CombatActionNoticeUI : MonoBehaviour
         }
 
         if (_canvasGroup == null && _bannerRect != null)
-            _canvasGroup = _bannerRect.GetComponent<CanvasGroup>() ?? _bannerRect.gameObject.AddComponent<CanvasGroup>();
+            _canvasGroup = _bannerRect.GetOrAddComponent<CanvasGroup>();
         if (_canvasGroup != null)
         {
             _canvasGroup.blocksRaycasts = false;

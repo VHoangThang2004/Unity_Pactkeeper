@@ -22,7 +22,7 @@ public class EventBannerTicker : MonoBehaviour
     [Header("1. Login 7 Days Messages")]
     [TextArea(1, 2)]
     [SerializeField] private string loginUnclaimedMessage =
-        "You have unclaimed Gems waiting in the 7-Day Login Event — claim your daily tribute now!";
+        "You have unclaimed Gems waiting in the 7-Day Login Event - claim your daily tribute now!";
     [TextArea(1, 2)]
     [SerializeField] private string loginOngoingMessage =
         "7-Day Login Event is live! Log in daily to collect up to 1,600 free Gems!";
@@ -31,7 +31,7 @@ public class EventBannerTicker : MonoBehaviour
     [SerializeField] private bool showX2TopUpMessage = false;
     [TextArea(1, 2)]
     [SerializeField] private string x2TopUpAvailableMessage =
-        "X2 First Top-Up Bonus is active! Double your Gems on your first purchase — come check it out!";
+        "X2 First Top-Up Bonus is active! Double your Gems on your first purchase - come check it out!";
 
     [Header("3. Ascension Rewards Messages")]
     [TextArea(1, 2)]
@@ -58,6 +58,8 @@ public class EventBannerTicker : MonoBehaviour
     private float _x;
     private float _textWidth;
     private float _viewWidth;
+    private static Sprite _leftFadeSprite;
+    private static Sprite _rightFadeSprite;
 
     void Awake()
     {
@@ -188,8 +190,10 @@ public class EventBannerTicker : MonoBehaviour
             _viewport.sizeDelta = source.sizeDelta;
             _viewport.localScale = Vector3.one;
 
-            viewportObj.AddComponent<RectMask2D>();
+            var mask = viewportObj.AddComponent<RectMask2D>();
+            mask.softness = new Vector2Int(40, 0);
             source.SetParent(_viewport, false);
+            AddEdgeFadeOverlays(_viewport);
             _viewportReady = true;
         }
 
@@ -215,6 +219,82 @@ public class EventBannerTicker : MonoBehaviour
         _x = _viewWidth * 0.25f;
         rect.anchoredPosition = new Vector2(_x, 0f);
         _measured = true;
+    }
+
+    private static void AddEdgeFadeOverlays(RectTransform viewport)
+    {
+        if (viewport == null)
+            return;
+
+        EnsureFadeSprites();
+        const float edgeWidth = 44f;
+        var tint = new Color32(0x1C, 0x13, 0x0C, 0x99); // subtle warm dark wood edge feather
+
+        CreateEdgeFadeChild(viewport, "LeftEdgeFade", _leftFadeSprite, true, edgeWidth, tint);
+        CreateEdgeFadeChild(viewport, "RightEdgeFade", _rightFadeSprite, false, edgeWidth, tint);
+    }
+
+    private static void CreateEdgeFadeChild(
+        RectTransform parent, string name, Sprite sprite, bool isLeft, float width, Color tint)
+    {
+        if (parent.Find(name) != null)
+            return;
+
+        var obj = new GameObject(name, typeof(RectTransform), typeof(Image));
+        obj.transform.SetParent(parent, false);
+        obj.transform.SetAsLastSibling();
+
+        var rt = obj.GetComponent<RectTransform>();
+        if (isLeft)
+        {
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot     = new Vector2(0f, 0.5f);
+        }
+        else
+        {
+            rt.anchorMin = new Vector2(1f, 0f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot     = new Vector2(1f, 0.5f);
+        }
+        rt.anchoredPosition = Vector2.zero;
+        rt.sizeDelta = new Vector2(width, 0f);
+
+        var img = obj.GetComponent<Image>();
+        img.sprite = sprite;
+        img.color = tint;
+        img.raycastTarget = false;
+    }
+
+    private static void EnsureFadeSprites()
+    {
+        if (_leftFadeSprite != null && _rightFadeSprite != null)
+            return;
+
+        _leftFadeSprite  = BuildHorizontalFadeSprite(leftToRightFadeOut: true);
+        _rightFadeSprite = BuildHorizontalFadeSprite(leftToRightFadeOut: false);
+    }
+
+    private static Sprite BuildHorizontalFadeSprite(bool leftToRightFadeOut)
+    {
+        const int w = 32;
+        var tex = new Texture2D(w, 1, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+
+        var pixels = new Color32[w];
+        for (int x = 0; x < w; x++)
+        {
+            float t = (float)x / (w - 1);
+            float alpha = leftToRightFadeOut ? (1f - t) : t;
+            alpha = alpha * alpha; // smooth ease curve
+            pixels[x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+        }
+        tex.SetPixels32(pixels);
+        tex.Apply(false, true);
+        return Sprite.Create(tex, new Rect(0, 0, w, 1), new Vector2(0.5f, 0.5f), 32f);
     }
 
     private static bool IsEventActionable(TickerEventItemDto ev)

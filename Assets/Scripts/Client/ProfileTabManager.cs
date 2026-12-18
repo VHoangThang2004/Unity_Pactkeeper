@@ -4,6 +4,9 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 using TMPro;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 /// <summary>
 /// Overlay tab for player profile on the Main Menu.
@@ -88,12 +91,18 @@ public class ProfileTabManager : MonoBehaviour
     string _savedSignature = string.Empty;
     string _savedUsername = string.Empty;
     bool _isSavingUsername;
-    bool _submittedViaEnter;
+
+    GameObject _renameModalRoot;
+    TMP_Text _renameModalHintText;
+    Button _renameSaveButton;
+    Button _renameCancelButton;
+    Material _xpTextMaterialInstance;
+    bool _statsAligned;
 
     void Awake()
     {
         if (avatarButton == null && avatarImage != null)
-            avatarButton = avatarImage.GetComponent<Button>() ?? avatarImage.gameObject.AddComponent<Button>();
+            avatarButton = avatarImage.GetOrAddComponent<Button>();
 
         if (changeNameInputField == null && panel != null)
         {
@@ -113,9 +122,11 @@ public class ProfileTabManager : MonoBehaviour
         if (changeNameInputField != null)
         {
             changeNameInputField.onSubmit.AddListener(OnChangeNameSubmitted);
-            changeNameInputField.onEndEdit.AddListener(OnChangeNameEndEdit);
-            changeNameInputField.gameObject.SetActive(false);
+            BuildMedievalRenameModal();
         }
+
+        ApplyXpTextContrast();
+        ApplyStatsColumnPolish();
 
         if (avatarImage != null)
             _defaultProfileSprite = avatarImage.sprite;
@@ -130,6 +141,17 @@ public class ProfileTabManager : MonoBehaviour
         ClearStatus();
     }
 
+    void Update()
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (_renameModalRoot != null && _renameModalRoot.activeSelf &&
+            Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            CloseRenameModal();
+        }
+#endif
+    }
+
     void OnDestroy()
     {
         if (closeButton != null)
@@ -141,9 +163,15 @@ public class ProfileTabManager : MonoBehaviour
         if (signatureInputField != null)
             signatureInputField.onEndEdit.RemoveListener(OnSignatureEnded);
         if (changeNameInputField != null)
-        {
             changeNameInputField.onSubmit.RemoveListener(OnChangeNameSubmitted);
-            changeNameInputField.onEndEdit.RemoveListener(OnChangeNameEndEdit);
+        if (_renameSaveButton != null)
+            _renameSaveButton.onClick.RemoveListener(OnRenameSaveClicked);
+        if (_renameCancelButton != null)
+            _renameCancelButton.onClick.RemoveListener(CloseRenameModal);
+        if (_xpTextMaterialInstance != null)
+        {
+            Destroy(_xpTextMaterialInstance);
+            _xpTextMaterialInstance = null;
         }
 
         for (int i = 0; i < _avatarOptions.Length; i++)
@@ -169,8 +197,7 @@ public class ProfileTabManager : MonoBehaviour
     {
         if (changeAvatarPanel != null)
             changeAvatarPanel.SetActive(false);
-        if (changeNameInputField != null)
-            changeNameInputField.gameObject.SetActive(false);
+        CloseRenameModal();
         this.ClosePanel(panel);
     }
 
@@ -187,14 +214,24 @@ public class ProfileTabManager : MonoBehaviour
 
         int serial = ++_loadSerial;
         int avatarEpoch = _avatarEpoch;
-        SetStatus("Loading...");
+        ClearStatus();
+        Transform loadHost = panel != null ? panel.transform : null;
+        ComponentLoadingView.Show(loadHost, "Loading Profile");
 
         PlayerProfileResponse profile = null;
         yield return StartCoroutine(FetchProfile(p => profile = p));
 
         if (serial != _loadSerial)
+        {
+            ComponentLoadingView.Hide(loadHost);
             yield break;
-        if (profile == null) { SetStatus("Failed to load profile"); yield break; }
+        }
+        if (profile == null)
+        {
+            ComponentLoadingView.Hide(loadHost);
+            SetStatus("Failed to load profile");
+            yield break;
+        }
 
         BindProfile(profile, avatarEpoch == _avatarEpoch);
 
@@ -204,6 +241,7 @@ public class ProfileTabManager : MonoBehaviour
 
         yield return StartCoroutine(FetchStoryProgress());
 
+        ComponentLoadingView.Hide(loadHost);
         ClearStatus();
     }
 
@@ -304,9 +342,13 @@ public class ProfileTabManager : MonoBehaviour
         if (weaponsCountText != null) weaponsCountText.text = weaponCount.ToString();
         if (trinketsCountText!= null) trinketsCountText.text= trinketCount.ToString();
 
-        // Rating
+        // Rating (high-contrast warm gold on dark wood badge box)
         if (ratingText != null)
-            ratingText.text = profile.rating.ToString();
+        {
+            ratingText.text = $"{profile.rating} pts";
+            ratingText.color = new Color32(0xFF, 0xD9, 0x66, 0xFF);
+            ratingText.fontStyle = FontStyles.Bold;
+        }
 
         // Rank tier sprite
         if (rankTierImage != null)
@@ -327,10 +369,16 @@ public class ProfileTabManager : MonoBehaviour
             : 0;
 
         if (matchCountText != null)
+        {
             matchCountText.text = $"{totalMatches:D1} Matches";
+            matchCountText.color = new Color32(0xF5, 0xE8, 0xD0, 0xFF);
+        }
 
         if (winrateText != null)
-            winrateText.text = $"{winratePct}%";
+        {
+            winrateText.text = $" {winratePct}%";
+            winrateText.color = new Color32(0xFF, 0xF3, 0xD6, 0xFF);
+        }
 
         if (applyAvatar)
             ApplyAvatar(profile.avatarId);
@@ -372,10 +420,7 @@ public class ProfileTabManager : MonoBehaviour
             bool hasUnit = i < formationUIds.Count && formationUIds[i] > 0;
             if (!hasUnit)
             {
-                SetPortraitEmpty(image);
-                if (frameImage   != null) SetPortraitEmpty(frameImage);
-                if (halfFrameImg != null) SetPortraitEmpty(halfFrameImg);
-                if (nameText     != null) nameText.text = string.Empty;
+                ApplyEmptyFormationSlotVisual(image, frameImage, halfFrameImg, nameText);
                 continue;
             }
 
@@ -384,10 +429,7 @@ public class ProfileTabManager : MonoBehaviour
 
             if (unit == null)
             {
-                SetPortraitEmpty(image);
-                if (frameImage   != null) SetPortraitEmpty(frameImage);
-                if (halfFrameImg != null) SetPortraitEmpty(halfFrameImg);
-                if (nameText     != null) nameText.text = string.Empty;
+                ApplyEmptyFormationSlotVisual(image, frameImage, halfFrameImg, nameText);
                 continue;
             }
 
@@ -434,6 +476,26 @@ public class ProfileTabManager : MonoBehaviour
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    static void ApplyEmptyFormationSlotVisual(Image portraitImg, Image frameImg, Image halfFrameImg, TMP_Text nameText)
+    {
+        if (nameText != null)
+            nameText.text = string.Empty;
+        if (halfFrameImg != null)
+            halfFrameImg.enabled = false;
+
+        Image slotTarget = frameImg != null ? frameImg : portraitImg;
+        if (slotTarget != null && PactkeeperUISpriteKit.ApplyEmptyUnitSlot(slotTarget))
+        {
+            slotTarget.enabled = true;
+            if (portraitImg != null && portraitImg != slotTarget)
+                portraitImg.enabled = false;
+            return;
+        }
+
+        if (portraitImg != null) SetPortraitEmpty(portraitImg);
+        if (frameImg != null) SetPortraitEmpty(frameImg);
+    }
+
     static void SetPortraitEmpty(Image image)
     {
         image.sprite = null;
@@ -469,13 +531,34 @@ public class ProfileTabManager : MonoBehaviour
         if (changeNameInputField == null || _isSavingUsername)
             return;
 
-        bool willOpen = !changeNameInputField.gameObject.activeSelf;
-        changeNameInputField.gameObject.SetActive(willOpen);
+        if (_renameModalRoot == null)
+            BuildMedievalRenameModal();
+
+        bool willOpen = _renameModalRoot != null
+            ? !_renameModalRoot.activeSelf
+            : !changeNameInputField.gameObject.activeSelf;
 
         if (willOpen)
+            OpenRenameModal();
+        else
+            CloseRenameModal();
+    }
+
+    void OpenRenameModal()
+    {
+        ClearStatus();
+        if (_renameModalHintText != null)
+            _renameModalHintText.text = string.Empty;
+
+        if (_renameModalRoot != null)
         {
-            ClearStatus();
-            changeNameInputField.transform.SetAsLastSibling();
+            _renameModalRoot.SetActive(true);
+            _renameModalRoot.transform.SetAsLastSibling();
+        }
+
+        if (changeNameInputField != null)
+        {
+            changeNameInputField.gameObject.SetActive(true);
             string current = !string.IsNullOrEmpty(_savedUsername)
                 ? _savedUsername
                 : (usernameText != null ? usernameText.text : PlayerSession.Username);
@@ -485,42 +568,347 @@ public class ProfileTabManager : MonoBehaviour
         }
     }
 
+    void CloseRenameModal()
+    {
+        if (_renameModalRoot != null)
+            _renameModalRoot.SetActive(false);
+        else if (changeNameInputField != null)
+            changeNameInputField.gameObject.SetActive(false);
+    }
+
     void OnAvatarClicked()
     {
-        if (changeNameInputField != null)
-            changeNameInputField.gameObject.SetActive(false);
+        CloseRenameModal();
 
         if (changeAvatarPanel == null)
             return;
         changeAvatarPanel.SetActive(!changeAvatarPanel.activeSelf);
     }
 
+    void OnRenameSaveClicked()
+    {
+        if (changeNameInputField == null) return;
+        SubmitNewUsername(changeNameInputField.text);
+    }
+
     void OnChangeNameSubmitted(string rawText)
+    {
+        SubmitNewUsername(rawText);
+    }
+
+    void SubmitNewUsername(string rawText)
     {
         if (_isSavingUsername)
             return;
 
-        _submittedViaEnter = true;
-        if (changeNameInputField != null)
-            changeNameInputField.gameObject.SetActive(false);
-
         string nextName = (rawText ?? string.Empty).Trim();
-        if (string.IsNullOrEmpty(nextName) || nextName == _savedUsername)
-            return;
-
-        StartCoroutine(SaveUsername(nextName));
-    }
-
-    void OnChangeNameEndEdit(string _)
-    {
-        if (_submittedViaEnter)
+        if (string.IsNullOrEmpty(nextName))
         {
-            _submittedViaEnter = false;
+            if (_renameModalHintText != null)
+                _renameModalHintText.text = "Display name cannot be empty.";
             return;
         }
 
-        if (changeNameInputField != null && changeNameInputField.gameObject.activeSelf)
-            changeNameInputField.gameObject.SetActive(false);
+        if (nextName == _savedUsername)
+        {
+            CloseRenameModal();
+            return;
+        }
+
+        CloseRenameModal();
+        StartCoroutine(SaveUsername(nextName));
+    }
+
+    // ── Profile Visual Polish (Rename Modal, XP Contrast, Left Stats Alignment) ──
+
+    void BuildMedievalRenameModal()
+    {
+        if (_renameModalRoot != null || changeNameInputField == null || panel == null)
+            return;
+
+        TMP_FontAsset font = (usernameText != null && usernameText.font != null)
+            ? usernameText.font
+            : TMP_Settings.defaultFontAsset;
+
+        // 1. Full-panel dark scrim to prevent accidental clicks on Signature / background
+        _renameModalRoot = new GameObject("RenameModalOverlay", typeof(RectTransform), typeof(Image), typeof(Button));
+        _renameModalRoot.transform.SetParent(panel.transform, false);
+        var overlayRt = _renameModalRoot.GetComponent<RectTransform>();
+        overlayRt.anchorMin = new Vector2(-1f, -1f);
+        overlayRt.anchorMax = new Vector2(2f, 2f);
+        overlayRt.offsetMin = Vector2.zero;
+        overlayRt.offsetMax = Vector2.zero;
+
+        var overlayImg = _renameModalRoot.GetComponent<Image>();
+        overlayImg.color = new Color32(0x0B, 0x08, 0x06, 0xB8);
+        overlayImg.raycastTarget = true;
+
+        var overlayBtn = _renameModalRoot.GetComponent<Button>();
+        overlayBtn.transition = Selectable.Transition.None;
+        overlayBtn.onClick.AddListener(CloseRenameModal);
+
+        // 2. Centered medieval card panel
+        var dialog = new GameObject("RenameDialogBox", typeof(RectTransform), typeof(Image), typeof(Outline));
+        dialog.transform.SetParent(_renameModalRoot.transform, false);
+        var dialogRt = dialog.GetComponent<RectTransform>();
+        dialogRt.anchorMin = new Vector2(0.5f, 0.5f);
+        dialogRt.anchorMax = new Vector2(0.5f, 0.5f);
+        dialogRt.pivot     = new Vector2(0.5f, 0.5f);
+        dialogRt.anchoredPosition = Vector2.zero;
+        dialogRt.sizeDelta = new Vector2(580f, 300f);
+
+        var dialogImg = dialog.GetComponent<Image>();
+        dialogImg.raycastTarget = true;
+        if (!PactkeeperUISpriteKit.ApplyModalFrame(dialogImg, 2.2f))
+        {
+            dialogImg.color = new Color32(0x1E, 0x16, 0x12, 0xFA);
+            var dialogBorder = dialog.GetComponent<Outline>();
+            dialogBorder.effectColor = new Color32(0xC8, 0xA2, 0x52, 0xFF);
+            dialogBorder.effectDistance = new Vector2(3f, -3f);
+        }
+
+        // 3. Title: "Change Display Name"
+        var titleObj = new GameObject("TitleText", typeof(RectTransform), typeof(TextMeshProUGUI));
+        titleObj.transform.SetParent(dialog.transform, false);
+        var titleRt = titleObj.GetComponent<RectTransform>();
+        titleRt.anchorMin = new Vector2(0f, 1f);
+        titleRt.anchorMax = new Vector2(1f, 1f);
+        titleRt.pivot     = new Vector2(0.5f, 1f);
+        titleRt.anchoredPosition = new Vector2(0f, -24f);
+        titleRt.sizeDelta = new Vector2(-48f, 44f);
+
+        var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
+        titleTmp.text = "Change Display Name";
+        titleTmp.font = font;
+        titleTmp.fontSize = 30f;
+        titleTmp.fontStyle = FontStyles.Bold;
+        titleTmp.color = new Color32(0xF5, 0xD2, 0x7A, 0xFF);
+        titleTmp.alignment = TextAlignmentOptions.Center;
+        titleTmp.raycastTarget = false;
+
+        // 4. Reparent and restyle existing TMP_InputField cleanly inside modal
+        changeNameInputField.transform.SetParent(dialog.transform, false);
+        var inputRt = changeNameInputField.GetComponent<RectTransform>();
+        inputRt.anchorMin = new Vector2(0.5f, 0.5f);
+        inputRt.anchorMax = new Vector2(0.5f, 0.5f);
+        inputRt.pivot     = new Vector2(0.5f, 0.5f);
+        inputRt.anchoredPosition = new Vector2(0f, 14f);
+        inputRt.sizeDelta = new Vector2(490f, 64f);
+        inputRt.localScale = Vector3.one;
+
+        var inputBg = changeNameInputField.GetComponent<Image>();
+        if (inputBg != null)
+            inputBg.color = new Color32(0xF2, 0xE6, 0xCE, 0xFF); // clean warm parchment input
+
+        var inputOutline = changeNameInputField.GetOrAddComponent<Outline>();
+        inputOutline.effectColor = new Color32(0x8F, 0x6D, 0x3F, 0xFF);
+        inputOutline.effectDistance = new Vector2(2f, -2f);
+
+        if (changeNameInputField.textComponent != null)
+        {
+            changeNameInputField.textComponent.font = font;
+            changeNameInputField.textComponent.color = new Color32(0x2B, 0x1B, 0x12, 0xFF);
+            changeNameInputField.textComponent.fontSize = 26f;
+            changeNameInputField.textComponent.alignment = TextAlignmentOptions.MidlineLeft;
+        }
+        if (changeNameInputField.placeholder is TMP_Text ph)
+        {
+            ph.font = font;
+            ph.text = "Enter new display name...";
+            ph.color = new Color32(0x7A, 0x65, 0x50, 0xD8);
+            ph.fontSize = 24f;
+            ph.alignment = TextAlignmentOptions.MidlineLeft;
+        }
+        changeNameInputField.lineType = TMP_InputField.LineType.SingleLine;
+        changeNameInputField.gameObject.SetActive(true);
+
+        // 5. Validation hint label
+        var hintObj = new GameObject("HintText", typeof(RectTransform), typeof(TextMeshProUGUI));
+        hintObj.transform.SetParent(dialog.transform, false);
+        var hintRt = hintObj.GetComponent<RectTransform>();
+        hintRt.anchorMin = new Vector2(0.5f, 0.5f);
+        hintRt.anchorMax = new Vector2(0.5f, 0.5f);
+        hintRt.pivot     = new Vector2(0.5f, 0.5f);
+        hintRt.anchoredPosition = new Vector2(0f, -34f);
+        hintRt.sizeDelta = new Vector2(490f, 26f);
+
+        _renameModalHintText = hintObj.GetComponent<TextMeshProUGUI>();
+        _renameModalHintText.text = string.Empty;
+        _renameModalHintText.font = font;
+        _renameModalHintText.fontSize = 17f;
+        _renameModalHintText.color = new Color32(0xFF, 0x7B, 0x7B, 0xFF);
+        _renameModalHintText.alignment = TextAlignmentOptions.Center;
+        _renameModalHintText.raycastTarget = false;
+
+        // 6. Save & Cancel buttons
+        _renameSaveButton = CreateModalButton(
+            dialog.transform, "SaveButton", "Save",
+            new Vector2(-105f, -92f), new Vector2(180f, 50f),
+            new Color32(0x2E, 0x6E, 0x46, 0xFF), new Color32(0xD4, 0xAF, 0x5A, 0xFF), font);
+        _renameSaveButton.onClick.AddListener(OnRenameSaveClicked);
+
+        _renameCancelButton = CreateModalButton(
+            dialog.transform, "CancelButton", "Cancel",
+            new Vector2(105f, -92f), new Vector2(180f, 50f),
+            new Color32(0x6B, 0x2D, 0x2D, 0xFF), new Color32(0xB8, 0x8A, 0x52, 0xFF), font);
+        _renameCancelButton.onClick.AddListener(CloseRenameModal);
+
+        _renameModalRoot.SetActive(false);
+    }
+
+    static Button CreateModalButton(
+        Transform parent, string name, string label,
+        Vector2 pos, Vector2 size, Color32 bgColor, Color32 borderColor, TMP_FontAsset font)
+    {
+        var btnObj = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Outline), typeof(Button));
+        btnObj.transform.SetParent(parent, false);
+        var rt = btnObj.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.5f, 0.5f);
+        rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot     = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+
+        var img = btnObj.GetComponent<Image>();
+        bool isGold = bgColor.g > bgColor.r;
+        if (isGold && PactkeeperUISpriteKit.ApplyGoldButton(img, 2.0f))
+        {
+            img.color = new Color32(0xCE, 0xF5, 0xDA, 0xFF); // subtle emerald-gold tint for Save
+        }
+        else if (!isGold && PactkeeperUISpriteKit.ApplySilverButton(img, 2.0f))
+        {
+            img.color = new Color32(0xF5, 0xD0, 0xD0, 0xFF); // subtle crimson-iron tint for Cancel
+        }
+        else
+        {
+            img.color = bgColor;
+            var outline = btnObj.GetComponent<Outline>();
+            outline.effectColor = borderColor;
+            outline.effectDistance = new Vector2(2f, -2f);
+        }
+
+        var btn = btnObj.GetComponent<Button>();
+        btn.targetGraphic = img;
+
+        var txtObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        txtObj.transform.SetParent(btnObj.transform, false);
+        var txtRt = txtObj.GetComponent<RectTransform>();
+        txtRt.anchorMin = Vector2.zero;
+        txtRt.anchorMax = Vector2.one;
+        txtRt.offsetMin = Vector2.zero;
+        txtRt.offsetMax = Vector2.zero;
+
+        var tmp = txtObj.GetComponent<TextMeshProUGUI>();
+        tmp.text = label;
+        tmp.font = font;
+        tmp.fontSize = 23f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.color = new Color32(0xFA, 0xF3, 0xE3, 0xFF);
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.raycastTarget = false;
+
+        return btn;
+    }
+
+    void ApplyXpTextContrast()
+    {
+        if (experienceText == null) return;
+
+        experienceText.color = Color.white;
+        experienceText.fontStyle |= FontStyles.Bold;
+
+        if (experienceText.fontSharedMaterial != null)
+        {
+            if (_xpTextMaterialInstance != null)
+                Destroy(_xpTextMaterialInstance);
+
+            _xpTextMaterialInstance = new Material(experienceText.fontSharedMaterial);
+            _xpTextMaterialInstance.EnableKeyword("OUTLINE_ON");
+            _xpTextMaterialInstance.EnableKeyword("UNDERLAY_ON");
+
+            var darkOutline = new Color32(0x18, 0x11, 0x0C, 0xFF); // #18110C
+            if (_xpTextMaterialInstance.HasProperty(ShaderUtilities.ID_OutlineWidth))
+                _xpTextMaterialInstance.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.25f);
+            if (_xpTextMaterialInstance.HasProperty(ShaderUtilities.ID_OutlineColor))
+                _xpTextMaterialInstance.SetColor(ShaderUtilities.ID_OutlineColor, darkOutline);
+            if (_xpTextMaterialInstance.HasProperty(ShaderUtilities.ID_UnderlayColor))
+                _xpTextMaterialInstance.SetColor(ShaderUtilities.ID_UnderlayColor, new Color32(0x18, 0x11, 0x0C, 0xEB));
+            if (_xpTextMaterialInstance.HasProperty(ShaderUtilities.ID_UnderlayOffsetX))
+                _xpTextMaterialInstance.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.45f);
+            if (_xpTextMaterialInstance.HasProperty(ShaderUtilities.ID_UnderlayOffsetY))
+                _xpTextMaterialInstance.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.55f);
+            if (_xpTextMaterialInstance.HasProperty(ShaderUtilities.ID_UnderlayDilate))
+                _xpTextMaterialInstance.SetFloat(ShaderUtilities.ID_UnderlayDilate, 0.22f);
+            if (_xpTextMaterialInstance.HasProperty(ShaderUtilities.ID_UnderlaySoftness))
+                _xpTextMaterialInstance.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.18f);
+
+            experienceText.fontMaterial = _xpTextMaterialInstance;
+        }
+    }
+
+    void ApplyStatsColumnPolish()
+    {
+        if (_statsAligned) return;
+        _statsAligned = true;
+
+        // Align all left-column stat rows neatly as: Label (left-aligned) | Value (right-aligned)
+        // preserving exact child Tag horizontal start while unifying the right value edge.
+        AlignStatRow(gemsText,      targetRightLocalInOverall: 320f, hasRightIcon: true);
+        AlignStatRow(unitsCountText,    targetRightLocalInOverall: 320f, hasRightIcon: false);
+        AlignStatRow(weaponsCountText,  targetRightLocalInOverall: 320f, hasRightIcon: false);
+        AlignStatRow(trinketsCountText, targetRightLocalInOverall: 320f, hasRightIcon: false);
+    }
+
+    static void AlignStatRow(TMP_Text valueTmp, float targetRightLocalInOverall, bool hasRightIcon)
+    {
+        if (valueTmp == null) return;
+
+        var valRt = valueTmp.rectTransform;
+        var parentRt = valRt.parent as RectTransform;
+        float parentOffsetX = parentRt != null ? parentRt.anchoredPosition.x : 0f;
+
+        // Record child Tag(s) and icon world/parent positions before adjusting value rect
+        var childSnapshots = new List<(RectTransform rt, Vector3 worldPos)>();
+        for (int i = 0; i < valRt.childCount; i++)
+        {
+            if (valRt.GetChild(i) is RectTransform crt)
+                childSnapshots.Add((crt, crt.position));
+        }
+
+        // Right-align the numeric value cleanly with uniform right edge & no wrapping
+        float desiredWidth = 340f;
+        float desiredCenterX = targetRightLocalInOverall - parentOffsetX - (desiredWidth * 0.5f);
+        valRt.anchoredPosition = new Vector2(desiredCenterX, valRt.anchoredPosition.y);
+        valRt.sizeDelta = new Vector2(desiredWidth, valRt.sizeDelta.y);
+        valueTmp.alignment = TextAlignmentOptions.MidlineRight;
+        valueTmp.textWrappingMode = TextWrappingModes.NoWrap;
+        valueTmp.overflowMode = TextOverflowModes.Overflow;
+
+        // Restore child Tag left alignment (prevent "Units\n:" wrap!) and place Gem icon cleanly right of value
+        for (int i = 0; i < childSnapshots.Count; i++)
+        {
+            var (crt, oldWorldPos) = childSnapshots[i];
+            crt.position = oldWorldPos;
+
+            var childTmp = crt.GetComponent<TMP_Text>();
+            if (childTmp != null)
+            {
+                childTmp.alignment = TextAlignmentOptions.MidlineLeft;
+                childTmp.textWrappingMode = TextWrappingModes.NoWrap;
+                childTmp.overflowMode = TextOverflowModes.Overflow;
+                if (crt.sizeDelta.x < 185f)
+                    crt.sizeDelta = new Vector2(185f, Mathf.Max(crt.sizeDelta.y, 38f));
+                if (hasRightIcon && !string.IsNullOrEmpty(childTmp.text))
+                    childTmp.text = childTmp.text.TrimEnd() + " ";
+            }
+            else if (hasRightIcon && crt.GetComponent<Image>() != null)
+            {
+                // Place Gem icon cleanly to the right of the right-aligned Gems value
+                crt.anchoredPosition = new Vector2((desiredWidth * 0.5f) + 34f, 0f);
+                var img = crt.GetComponent<Image>();
+                img.preserveAspect = true;
+            }
+        }
     }
 
     public Sprite GetAvatarSprite(int avatarId)

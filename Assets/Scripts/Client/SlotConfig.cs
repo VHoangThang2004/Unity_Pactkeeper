@@ -180,7 +180,60 @@ public class SlotConfig : MonoBehaviour
     {
         manager = mgr;
         slotType = type;
+        ApplyPlankAndParchmentTypography();
         Refresh();
+    }
+
+    private void ApplyPlankAndParchmentTypography()
+    {
+        // 1. Hanging wooden plank label: warm cream #FFF3D6 with crisp dark #18110C outline
+        if (slotNameText != null)
+        {
+            slotNameText.font = TMP_Settings.defaultFontAsset;
+            slotNameText.color = UnitConfigPolishUI.WarmCreamColor;
+            slotNameText.fontStyle = FontStyles.Bold;
+            Material mat = manager?.PolishUI != null ? manager.PolishUI.GetOrCreateDarkOutlineMaterial(slotNameText) : null;
+            if (mat != null)
+                slotNameText.fontMaterial = mat;
+        }
+
+        // 2. Parchment detail panel titles -> deep crimson #6E1D1D, body -> dark ink brown #2B1B12
+        StyleParchmentTitle(ItemNameText);
+        StyleParchmentTitle(SkillNameText);
+        StyleParchmentTitle(TargetPatternType);
+        StyleParchmentTitle(AoePatternType);
+        StyleParchmentBody(ItemDesctext);
+        StyleParchmentBody(SkillDescText);
+
+        // 3. Ensure Change / Unequip buttons in DescriptionPanel have crisp readable labels
+        if (descriptionPanel != null)
+        {
+            foreach (var btn in descriptionPanel.GetComponentsInChildren<Button>(true))
+            {
+                var tmp = btn.GetComponentInChildren<TMP_Text>(true);
+                if (tmp != null)
+                {
+                    tmp.font = TMP_Settings.defaultFontAsset;
+                    tmp.color = UnitConfigPolishUI.WarmCreamColor;
+                    tmp.fontStyle = FontStyles.Bold;
+                }
+            }
+        }
+    }
+
+    private static void StyleParchmentTitle(TMP_Text tmp)
+    {
+        if (tmp == null) return;
+        tmp.font = TMP_Settings.defaultFontAsset;
+        tmp.color = UnitConfigPolishUI.ParchmentCrimson;
+        tmp.fontStyle = FontStyles.Bold;
+    }
+
+    private static void StyleParchmentBody(TMP_Text tmp)
+    {
+        if (tmp == null) return;
+        tmp.font = TMP_Settings.defaultFontAsset;
+        tmp.color = UnitConfigPolishUI.ParchmentInkBrown;
     }
 
     public void Refresh()
@@ -326,9 +379,13 @@ public class SlotConfig : MonoBehaviour
                     bool equipped = s.skillId == manager.CurrentUnit.equippedMovementSkillId;
                     int id = s.skillId;
                     int cId = s.classId;
+                    var badges = BuildSkillOptionBadges(skill, equipped, false);
                     SpawnOption(name, equipped, false, skill?.icon ?? emptyIndicator.GetComponent<Image>()?.sprite,
                         () => manager.StartCoroutine(manager.PatchMovementSkill(id)),
-                        () => EquipmentTooltipBuilder.BuildSkillOptionTooltip(manager, id, cId, equipped));
+                        () => EquipmentTooltipBuilder.BuildSkillOptionTooltip(manager, id, cId, equipped),
+                        badges,
+                        null,
+                        null);
                 }
                 if (manager.CurrentUnit.equippedMovementSkillId != -1)
                     SpawnUnequipOption(() => manager.StartCoroutine(manager.PatchMovementSkill(-1)));
@@ -342,9 +399,13 @@ public class SlotConfig : MonoBehaviour
                     bool equipped = s.skillId == manager.CurrentUnit.equippedClassSkillId;
                     int id = s.skillId;
                     int cId = s.classId;
+                    var badges = BuildSkillOptionBadges(skill, equipped, false);
                     SpawnOption(name, equipped, false, skill?.icon ?? emptyIndicator.GetComponent<Image>()?.sprite,
                         () => manager.StartCoroutine(manager.PatchClassSkill(id)),
-                        () => EquipmentTooltipBuilder.BuildSkillOptionTooltip(manager, id, cId, equipped));
+                        () => EquipmentTooltipBuilder.BuildSkillOptionTooltip(manager, id, cId, equipped),
+                        badges,
+                        null,
+                        null);
                 }
                 if (manager.CurrentUnit.equippedClassSkillId != -1)
                     SpawnUnequipOption(() => manager.StartCoroutine(manager.PatchClassSkill(-1)));
@@ -359,10 +420,14 @@ public class SlotConfig : MonoBehaviour
                     bool equippedByOther = w.isEquipped && !isThisUnit;
                     string id = w.ownedWeaponId;
                     WeaponDefinitionDto capturedDef = def;
+                    SkillDefinition grantedSkill = def != null && def.skillId > 0 ? manager.skillLibrary.Get(def.skillId) : null;
+                    var badges = BuildEquipmentOptionBadges(def?.statModifiers, grantedSkill, isThisUnit, equippedByOther);
                     SpawnOption(name, isThisUnit, equippedByOther, manager.weaponRegistry.GetIcon(w.weaponDefinitionId) ?? emptyIndicator.GetComponent<Image>()?.sprite,
                         () => manager.StartCoroutine(manager.PatchWeapon(id)),
-                        () => EquipmentTooltipBuilder.BuildWeaponOptionTooltip(manager, capturedDef, isThisUnit, equippedByOther));
-
+                        () => EquipmentTooltipBuilder.BuildWeaponOptionTooltip(manager, capturedDef, isThisUnit, equippedByOther),
+                        badges,
+                        () => manager?.PreviewEquipmentDelta(SlotType.Weapon, capturedDef?.statModifiers),
+                        () => manager?.ClearStatPreview());
                 }
                 if (HasEquippedItem())
                     SpawnUnequipOption(() => manager.StartCoroutine(manager.PatchWeapon(string.Empty)));
@@ -377,10 +442,14 @@ public class SlotConfig : MonoBehaviour
                     bool isThisUnit = tId == manager.CurrentUnitDataWithUnlockedClass.equippedOwnedTrinketId;
                     bool equippedByOther = t.isEquipped && !isThisUnit;
                     TrinketDefinitionDto capturedDef = def;
+                    SkillDefinition grantedSkill = def != null && def.skillId > 0 ? manager.skillLibrary.Get(def.skillId) : null;
+                    var badges = BuildEquipmentOptionBadges(def?.statModifiers, grantedSkill, isThisUnit, equippedByOther);
                     SpawnOption(name, isThisUnit, equippedByOther, manager.trinketRegistry.GetIcon(t.trinketDefinitionId) ?? emptyIndicator.GetComponent<Image>()?.sprite,
                         () => manager.StartCoroutine(manager.PatchTrinket(tId)),
-                        () => EquipmentTooltipBuilder.BuildTrinketOptionTooltip(manager, capturedDef, isThisUnit, equippedByOther));
-                    // Debug.Log($"Slot config: {manager.CurrentUnit.uId} equipped trinket = {manager.CurrentUnit.equippedTrinket} trinketId = {manager.CurrentUnit.equippedTrinket?.ownedItemId} | toggling trinket {tId} (isThisUnit: {isThisUnit}, equippedByOther: {equippedByOther})");
+                        () => EquipmentTooltipBuilder.BuildTrinketOptionTooltip(manager, capturedDef, isThisUnit, equippedByOther),
+                        badges,
+                        () => manager?.PreviewEquipmentDelta(SlotType.Trinket, capturedDef?.statModifiers),
+                        () => manager?.ClearStatPreview());
                 }
                 if (HasEquippedItem())
                     SpawnUnequipOption(() => manager.StartCoroutine(manager.PatchTrinket(string.Empty)));
@@ -394,7 +463,16 @@ public class SlotConfig : MonoBehaviour
         }
     }
 
-    void SpawnOption(string name, bool isEquipped, bool equippedByOther, Sprite icon, Action onEquip, Func<TooltipData> tooltipProvider = null)
+    void SpawnOption(
+        string name,
+        bool isEquipped,
+        bool equippedByOther,
+        Sprite icon,
+        Action onEquip,
+        Func<TooltipData> tooltipProvider = null,
+        System.Collections.Generic.List<OptionBadgeSpec> badges = null,
+        Action onHoverEnter = null,
+        Action onHoverExit = null)
     {
         var go = Instantiate(optionItemPrefab, optionsContainer);
         var opt = go.GetComponent<OptionItem>();
@@ -402,9 +480,11 @@ public class SlotConfig : MonoBehaviour
         {
             opt.Setup(name, isEquipped, equippedByOther, icon, () =>
             {
+                manager?.ClearStatPreview();
                 CloseAll();
                 onEquip();
             });
+            opt.ConfigureInlineBadgesAndPreview(badges, onHoverEnter, onHoverExit);
             if (tooltipProvider != null)
             {
                 GameObject hoverTarget = opt.EquipButton != null ? opt.EquipButton.gameObject : opt.gameObject;
@@ -422,9 +502,27 @@ public class SlotConfig : MonoBehaviour
         {
             opt.Setup("Unequip", false, false, emptyIndicator.GetComponent<Image>()?.sprite, () =>
             {
+                manager?.ClearStatPreview();
                 CloseAll();
                 onUnequip();
             }, true);
+
+            bool isEquipSlot = slotType == SlotType.Weapon || slotType == SlotType.Trinket;
+            var badges = new System.Collections.Generic.List<OptionBadgeSpec>
+            {
+                new OptionBadgeSpec
+                {
+                    Text = "CLEAR SLOT",
+                    BgColor = new Color32(0x36, 0x1A, 0x16, 0xEE),
+                    TextColor = new Color32(0xFF, 0xB8, 0xA8, 0xFF),
+                    BorderColor = new Color32(0xD9, 0x43, 0x43, 0xCC)
+                }
+            };
+            opt.ConfigureInlineBadgesAndPreview(
+                badges,
+                isEquipSlot ? () => manager?.PreviewEquipmentDelta(slotType, null) : (Action)null,
+                isEquipSlot ? () => manager?.ClearStatPreview() : (Action)null);
+
             GameObject hoverTarget = opt.EquipButton != null ? opt.EquipButton.gameObject : opt.gameObject;
             UIHoverTooltipTrigger.Attach(
                 hoverTarget,
@@ -434,12 +532,130 @@ public class SlotConfig : MonoBehaviour
         }
     }
 
+    private System.Collections.Generic.List<OptionBadgeSpec> BuildSkillOptionBadges(SkillDefinition skill, bool isEquipped, bool equippedByOther)
+    {
+        var list = new System.Collections.Generic.List<OptionBadgeSpec>(3);
+        if (isEquipped)
+            list.Add(MakeEquippedBadge());
+        else if (equippedByOther)
+            list.Add(MakeInUseBadge());
+
+        if (skill != null)
+        {
+            AddSkillTimingBadge(list, skill);
+            list.Add(new OptionBadgeSpec
+            {
+                Text = $"{skill.skillPointCost} SP",
+                BgColor = new Color32(0x16, 0x20, 0x2C, 0xEC),
+                TextColor = new Color32(0x9C, 0xD8, 0xFF, 0xFF),
+                BorderColor = new Color32(0x4C, 0xA6, 0xE0, 0xB8)
+            });
+        }
+        return list;
+    }
+
+    private System.Collections.Generic.List<OptionBadgeSpec> BuildEquipmentOptionBadges(
+        EquipmentStatModifiersDto mods, SkillDefinition grantedSkill, bool isEquipped, bool equippedByOther)
+    {
+        var list = new System.Collections.Generic.List<OptionBadgeSpec>(4);
+        if (isEquipped)
+            list.Add(MakeEquippedBadge());
+        else if (equippedByOther)
+            list.Add(MakeInUseBadge());
+
+        if (mods != null)
+        {
+            TryAddStatBadge(list, mods.maxHP, "HP", "");
+            TryAddStatBadge(list, mods.speed, "SPD", "");
+            TryAddStatBadge(list, mods.maxSkillPoint, "SP", "");
+            TryAddStatBadge(list, mods.damageMultiplier, "DMG", "%");
+            TryAddStatBadge(list, mods.damageReduction, "DEF", "%");
+        }
+
+        if (grantedSkill != null && list.Count < 4)
+            AddSkillTimingBadge(list, grantedSkill);
+
+        return list;
+    }
+
+    private void AddSkillTimingBadge(System.Collections.Generic.List<OptionBadgeSpec> list, SkillDefinition skill)
+    {
+        if (skill == null || skill.effectIds == null || skill.effectIds.Length == 0 || manager?.effectRegistry == null)
+            return;
+        if (!manager.effectRegistry.Exists(skill.effectIds[0]))
+            return;
+
+        var eff = manager.effectRegistry.Get(skill.effectIds[0]);
+        if (eff == null) return;
+
+        switch (eff.InstantType)
+        {
+            case InstantType.Instant:
+                list.Add(new OptionBadgeSpec
+                {
+                    Text = "INSTANT",
+                    BgColor = new Color32(0x0F, 0x24, 0x22, 0xF0),
+                    TextColor = new Color32(0x4E, 0xE2, 0xC0, 0xFF), // #4EE2C0 cyan
+                    BorderColor = new Color32(0x4E, 0xE2, 0xC0, 0xCC)
+                });
+                break;
+            case InstantType.NonInstant:
+                list.Add(new OptionBadgeSpec
+                {
+                    Text = "DELAYED",
+                    BgColor = new Color32(0x2B, 0x1D, 0x0E, 0xF0),
+                    TextColor = new Color32(0xF5, 0xA6, 0x23, 0xFF), // #F5A623 amber
+                    BorderColor = new Color32(0xF5, 0xA6, 0x23, 0xCC)
+                });
+                break;
+            case InstantType.HalfInstant:
+                list.Add(new OptionBadgeSpec
+                {
+                    Text = "HALF",
+                    BgColor = new Color32(0x14, 0x22, 0x33, 0xF0),
+                    TextColor = new Color32(0x7C, 0xC4, 0xFA, 0xFF),
+                    BorderColor = new Color32(0x7C, 0xC4, 0xFA, 0xCC)
+                });
+                break;
+        }
+    }
+
+    private static void TryAddStatBadge(System.Collections.Generic.List<OptionBadgeSpec> list, int val, string label, string suffix)
+    {
+        if (val == 0 || list.Count >= 4) return;
+        bool pos = val > 0;
+        list.Add(new OptionBadgeSpec
+        {
+            Text = $"{(pos ? "+" : "")}{val}{suffix} {label}",
+            BgColor = pos ? new Color32(0x13, 0x2E, 0x1E, 0xF0) : new Color32(0x33, 0x16, 0x16, 0xF0),
+            TextColor = pos ? new Color32(0x6D, 0xE3, 0x94, 0xFF) : new Color32(0xFF, 0x80, 0x80, 0xFF),
+            BorderColor = pos ? new Color32(0x2E, 0x8B, 0x57, 0xE0) : new Color32(0xD9, 0x43, 0x43, 0xE0)
+        });
+    }
+
+    private static OptionBadgeSpec MakeEquippedBadge() => new OptionBadgeSpec
+    {
+        Text = "EQUIPPED",
+        BgColor = new Color32(0x18, 0x44, 0x27, 0xF5),
+        TextColor = new Color32(0xE8, 0xFF, 0xB8, 0xFF),
+        BorderColor = new Color32(0x76, 0xE6, 0x93, 0xFF)
+    };
+
+    private static OptionBadgeSpec MakeInUseBadge() => new OptionBadgeSpec
+    {
+        Text = "IN USE",
+        BgColor = new Color32(0x2E, 0x25, 0x1A, 0xF0),
+        TextColor = new Color32(0xE0, 0xC4, 0x8E, 0xFF),
+        BorderColor = new Color32(0xA6, 0x85, 0x4E, 0xCC)
+    };
+
     // -------------------------------------------------------
     // Panel Control
     // -------------------------------------------------------
 
     public void CloseAll()
     {
+        manager?.ClearStatPreview();
         descriptionPanel?.SetActive(false);
         selectOptionsPanel?.SetActive(false);
     }

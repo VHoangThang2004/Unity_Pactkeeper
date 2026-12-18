@@ -256,7 +256,7 @@ public class EventSceneManager : MonoBehaviour
         string targetScene = sceneConfig != null && !string.IsNullOrEmpty(sceneConfig.mainMenuScene)
             ? sceneConfig.mainMenuScene
             : "3_MainMenu";
-        SceneManager.LoadScene(targetScene);
+        UISceneTransition.LoadScene(targetScene);
     }
 
     public void SelectEventTab(string eventKey)

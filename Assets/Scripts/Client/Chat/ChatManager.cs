@@ -46,6 +46,7 @@ public class ChatManager : MonoBehaviour
     private string _selectedFriendId;
     private string _selectedFriendUsername;
     private ChatListItem _selectedListItem;
+    private bool _isSending;
 
     private readonly Dictionary<string, ChatListItem> _listItemViews = new();
     private readonly Dictionary<string, DirectChatConversationDto> _conversationsCache = new();
@@ -58,9 +59,25 @@ public class ChatManager : MonoBehaviour
         if (sendButton != null) sendButton.onClick.AddListener(OnSendClicked);
         if (backButton != null) backButton.onClick.AddListener(OnBackClicked);
 
-        // Allow Enter key to send
+        // Allow Enter key to send (strictly guarded against empty/whitespace messages)
         if (inputField != null)
-            inputField.onSubmit.AddListener(_ => OnSendClicked());
+        {
+            inputField.lineType = TMP_InputField.LineType.SingleLine;
+            inputField.onSubmit.AddListener(OnInputSubmit);
+
+            // Ensure crisp readability on dark medieval input box
+            if (inputField.textComponent != null)
+            {
+                inputField.textComponent.color = new Color32(0xFF, 0xF3, 0xD6, 0xFF);
+                inputField.textComponent.margin = new Vector4(12f, 0f, 12f, 0f);
+            }
+            if (inputField.placeholder is TMP_Text ph)
+            {
+                ph.text = "Type a message...";
+                ph.color = new Color32(0xC9, 0xB8, 0x98, 0xD8);
+                ph.margin = new Vector4(12f, 0f, 12f, 0f);
+            }
+        }
 
         if (emptyState != null) emptyState.SetActive(true);
     }
@@ -87,6 +104,7 @@ public class ChatManager : MonoBehaviour
     {
         if (sendButton != null) sendButton.onClick.RemoveListener(OnSendClicked);
         if (backButton != null) backButton.onClick.RemoveListener(OnBackClicked);
+        if (inputField != null) inputField.onSubmit.RemoveListener(OnInputSubmit);
 
         if (LobbyHubClient.Instance != null)
         {
@@ -280,15 +298,34 @@ public class ChatManager : MonoBehaviour
 
     // ── Send Message ──────────────────────────────────────────────────────────
 
+    void OnInputSubmit(string submittedText)
+    {
+        if (string.IsNullOrWhiteSpace(submittedText))
+        {
+            if (inputField != null && !string.IsNullOrEmpty(inputField.text))
+                inputField.SetTextWithoutNotify(string.Empty);
+            return;
+        }
+
+        OnSendClicked();
+    }
+
     void OnSendClicked()
     {
-        if (inputField == null) return;
+        if (inputField == null || _isSending) return;
 
-        string text = inputField.text.Trim();
-        if (string.IsNullOrEmpty(text)) return;
+        string inputText = inputField.text;
+        if (string.IsNullOrWhiteSpace(inputText))
+        {
+            if (!string.IsNullOrEmpty(inputText))
+                inputField.SetTextWithoutNotify(string.Empty);
+            return;
+        }
+
+        string text = inputText.Trim();
         if (string.IsNullOrEmpty(_selectedFriendId)) return;
 
-        inputField.text = string.Empty;
+        inputField.SetTextWithoutNotify(string.Empty);
         inputField.ActivateInputField();
 
         StartCoroutine(SendMessageCoroutine(_selectedFriendId, text));
@@ -297,6 +334,9 @@ public class ChatManager : MonoBehaviour
     // Sends a direct message via POST /api/chat/messages; backend persists and pushes ReceiveDirectMessage via SignalR
     IEnumerator SendMessageCoroutine(string targetPlayerId, string text)
     {
+        if (_isSending || string.IsNullOrWhiteSpace(text)) yield break;
+
+        _isSending = true;
         if (sendButton != null) sendButton.interactable = false;
 
         string url = $"{config.backendUrl}/api/chat/messages";
@@ -315,6 +355,7 @@ public class ChatManager : MonoBehaviour
 
         yield return req.SendWebRequest();
 
+        _isSending = false;
         if (sendButton != null) sendButton.interactable = true;
 
         if (req.result != UnityWebRequest.Result.Success)
@@ -421,6 +462,6 @@ public class ChatManager : MonoBehaviour
     {
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayUI(UISfxType.Cancel);
-        SceneManager.LoadScene(sceneConfig.mainMenuScene);
+        UISceneTransition.LoadScene(sceneConfig.mainMenuScene);
     }
 }

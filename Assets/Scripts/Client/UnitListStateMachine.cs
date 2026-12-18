@@ -68,7 +68,34 @@ public class UnitListStateMachine : MonoBehaviour
     public void OnContainerClicked(UnitContainer container)
     {
         if (container == null || container.isEmpty) return;
-        GoToUnitConfig(container.ownedUnitId);
+
+        // Preserve direct navigation to 8_UnitConfig during C0_S5 and MetaTutorial Onboarding
+        if (TutorialContext.IsActive || PlayerSession.OnboardingStage == "NeedUnitConfig")
+        {
+            GoToUnitConfig(container.ownedUnitId);
+            return;
+        }
+
+        // Split-View behavior: clicking any deployed slot or roster card selects it in Quick-Preview
+        manager?.SelectUnitForPreview(container.uId);
+    }
+
+    public void OnLockedUnitClicked(UnitContainer container)
+    {
+        if (container == null || !container.isLocked) return;
+        manager?.SelectUnitForPreview(container.uId);
+    }
+
+    public void ConfigureOwnedUnit(string ownedUnitId)
+    {
+        if (string.IsNullOrEmpty(ownedUnitId)) return;
+        GoToUnitConfig(ownedUnitId);
+    }
+
+    public void SaveCurrentFormation()
+    {
+        TransitionTo(UnitListState.None);
+        SaveFormation();
     }
 
     public void OnUnitDropped(UnitContainer source, UnitContainer target, bool droppedOnBench)
@@ -100,13 +127,27 @@ public class UnitListStateMachine : MonoBehaviour
 
     public void PlaceListItemIntoSlot(UnitContainer listItem, UnitContainer slot)
     {
-        if (listItem == null || slot == null || !slot.isFormationSlot || listItem.isEmpty) return;
+        if (listItem == null || slot == null || !slot.isFormationSlot || listItem.isEmpty || listItem.isLocked) return;
 
         OwnedUnitDto unit = manager.ownedUnits.Find(u => u.ownedUnitId == listItem.ownedUnitId);
         if (unit == null) return;
 
+        // Prevent duplicate deployment if dragging a card that is already in another formation slot
+        if (manager.formationSlots != null)
+        {
+            foreach (var existingSlot in manager.formationSlots)
+            {
+                if (existingSlot != null && existingSlot != slot && !existingSlot.isEmpty && existingSlot.ownedUnitId == listItem.ownedUnitId)
+                {
+                    MoveOrSwapFormation(existingSlot, slot);
+                    return;
+                }
+            }
+        }
+
         manager.BindUnit(slot, unit, true);
-        listItem.gameObject.SetActive(false);
+        if (TutorialContext.IsActive)
+            listItem.gameObject.SetActive(false);
 
         TransitionTo(UnitListState.None);
         SaveFormation();
@@ -180,7 +221,7 @@ public class UnitListStateMachine : MonoBehaviour
             Debug.Log("[UnitListStateMachine] Tutorial active - SelectedOwnedUnitId set, deferring scene transition to StoryScene manager.");
             return;
         }
-        SceneManager.LoadScene(sceneConfig.unitConfigScene);
+        UISceneTransition.LoadScene(sceneConfig.unitConfigScene);
     }
     void SaveFormation()
     {

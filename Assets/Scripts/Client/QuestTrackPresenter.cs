@@ -125,10 +125,10 @@ public class QuestTrackPresenter : MonoBehaviour
         switch (actionType)
         {
             case "StoryProgress":
-                SceneManager.LoadScene(scenes.storyProgressScene);
+                UISceneTransition.LoadScene(scenes.storyProgressScene);
                 break;
             case "GachaPull":
-                SceneManager.LoadScene(scenes.gachaScene);
+                UISceneTransition.LoadScene(scenes.gachaScene);
                 break;
             case "MatchResult":
                 OpenOnMenu("Match", scenes, menu);
@@ -153,7 +153,7 @@ public class QuestTrackPresenter : MonoBehaviour
         }
 
         PendingMenu = pending;
-        SceneManager.LoadScene(scenes.mainMenuScene);
+        UISceneTransition.LoadScene(scenes.mainMenuScene);
     }
 
     void OnGoClicked()
@@ -163,7 +163,7 @@ public class QuestTrackPresenter : MonoBehaviour
             PendingFocusRuleId = !string.IsNullOrEmpty(_trackedRuleId)
                 ? _trackedRuleId
                 : PlayerPrefs.GetString(RuleIdKey, string.Empty);
-            SceneManager.LoadScene(sceneConfig.questScene);
+            UISceneTransition.LoadScene(sceneConfig.questScene);
             return;
         }
 

@@ -38,16 +38,18 @@ public class ChatListItem : MonoBehaviour
     {
         if (senderNameText != null)
         {
+            senderNameText.color = new Color32(0x2B, 0x1B, 0x12, 0xFF); // Crisp dark ink on parchment row
             string statusTag = isOnline
-                ? (status == "in_match" ? " <color=#FFCC00>[Battle]</color>" : " <color=#00FF66>[Online]</color>")
-                : " <color=#888888>[Offline]</color>";
+                ? (status == "in_match" ? " <color=#9E5B00>[Battle]</color>" : " <color=#187A3C>[Online]</color>")
+                : " <color=#5A4C40>[Offline]</color>";
 
-            string unreadTag = unreadCount > 0 ? $" <color=#FF4444>({unreadCount})</color>" : "";
+            string unreadTag = unreadCount > 0 ? $" <color=#B82424>({unreadCount})</color>" : "";
             senderNameText.text = $"{username}{statusTag}{unreadTag}";
         }
 
         if (lastMessageText != null)
         {
+            lastMessageText.color = new Color32(0x4A, 0x37, 0x28, 0xFF);
             lastMessageText.text = string.IsNullOrEmpty(latestMessage)
                 ? "No messages yet"
                 : latestMessage;
