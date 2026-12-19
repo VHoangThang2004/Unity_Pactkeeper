@@ -2337,7 +2337,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 56.45
+  m_fontSize: 56.25
   m_fontSizeBase: 63
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -6753,7 +6753,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 80
+  m_fontSize: 74.1
   m_fontSizeBase: 80
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -7164,7 +7164,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 80
+  m_fontSize: 72.6
   m_fontSizeBase: 80
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -8503,15 +8503,15 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278255436
-  m_fontColor: {r: 0.29955512, g: 1, b: 0, a: 1}
-  m_enableVertexGradient: 0
+    rgba: 4281335725
+  m_fontColor: {r: 0.6784314, g: 1, b: 0.1843137, a: 1}
+  m_enableVertexGradient: 1
   m_colorMode: 3
   m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
-    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
-    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+    topLeft: {r: 1, g: 0.8903625, b: 0.042452812, a: 1}
+    topRight: {r: 1, g: 0, b: 0, a: 1}
+    bottomLeft: {r: 0, g: 1, b: 0.013665199, a: 1}
+    bottomRight: {r: 0.9339623, g: 0.8069866, b: 0, a: 1}
   m_fontColorGradientPreset: {fileID: 0}
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
@@ -10972,7 +10972,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 44.75
+  m_fontSize: 44.55
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -15543,7 +15543,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 45
+  m_fontSize: 44.55
   m_fontSizeBase: 45
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -15778,16 +15778,16 @@ MonoBehaviour:
   loginOngoingMessage: 7-Day Login Event is live! Log in daily to collect up to 1,600
     free Gems!
   showX2TopUpMessage: 0
-  x2TopUpAvailableMessage: "X2 First Top-Up Bonus is active! Double your Gems on your
-    first purchase \u2014 come check it out!"
+  x2TopUpAvailableMessage: "X2 First Top-Up Bonus is active! Double your Gems on
+    your first purchase \u2014 come check it out!"
   ascensionUnclaimedMessage: Ascension milestone reached! Claim your level-up Gem
     rewards in the Event Hall!
   ascensionOngoingMessage: Level up in Random Battles to unlock generous Ascension
     Gem rewards!
   visitWebsiteMessage: Visit our official Pactkeeper website to receive 1,000 bonus
     Gems!
-  allCompletedMessage: You completed all in-game events! Have fun and forge your legend
-    in Pactkeeper!
+  allCompletedMessage: You completed all in-game events! Have fun and forge your
+    legend in Pactkeeper!
 --- !u!1 &998671311
 GameObject:
   m_ObjectHideFlags: 0
@@ -19311,7 +19311,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 80
+  m_fontSize: 70.75
   m_fontSizeBase: 80
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -19750,8 +19750,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4281479730
-  m_fontColor: {r: 0.19607843, g: 0.19607843, b: 0.19607843, a: 1}
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -20026,12 +20026,12 @@ MonoBehaviour:
     serializedVersion: 2
     rgba: 4278512639
   m_fontColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
-  m_enableVertexGradient: 0
+  m_enableVertexGradient: 1
   m_colorMode: 3
   m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topLeft: {r: 0, g: 0, b: 1, a: 1}
     topRight: {r: 1, g: 1, b: 1, a: 1}
-    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 0, b: 0, a: 1}
     bottomRight: {r: 1, g: 1, b: 1, a: 1}
   m_fontColorGradientPreset: {fileID: 0}
   m_spriteAsset: {fileID: 0}
@@ -21224,7 +21224,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 34.55
+  m_fontSize: 40.35
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -21573,7 +21573,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 80
+  m_fontSize: 70.75
   m_fontSizeBase: 80
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -23545,7 +23545,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 44.75
+  m_fontSize: 44.55
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -24794,7 +24794,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 97.45
+  m_fontSize: 97.05
   m_fontSizeBase: 120
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -25429,13 +25429,13 @@ MonoBehaviour:
     serializedVersion: 2
     rgba: 4278190335
   m_fontColor: {r: 1, g: 0, b: 0, a: 1}
-  m_enableVertexGradient: 0
+  m_enableVertexGradient: 1
   m_colorMode: 3
   m_fontColorGradient:
     topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
-    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
-    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    bottomLeft: {r: 0.7376784, g: 0, b: 1, a: 1}
+    bottomRight: {r: 0.34901962, g: 1, b: 1, a: 1}
   m_fontColorGradientPreset: {fileID: 0}
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
@@ -25453,7 +25453,7 @@ MonoBehaviour:
   m_fontSizeMax: 72
   m_fontStyle: 17
   m_HorizontalAlignment: 1
-  m_VerticalAlignment: 256
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
@@ -27188,7 +27188,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 45.75
+  m_fontSize: 45.45
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -28496,12 +28496,12 @@ MonoBehaviour:
     serializedVersion: 2
     rgba: 4289925109
   m_fontColor: {r: 0.9622642, g: 0.05900679, b: 0.7009343, a: 1}
-  m_enableVertexGradient: 0
+  m_enableVertexGradient: 1
   m_colorMode: 3
   m_fontColorGradient:
-    topLeft: {r: 1, g: 1, b: 1, a: 1}
-    topRight: {r: 1, g: 1, b: 1, a: 1}
-    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    topLeft: {r: 0, g: 0.38161632, b: 0.9622642, a: 1}
+    topRight: {r: 0.9622642, g: 0, b: 0, a: 1}
+    bottomLeft: {r: 0.2775454, g: 0.9339623, b: 0.9148769, a: 1}
     bottomRight: {r: 1, g: 1, b: 1, a: 1}
   m_fontColorGradientPreset: {fileID: 0}
   m_spriteAsset: {fileID: 0}
@@ -28520,7 +28520,7 @@ MonoBehaviour:
   m_fontSizeMax: 72
   m_fontStyle: 17
   m_HorizontalAlignment: 1
-  m_VerticalAlignment: 256
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
@@ -28988,6 +28988,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1324132231}
+  - {fileID: 2142001327}
   - {fileID: 1080815214}
   - {fileID: 1069103309}
   - {fileID: 1968662171}
@@ -30746,7 +30747,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::ReportTabManager
   panel: {fileID: 2011965619}
-  closeButton: {fileID: 0}
+  closeButton: {fileID: 2142001328}
   termsOfServiceButton: {fileID: 1968662172}
   privacyPolicyButton: {fileID: 287603890}
   antiCheatPolicyButton: {fileID: 141332547}
@@ -30771,24 +30772,24 @@ MonoBehaviour:
   privacyPolicyContent: "Pactkeeper \u2014 Privacy Policy\n\nWe collect and store
     the following data to operate the game:\n\nAccount & Identity\n\u2022 Account
     ID, Username, Email address\n\u2022 Google linked ID (if applicable)\n\nSession
-    & Network\n\u2022 IP address and login timestamps\n\u2022 Device information (OS,
-    hardware model)\n\nGameplay\n\u2022 Match history and results\n\u2022 Ranking
+    & Network\n\u2022 IP address and login timestamps\n\u2022 Device information
+    (OS, hardware model)\n\nGameplay\n\u2022 Match history and results\n\u2022 Ranking
     and progression data\n\u2022 Gacha and inventory records\n\nModeration\n\u2022
-    Report history (submitted and received)\n\u2022 Anti-cheat logs and detected anomalies\n\nYour
-    data is used solely to operate, maintain, and improve Pactkeeper. We do not sell
-    your personal information to third parties. Data may be retained for moderation
-    purposes after account deletion."
+    Report history (submitted and received)\n\u2022 Anti-cheat logs and detected
+    anomalies\n\nYour data is used solely to operate, maintain, and improve Pactkeeper.
+    We do not sell your personal information to third parties. Data may be retained
+    for moderation purposes after account deletion."
   antiCheatPolicyContent: "Pactkeeper \u2014 Fair Play & Anti-Cheat Policy\n\nProhibited
     Behaviors\n\nCheating\nSpeed hacks, damage modification, or any client-side manipulation.\n\nExploiting\nIntentionally
     triggering known bugs for personal gain.\n\nUnauthorized Software\nAny tool that
-    reads, writes, or interferes with game memory or network traffic.\n\nAccount Abuse\nSharing,
-    selling, or hijacking accounts.\n\nMatch Manipulation\nIntentionally throwing
-    matches or colluding with opponents.\n\nRanking Abuse\nExploiting bugs or loopholes
-    to gain ranking points unfairly.\n\nReport Abuse\nSubmitting false or mass reports
-    against innocent players.\n\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nEnforcement\n\nMinor
+    reads, writes, or interferes with game memory or network traffic.\n\nAccount
+    Abuse\nSharing, selling, or hijacking accounts.\n\nMatch Manipulation\nIntentionally
+    throwing matches or colluding with opponents.\n\nRanking Abuse\nExploiting bugs
+    or loopholes to gain ranking points unfairly.\n\nReport Abuse\nSubmitting false
+    or mass reports against innocent players.\n\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nEnforcement\n\nMinor
     violation\n\u2192 Written warning\n\nRepeated violation\n\u2192 Temporary suspension\n\nSerious
-    cheating / hack\n\u2192 Permanent ban\n\nCompetitive / ranking abuse\n\u2192 Ranking
-    points removed, match results invalidated, temporary ban"
+    cheating / hack\n\u2192 Permanent ban\n\nCompetitive / ranking abuse\n\u2192
+    Ranking points removed, match results invalidated, temporary ban"
 --- !u!114 &2011965624
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -32112,6 +32113,126 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+--- !u!1 &2142001326
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2142001327}
+  - component: {fileID: 2142001330}
+  - component: {fileID: 2142001329}
+  - component: {fileID: 2142001328}
+  m_Layer: 5
+  m_Name: CloseButton
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2142001327
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2142001326}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1941110355}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 386, y: 192.3}
+  m_SizeDelta: {x: 39.1836, y: 31.0853}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2142001328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2142001326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 1
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 2142001329}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &2142001329
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2142001326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: -220520572253093941, guid: 732d51a906bef534f83b7c4d2dfd695a, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &2142001330
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2142001326}
+  m_CullTransparentMesh: 1
 --- !u!222 &4660408996665556
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -39766,7 +39887,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '---'
+  m_text: ---
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e4c31ba71938c0445a1f835cb1cf77a8, type: 2}
   m_sharedMaterial: {fileID: 2337414141431556446, guid: e4c31ba71938c0445a1f835cb1cf77a8, type: 2}
@@ -41036,6 +41157,103 @@ RectTransform:
   m_AnchoredPosition: {x: -543.2302, y: 13.005}
   m_SizeDelta: {x: 733.5396, y: -40.01}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1001 &8912345678901234502
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 100000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_Name
+      value: AgeRatingCanvas
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000000000000001, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d4f82c91a3b047e58c12a9b4e5f60701, type: 3}
 --- !u!222 &8932871693204628461
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -41228,3 +41446,4 @@ SceneRoots:
   - {fileID: 169039586}
   - {fileID: 243967852}
   - {fileID: 6457628436257792884}
+  - {fileID: 8912345678901234502}

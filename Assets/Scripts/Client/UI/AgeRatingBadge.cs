@@ -4,10 +4,9 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Huy hiệu phân loại độ tuổi 12+ có thể kéo thả tự do khi đang chạy game.
-/// - Trạng thái mở rộng: banner đầy đủ (icon 12+ + dòng cảnh báo thời gian chơi).
-/// - Ấn vào (không kéo) để thu nhỏ về icon tròn 12+; ấn lần nữa để mở lại.
-/// - Vị trí và trạng thái thu nhỏ được nhớ trong suốt phiên chơi khi chuyển scene.
-/// Gắn lên Image con nằm trong Canvas của prefab AgeRatingCanvas.
+/// - Mặc định khi mới vào game hiện banner đầy đủ (expandedSprite).
+/// - Ấn vào (không kéo) để thu nhỏ về icon tròn 12+ (collapsedSprite); ấn lần nữa để mở lại.
+/// - Vị trí kéo thả và trạng thái thu nhỏ được lưu trong suốt phiên chơi khi chuyển scene.
 /// </summary>
 [RequireComponent(typeof(RectTransform), typeof(Image))]
 public class AgeRatingBadge : MonoBehaviour,
@@ -21,7 +20,7 @@ public class AgeRatingBadge : MonoBehaviour,
 
     [Header("Layout")]
     [Tooltip("Chiều cao huy hiệu (đơn vị Canvas, tham chiếu 1920x1080). Chiều rộng tự tính theo tỉ lệ sprite.")]
-    [SerializeField] private float badgeHeight = 96f;
+    [SerializeField] private float badgeHeight = 88f;
     [Tooltip("Vị trí mặc định lần đầu tiên (tính từ góc trên-trái màn hình).")]
     [SerializeField] private Vector2 defaultOffsetFromTopLeft = new Vector2(24f, -24f);
     [SerializeField] private bool startExpanded = true;
@@ -29,14 +28,14 @@ public class AgeRatingBadge : MonoBehaviour,
     [SerializeField] private bool allowReExpand = true;
 
     [Header("Feel")]
-    [SerializeField] private float morphDuration = 0.18f;
+    [SerializeField] private float morphDuration = 0.16f;
     [SerializeField] private float dragScale = 1.06f;
     [SerializeField, Range(0f, 1f)] private float dragAlpha = 0.85f;
 
     // Trạng thái chia sẻ giữa các scene trong cùng một phiên chơi
     private static bool s_hasSessionState;
     private static bool s_sessionExpanded;
-    private static Vector2 s_sessionTopLeft; // góc trên-trái của huy hiệu, tính trong không gian parent
+    private static Vector2 s_sessionTopLeft;
 
     private RectTransform _rect;
     private RectTransform _parentRect;
@@ -47,8 +46,11 @@ public class AgeRatingBadge : MonoBehaviour,
     private bool _expanded;
     private bool _dragging;
     private bool _draggedThisPress;
+    private bool _hasDragOffset;
+    private Vector2 _dragPointerOffset;
 
-    private Vector2 _sizeFrom, _sizeTo;
+    private Vector3 _scaleFrom = Vector3.one;
+    private Vector3 _scaleTo = Vector3.one;
     private float _morphT = 1f;
 
     private void Awake()
@@ -63,7 +65,8 @@ public class AgeRatingBadge : MonoBehaviour,
         _group = GetComponent<CanvasGroup>();
         if (_group == null) _group = gameObject.AddComponent<CanvasGroup>();
 
-        // Neo theo góc trên-trái, pivot ở giữa cạnh trái -> icon tròn nằm đúng chỗ của vòng tròn trong banner khi thu nhỏ
+        // Neo theo góc trên-trái, pivot tại mép trái giữa chiều cao để khi thu nhỏ
+        // icon tròn nằm khít ngay vị trí vòng tròn 12+ trên banner mà không bị nhảy tâm.
         _rect.anchorMin = _rect.anchorMax = new Vector2(0f, 1f);
         _rect.pivot = new Vector2(0f, 0.5f);
 
@@ -73,9 +76,8 @@ public class AgeRatingBadge : MonoBehaviour,
     private void Start()
     {
         ApplySprite();
-        Vector2 size = TargetSize(_expanded);
-        _rect.sizeDelta = size;
-        _sizeFrom = _sizeTo = size;
+        _rect.sizeDelta = TargetSize(_expanded);
+        _rect.localScale = Vector3.one;
 
         Vector2 topLeft = s_hasSessionState ? s_sessionTopLeft : defaultOffsetFromTopLeft;
         SetTopLeft(topLeft);
@@ -88,9 +90,8 @@ public class AgeRatingBadge : MonoBehaviour,
         if (_morphT < 1f)
         {
             _morphT = morphDuration <= 0.001f ? 1f : Mathf.Min(1f, _morphT + Time.unscaledDeltaTime / morphDuration);
-            float e = 1f - Mathf.Pow(1f - _morphT, 3f); // ease-out cubic
-            _rect.sizeDelta = Vector2.LerpUnclamped(_sizeFrom, _sizeTo, e);
-            ClampInsideParent();
+            float ease = 1f - Mathf.Pow(1f - _morphT, 3f);
+            _rect.localScale = Vector3.LerpUnclamped(_scaleFrom, _scaleTo, ease);
         }
     }
 
@@ -105,6 +106,19 @@ public class AgeRatingBadge : MonoBehaviour,
     {
         _dragging = true;
         _draggedThisPress = true;
+        _morphT = 1f;
+
+        if (_parentRect != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                _parentRect, eventData.position, eventData.pressEventCamera, out Vector2 localPoint))
+        {
+            _dragPointerOffset = _rect.anchoredPosition - localPoint;
+            _hasDragOffset = true;
+        }
+        else
+        {
+            _hasDragOffset = false;
+        }
+
         _rect.localScale = Vector3.one * dragScale;
         _group.alpha = dragAlpha;
         _rect.SetAsLastSibling();
@@ -112,15 +126,25 @@ public class AgeRatingBadge : MonoBehaviour,
 
     public void OnDrag(PointerEventData eventData)
     {
-        float scale = _canvas != null ? _canvas.scaleFactor : 1f;
-        if (scale <= 0f) scale = 1f;
-        _rect.anchoredPosition += eventData.delta / scale;
+        if (_hasDragOffset && _parentRect != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                _parentRect, eventData.position, eventData.pressEventCamera, out Vector2 localPoint))
+        {
+            _rect.anchoredPosition = localPoint + _dragPointerOffset;
+        }
+        else
+        {
+            float scale = _canvas != null ? _canvas.scaleFactor : 1f;
+            if (scale <= 0f) scale = 1f;
+            _rect.anchoredPosition += eventData.delta / scale;
+        }
+
         ClampInsideParent();
     }
 
     public void OnEndDrag(PointerEventData eventData)
     {
         _dragging = false;
+        _hasDragOffset = false;
         _rect.localScale = Vector3.one;
         _group.alpha = 1f;
         ClampInsideParent();
@@ -139,11 +163,19 @@ public class AgeRatingBadge : MonoBehaviour,
     public void SetExpanded(bool expanded)
     {
         if (_expanded == expanded) return;
+
+        Vector2 topLeft = GetTopLeft();
         _expanded = expanded;
         ApplySprite();
-        _sizeFrom = _rect.sizeDelta;
-        _sizeTo = TargetSize(_expanded);
+        _rect.sizeDelta = TargetSize(_expanded);
+        SetTopLeft(topLeft);
+        ClampInsideParent();
+
+        _scaleFrom = _expanded ? new Vector3(0.35f, 1f, 1f) : new Vector3(1.12f, 1.12f, 1f);
+        _scaleTo = Vector3.one;
+        _rect.localScale = _scaleFrom;
         _morphT = 0f;
+
         SaveSession();
     }
 
@@ -164,7 +196,6 @@ public class AgeRatingBadge : MonoBehaviour,
         return new Vector2(badgeHeight * aspect, badgeHeight);
     }
 
-    // Góc trên-trái của huy hiệu theo toạ độ anchoredPosition (anchor = top-left của parent)
     private Vector2 GetTopLeft()
     {
         return new Vector2(_rect.anchoredPosition.x, _rect.anchoredPosition.y + _rect.sizeDelta.y * 0.5f);
@@ -179,6 +210,8 @@ public class AgeRatingBadge : MonoBehaviour,
     {
         if (_parentRect == null) return;
         Rect pr = _parentRect.rect;
+        if (pr.width <= 0f || pr.height <= 0f) return;
+
         Vector2 size = _rect.sizeDelta;
         Vector2 p = _rect.anchoredPosition;
 
@@ -204,6 +237,7 @@ public class AgeRatingBadge : MonoBehaviour,
     {
         if (_rect == null) return;
         _rect.localScale = Vector3.one;
+        _morphT = 1f;
         if (_group != null) _group.alpha = 1f;
         if (s_hasSessionState) SaveSession();
     }
