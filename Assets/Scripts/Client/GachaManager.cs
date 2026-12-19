@@ -1378,7 +1378,7 @@ public class GachaManager : MonoBehaviour
         string highlight = result.isDuplicate
             ? (result.compensationGems > 0
                 ? $"Duplicate - Converted to +{result.compensationGems} Gems"
-                : "Duplicate item owned")
+                : "Duplicate - Added to inventory")
             : "NEW! Added to collection";
         Color highlightColor = result.isDuplicate
             ? new Color32(0x74, 0xC0, 0xFC, 0xFF)
