@@ -8,7 +8,8 @@ public enum DialogPosition
 {
     Top,
     Center,
-    Bottom
+    Bottom,
+    BottomAboveSkillBar
 }
 
 /// <summary>
@@ -27,9 +28,11 @@ public class TutorialDialogBoxUI : MonoBehaviour
     [SerializeField] private GameObject continueHint;
 
     [Header("Anchored Positions (1920x1080 Canvas)")]
-    [SerializeField] private Vector2 topPosition = new Vector2(-60f, 295f);
+    [SerializeField] private Vector2 topPosition = new Vector2(-70f, 328f);
     [SerializeField] private Vector2 centerPosition = Vector2.zero;
-    [SerializeField] private Vector2 bottomPosition = new Vector2(40f, -315f);
+    [SerializeField] private Vector2 bottomPosition = new Vector2(40f, -355f);
+    [SerializeField] private Vector2 bottomAboveSkillBarPosition = new Vector2(40f, -175f);
+    [SerializeField] private float positionGlideSpeed = 14f;
 
     [Header("Grow Pop-In Animation")]
     [SerializeField] private float startScale = 0.75f;
@@ -38,6 +41,8 @@ public class TutorialDialogBoxUI : MonoBehaviour
 
     private Coroutine _popRoutine;
     private Button _panelButton;
+    private Vector2 _targetAnchoredPosition;
+    private bool _isGlidingPosition;
 
     public RectTransform DialogPanel => dialogPanel;
     public GameObject DialogPanelObject => dialogPanel != null ? dialogPanel.gameObject : gameObject;
@@ -95,15 +100,48 @@ public class TutorialDialogBoxUI : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        if (!_isGlidingPosition || dialogPanel == null)
+            return;
+
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+        float t = 1f - Mathf.Exp(-Mathf.Max(1f, positionGlideSpeed) * dt);
+        dialogPanel.anchoredPosition = Vector2.Lerp(dialogPanel.anchoredPosition, _targetAnchoredPosition, t);
+        if ((dialogPanel.anchoredPosition - _targetAnchoredPosition).sqrMagnitude <= 0.25f)
+        {
+            dialogPanel.anchoredPosition = _targetAnchoredPosition;
+            _isGlidingPosition = false;
+        }
+    }
+
     public void SetPosition(DialogPosition position)
     {
+        SetPosition(position, immediate: !IsVisible);
+    }
+
+    public void SetPosition(DialogPosition position, bool immediate)
+    {
         CurrentPosition = position;
-        if (dialogPanel != null)
-            dialogPanel.anchoredPosition = ResolveAnchoredPosition(position);
+        _targetAnchoredPosition = ResolveAnchoredPosition(position);
+
+        if (dialogPanel == null)
+            return;
+
+        if (immediate || (dialogPanel.anchoredPosition - _targetAnchoredPosition).sqrMagnitude <= 1f)
+        {
+            dialogPanel.anchoredPosition = _targetAnchoredPosition;
+            _isGlidingPosition = false;
+        }
+        else
+        {
+            _isGlidingPosition = true;
+        }
     }
 
     public void Show(string title, string body, DialogPosition position, bool showContinueHint = false)
     {
+        bool wasVisible = IsVisible;
         if (!gameObject.activeSelf)
             gameObject.SetActive(true);
         if (dialogPanel != null && !dialogPanel.gameObject.activeSelf)
@@ -118,7 +156,7 @@ public class TutorialDialogBoxUI : MonoBehaviour
         if (continueHint != null)
             continueHint.SetActive(showContinueHint);
 
-        SetPosition(position);
+        SetPosition(position, immediate: !wasVisible);
 
         if (_popRoutine != null)
         {
@@ -140,7 +178,7 @@ public class TutorialDialogBoxUI : MonoBehaviour
         {
             if (continueHint != null && continueHint.activeSelf != showContinueHint)
                 continueHint.SetActive(showContinueHint);
-            SetPosition(position);
+            SetPosition(position, immediate: false);
             return;
         }
 
@@ -149,6 +187,7 @@ public class TutorialDialogBoxUI : MonoBehaviour
 
     public void Hide()
     {
+        _isGlidingPosition = false;
         if (_popRoutine != null)
         {
             StopCoroutine(_popRoutine);
@@ -171,6 +210,7 @@ public class TutorialDialogBoxUI : MonoBehaviour
         {
             DialogPosition.Top => topPosition,
             DialogPosition.Center => centerPosition,
+            DialogPosition.BottomAboveSkillBar => bottomAboveSkillBarPosition,
             _ => bottomPosition,
         };
     }

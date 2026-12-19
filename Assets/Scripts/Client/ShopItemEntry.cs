@@ -179,7 +179,8 @@ public class ShopItemEntry : MonoBehaviour,
             return;
         soldOutStyled = true;
 
-        // Stretch overlay cleanly across 100% of the card (no exposed parchment margins)
+        // Match the exact torn-edge parchment card silhouette pixel-for-pixel by copying cardImage.sprite
+        // so transparent margins/notches around the paper border NEVER receive rectangular dark spillover!
         var srt = soldOutOverlay.rectTransform;
         srt.anchorMin = Vector2.zero;
         srt.anchorMax = Vector2.one;
@@ -188,31 +189,40 @@ public class ShopItemEntry : MonoBehaviour,
         srt.offsetMax = Vector2.zero;
         srt.localScale = Vector3.one;
 
-        soldOutOverlay.sprite = null;
-        soldOutOverlay.color = new Color32(0x12, 0x0D, 0x0A, 0xB8);
+        if (cardImage != null && cardImage.sprite != null)
+        {
+            soldOutOverlay.sprite = cardImage.sprite;
+            soldOutOverlay.type = cardImage.type;
+            soldOutOverlay.preserveAspect = cardImage.preserveAspect;
+        }
+        else
+        {
+            soldOutOverlay.sprite = null;
+        }
+        soldOutOverlay.color = new Color32(0x14, 0x0E, 0x0A, 0xAC);
         soldOutOverlay.raycastTarget = false; // allow clicks to hit card so error SFX + toast fire!
 
         // Hide any raw unstyled child TMP_Text from prefab
         for (int i = 0; i < soldOutOverlay.transform.childCount; i++)
             soldOutOverlay.transform.GetChild(i).gameObject.SetActive(false);
 
-        // Crisp dark-crimson & gold "SOLD OUT" stamp banner across the center of the card
+        // Inset "SOLD OUT" banner strictly INSIDE the parchment card's inner decorative border line (9% inset per side)
         var stamp = new GameObject("SoldOutStamp", typeof(RectTransform), typeof(Image), typeof(Outline));
         stamp.transform.SetParent(soldOutOverlay.transform, false);
         var stRt = stamp.GetComponent<RectTransform>();
-        stRt.anchorMin = new Vector2(0f, 0.5f);
-        stRt.anchorMax = new Vector2(1f, 0.5f);
+        stRt.anchorMin = new Vector2(0.09f, 0.5f);
+        stRt.anchorMax = new Vector2(0.91f, 0.5f);
         stRt.pivot     = new Vector2(0.5f, 0.5f);
         stRt.anchoredPosition = new Vector2(0f, 4f);
-        stRt.sizeDelta = new Vector2(-16f, 42f);
+        stRt.sizeDelta = new Vector2(0f, 36f);
 
         var stBg = stamp.GetComponent<Image>();
         stBg.color = new Color32(0x6E, 0x1D, 0x1D, 0xF5);
         stBg.raycastTarget = false;
 
         var stOut = stamp.GetComponent<Outline>();
-        stOut.effectColor = new Color32(0xE0, 0xB5, 0x5A, 0xFF);
-        stOut.effectDistance = new Vector2(2f, -2f);
+        stOut.effectColor = new Color32(0xD4, 0xA8, 0x4E, 0xFF);
+        stOut.effectDistance = new Vector2(1.5f, -1.5f);
 
         var lblObj = new GameObject("SoldOutLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
         lblObj.transform.SetParent(stamp.transform, false);
@@ -225,7 +235,7 @@ public class ShopItemEntry : MonoBehaviour,
         var tmp = lblObj.GetComponent<TextMeshProUGUI>();
         tmp.font = TMP_Settings.defaultFontAsset;
         tmp.text = "SOLD OUT";
-        tmp.fontSize = 21f;
+        tmp.fontSize = 19f;
         tmp.fontStyle = FontStyles.Bold;
         tmp.color = new Color32(0xFF, 0xF0, 0xCC, 0xFF);
         tmp.alignment = TextAlignmentOptions.Center;

@@ -346,13 +346,9 @@ public class ShopTabManager : MonoBehaviour
         Transform gridHost = itemGridContainer != null && itemGridContainer.parent != null
             ? itemGridContainer.parent
             : (panel != null ? panel.transform : null);
-        Transform listHost = shopListContainer != null && shopListContainer.parent != null
-            ? shopListContainer.parent
-            : null;
         if (itemEmptyState != null) itemEmptyState.SetActive(false);
+        // Single unified loading overlay inside the shop board (avoid overlapping a second loader on shopListContainer.parent)
         ComponentLoadingView.Show(gridHost, "Loading Shop");
-        if (listHost != null && listHost != gridHost)
-            ComponentLoadingView.Show(listHost, "Loading", compact: true);
 
         RefreshGemBalance();
         yield return StartCoroutine(FetchAuthoritativeGemBalance());
@@ -365,7 +361,6 @@ public class ShopTabManager : MonoBehaviour
         {
             Debug.LogError($"[Shop] Failed to load shops: {req.error}");
             ComponentLoadingView.Hide(gridHost);
-            if (listHost != null && listHost != gridHost) ComponentLoadingView.Hide(listHost);
             if (itemEmptyState != null) itemEmptyState.SetActive(true);
             yield break;
         }
@@ -387,8 +382,6 @@ public class ShopTabManager : MonoBehaviour
             SelectShop(allShops[0], 0);
 
         ComponentLoadingView.Hide(gridHost);
-        if (listHost != null && listHost != gridHost)
-            ComponentLoadingView.Hide(listHost);
     }
 
     // ── Shop List (Left Panel) ────────────────────────────────────────────────
@@ -1023,7 +1016,7 @@ public class ShopTabManager : MonoBehaviour
         rect.offsetMax = Vector2.zero;
 
         Image image = outsideClick.AddComponent<Image>();
-        image.color = new Color(0f, 0f, 0f, 0f);
+        image.color = new Color32(0x08, 0x06, 0x05, 0xBA); // Dark translucent scrim behind Shop modal
 
         Button button = outsideClick.AddComponent<Button>();
         button.transition = Selectable.Transition.None;
@@ -1035,6 +1028,7 @@ public class ShopTabManager : MonoBehaviour
         group.interactable = false;
 
         outsideClick.transform.SetSiblingIndex(panel.transform.GetSiblingIndex());
+        outsideClick.SetActive(false);
     }
 
     void SetOutsideClick(bool open)
@@ -1042,10 +1036,18 @@ public class ShopTabManager : MonoBehaviour
         if (outsideClick == null || panel == null)
             return;
 
-        outsideClick.transform.SetSiblingIndex(panel.transform.GetSiblingIndex());
+        outsideClick.SetActive(open);
+        if (open)
+        {
+            // Place translucent dark scrim right behind the Shop modal, covering the Main Menu cleanly
+            outsideClick.transform.SetAsLastSibling();
+            panel.transform.SetAsLastSibling();
+        }
+
         CanvasGroup group = outsideClick.GetComponent<CanvasGroup>();
         if (group == null)
             return;
+        group.alpha = open ? 1f : 0f;
         group.blocksRaycasts = open;
         group.interactable = open;
     }

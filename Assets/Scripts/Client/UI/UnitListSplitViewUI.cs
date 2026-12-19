@@ -337,8 +337,8 @@ public class UnitListSplitViewUI : MonoBehaviour
             rt.anchorMin = new Vector2(0f, 1f);
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot     = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(28f, -22f);
-            rt.sizeDelta = new Vector2(172f, 56f);
+            rt.anchoredPosition = new Vector2(32f, -20f);
+            rt.sizeDelta = new Vector2(178f, 54f);
         }
 
         // Remove duplicate Button components if present (7_UnitList had 2 Button components)
@@ -405,8 +405,8 @@ public class UnitListSplitViewUI : MonoBehaviour
         brt.anchorMin = new Vector2(0f, 1f);
         brt.anchorMax = new Vector2(0f, 1f);
         brt.pivot     = new Vector2(0f, 1f);
-        brt.anchoredPosition = new Vector2(28f, -94f);
-        brt.sizeDelta = new Vector2(182f, 46f);
+        brt.anchoredPosition = new Vector2(32f, -88f);
+        brt.sizeDelta = new Vector2(178f, 46f);
 
         var bImg = badgeObj.GetComponent<Image>();
         bImg.raycastTarget = false;
@@ -442,8 +442,8 @@ public class UnitListSplitViewUI : MonoBehaviour
         hrt.anchorMin = new Vector2(0f, 1f);
         hrt.anchorMax = new Vector2(0f, 1f);
         hrt.pivot     = new Vector2(0f, 1f);
-        hrt.anchoredPosition = new Vector2(28f, -148f);
-        hrt.sizeDelta = new Vector2(190f, 70f);
+        hrt.anchoredPosition = new Vector2(32f, -142f);
+        hrt.sizeDelta = new Vector2(186f, 70f);
 
         var hintTmp = hintObj.GetComponent<TextMeshProUGUI>();
         hintTmp.font = TMP_Settings.defaultFontAsset;
@@ -453,7 +453,7 @@ public class UnitListSplitViewUI : MonoBehaviour
         hintTmp.alignment = TextAlignmentOptions.TopLeft;
         hintTmp.raycastTarget = false;
 
-        // Reposition FormationPanel cleanly into top horizontal bar (reset scene's 0.8x scale)
+        // Reposition FormationPanel cleanly into top horizontal bar (reset scene's 0.8x scale & replace stretched TeamBg_0 with 9-sliced oak frame)
         Transform formationTf = canvasRoot.Find("FormationPanel");
         _formationPanelTransform = formationTf;
         if (formationTf != null)
@@ -465,25 +465,27 @@ public class UnitListSplitViewUI : MonoBehaviour
                 frt.anchorMin = new Vector2(0f, 1f);
                 frt.anchorMax = new Vector2(1f, 1f);
                 frt.pivot     = new Vector2(0.5f, 1f);
-                frt.offsetMin = new Vector2(236f, -238f);
-                frt.offsetMax = new Vector2(-36f, -14f);
+                frt.offsetMin = new Vector2(236f, -236f);
+                frt.offsetMax = new Vector2(-32f, -16f);
             }
 
             var fBg = formationTf.GetOrAddComponent<Image>();
-            fBg.color = new Color32(0x14, 0x0E, 0x0A, 0xB8);
             fBg.raycastTarget = false;
-
-            var fBorder = formationTf.GetOrAddComponent<Outline>();
-            fBorder.effectColor = BronzeBorderColor;
-            fBorder.effectDistance = new Vector2(2f, -2f);
+            if (!PactkeeperUISpriteKit.ApplyModalFrame(fBg, 2.6f))
+            {
+                fBg.color = new Color32(0x14, 0x0E, 0x0A, 0xD8);
+                var fBorder = formationTf.GetOrAddComponent<Outline>();
+                fBorder.effectColor = BronzeBorderColor;
+                fBorder.effectDistance = new Vector2(2f, -2f);
+            }
 
             var vp = formationTf.Find("Viewport") as RectTransform;
             if (vp != null)
             {
                 vp.anchorMin = Vector2.zero;
                 vp.anchorMax = Vector2.one;
-                vp.offsetMin = new Vector2(14f, 10f);
-                vp.offsetMax = new Vector2(-14f, -10f);
+                vp.offsetMin = new Vector2(28f, 16f);
+                vp.offsetMax = new Vector2(-28f, -16f);
 
                 var content = vp.Find("Content") as RectTransform;
                 if (content != null)
@@ -496,7 +498,7 @@ public class UnitListSplitViewUI : MonoBehaviour
                     var grid = content.GetComponent<GridLayoutGroup>();
                     if (grid != null)
                     {
-                        grid.cellSize = new Vector2(184f, 202f);
+                        grid.cellSize = new Vector2(178f, 184f);
                         grid.spacing = new Vector2(28f, 10f);
                         grid.childAlignment = TextAnchor.MiddleCenter;
                         grid.constraint = GridLayoutGroup.Constraint.FixedRowCount;
@@ -508,7 +510,7 @@ public class UnitListSplitViewUI : MonoBehaviour
     }
 
     // -------------------------------------------------------
-    // 3. Left Column (~60%): Class Filter Bar + Roster Grid
+    // 3. Left Column (~59%): Crisp 9-Sliced Parchment Roster Panel
     // -------------------------------------------------------
 
     private void BuildLeftRosterColumn(Transform canvasRoot, UnitListManager manager)
@@ -522,48 +524,57 @@ public class UnitListSplitViewUI : MonoBehaviour
         if (lrt != null)
         {
             lrt.anchorMin = new Vector2(0f, 0f);
-            lrt.anchorMax = new Vector2(0.60f, 1f);
+            lrt.anchorMax = new Vector2(0.59f, 1f);
             lrt.pivot     = new Vector2(0.5f, 0.5f);
-            lrt.offsetMin = new Vector2(28f, 22f);
-            lrt.offsetMax = new Vector2(-10f, -258f);
+            lrt.offsetMin = new Vector2(32f, 24f);
+            lrt.offsetMax = new Vector2(-10f, -252f);
         }
 
+        // Keep UnitListPanel invisible & raycastable (bench drop zone) so only UnitScroll's crisp 9-sliced parchment frame draws
         var panelBg = listPanelTf.GetOrAddComponent<Image>();
-        panelBg.color = DarkWoodPanelColor;
-        panelBg.raycastTarget = true; // Keep bench drop zone raycastable when dragging units out of Team Loadout!
+        panelBg.sprite = null;
+        panelBg.color = Color.clear;
+        panelBg.raycastTarget = true;
 
-        var panelBorder = listPanelTf.GetOrAddComponent<Outline>();
-        panelBorder.effectColor = BronzeBorderColor;
-        panelBorder.effectDistance = new Vector2(2f, -2f);
+        var oldOutline = listPanelTf.GetComponent<Outline>();
+        if (oldOutline != null)
+            oldOutline.enabled = false;
 
         // Class Filter Bar intentionally omitted so all reserve units stay cleanly visible at once.
         Transform oldFilter = listPanelTf.Find("ClassFilterBar");
         if (oldFilter != null)
             oldFilter.gameObject.SetActive(false);
 
-        // Fit UnitScroll cleanly across the full left parchment panel
+        // Replace squished non-9-sliced TeamBg_1 on UnitScroll with crisp 9-sliced chunky pixel-art parchment frame
         Transform scrollTf = listPanelTf.Find("UnitScroll");
         if (scrollTf != null)
         {
             var srt = scrollTf.GetComponent<RectTransform>();
             if (srt != null)
             {
-                // CRITICAL: Reset 7_UnitList's baked 1.2255x horizontal scale that clipped the left unit card!
+                // CRITICAL: Reset 7_UnitList's baked 1.2255x horizontal scale that clipped & distorted cards!
                 srt.localScale = Vector3.one;
                 srt.anchorMin = Vector2.zero;
                 srt.anchorMax = Vector2.one;
-                srt.offsetMin = new Vector2(16f, 14f);
-                srt.offsetMax = new Vector2(-16f, -16f);
+                srt.offsetMin = Vector2.zero;
+                srt.offsetMax = Vector2.zero;
             }
 
+            var scrollImg = scrollTf.GetComponent<Image>();
+            if (scrollImg != null)
+            {
+                PactkeeperUISpriteKit.ApplyParchmentPanel(scrollImg, 2.4f);
+            }
+
+            // Pad Viewport cleanly INSIDE the chunky wooden rails so cards never overlap the frame border!
             var vp = scrollTf.Find("Viewport") as RectTransform;
             if (vp != null)
             {
                 vp.localScale = Vector3.one;
                 vp.anchorMin = Vector2.zero;
                 vp.anchorMax = Vector2.one;
-                vp.offsetMin = Vector2.zero;
-                vp.offsetMax = Vector2.zero;
+                vp.offsetMin = new Vector2(32f, 30f);
+                vp.offsetMax = new Vector2(-32f, -30f);
             }
 
             if (manager.unitListContainer != null)
@@ -580,10 +591,10 @@ public class UnitListSplitViewUI : MonoBehaviour
                 var contentGrid = manager.unitListContainer.GetComponent<GridLayoutGroup>();
                 if (contentGrid != null)
                 {
-                    contentGrid.cellSize = new Vector2(226f, 256f);
-                    contentGrid.spacing = new Vector2(20f, 20f);
-                    contentGrid.padding = new RectOffset(20, 20, 14, 18);
-                    contentGrid.childAlignment = TextAnchor.UpperCenter;
+                    contentGrid.cellSize = new Vector2(216f, 244f);
+                    contentGrid.spacing = new Vector2(18f, 18f);
+                    contentGrid.padding = new RectOffset(14, 14, 10, 14);
+                    contentGrid.childAlignment = TextAnchor.UpperLeft;
                     contentGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
                     contentGrid.constraintCount = 4;
                 }
@@ -639,15 +650,15 @@ public class UnitListSplitViewUI : MonoBehaviour
         _previewRoot.transform.SetParent(canvasRoot, false);
 
         var prt = _previewRoot.GetComponent<RectTransform>();
-        prt.anchorMin = new Vector2(0.60f, 0f);
+        prt.anchorMin = new Vector2(0.59f, 0f);
         prt.anchorMax = new Vector2(1f, 1f);
         prt.pivot     = new Vector2(0.5f, 0.5f);
-        prt.offsetMin = new Vector2(14f, 22f);
-        prt.offsetMax = new Vector2(-36f, -258f);
+        prt.offsetMin = new Vector2(10f, 24f);
+        prt.offsetMax = new Vector2(-32f, -252f);
 
         var bg = _previewRoot.GetComponent<Image>();
         bg.raycastTarget = false;
-        if (!PactkeeperUISpriteKit.ApplyModalFrame(bg, 1.9f))
+        if (!PactkeeperUISpriteKit.ApplyModalFrame(bg, 2.4f))
         {
             bg.color = DarkCardBgColor;
             var border = _previewRoot.GetComponent<Outline>();

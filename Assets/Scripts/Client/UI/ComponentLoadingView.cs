@@ -37,7 +37,7 @@ public class ComponentLoadingView : MonoBehaviour
     private Vector2 _hourglassBasePos;
     private bool _capturedBasePos;
 
-    private static readonly Color32 ScrimDimColor = new Color32(0x12, 0x0C, 0x09, 0xCC);
+    private static readonly Color32 ScrimDimColor = new Color32(0x12, 0x0C, 0x09, 0xE8);
     private static readonly Color32 ScrimTransparentColor = new Color32(0x12, 0x0C, 0x09, 0x00);
 
     // -------------------------------------------------------
@@ -159,8 +159,14 @@ public class ComponentLoadingView : MonoBehaviour
 
         if (_plaqueRect != null)
         {
-            float scale = compact ? 0.82f : 1.0f;
-            _plaqueRect.localScale = new Vector3(scale, scale, 1f);
+            float baseScale = compact ? 0.82f : 1.0f;
+            // Compensate if parent container has non-uniform localScale so the pixel-art plaque never stretches/squishes!
+            Vector3 parentScale = transform.parent != null ? transform.parent.localScale : Vector3.one;
+            float invX = Mathf.Abs(parentScale.x) > 0.01f ? 1f / Mathf.Abs(parentScale.x) : 1f;
+            float invY = Mathf.Abs(parentScale.y) > 0.01f ? 1f / Mathf.Abs(parentScale.y) : 1f;
+            float compX = Mathf.Clamp(baseScale * invX, 0.55f, 1.85f);
+            float compY = Mathf.Clamp(baseScale * invY, 0.55f, 1.85f);
+            _plaqueRect.localScale = new Vector3(compX, compY, 1f);
         }
 
         ApplyFrame(0);

@@ -116,19 +116,31 @@ public class UnitConfigManager : MonoBehaviour
     // Init
     // -------------------------------------------------------
 
+    private Transform GetSceneLoadingHost()
+    {
+        Canvas canvas = currentUnitContainer != null
+            ? currentUnitContainer.GetComponentInParent<Canvas>()
+            : null;
+        if (canvas != null)
+            return canvas.rootCanvas.transform;
+
+        canvas = FindAnyObjectByType<Canvas>();
+        return canvas != null ? canvas.rootCanvas.transform : null;
+    }
+
     IEnumerator FullInitSequence(LoadingScreen screen)
     {
         IsBusy = true;
         // Reserve full-screen Tavern Loading Screen for Battle scenes; UI scenes use 0.15s black fade
         screen?.Hide();
 
-        Transform unitHost = currentUnitContainer != null ? currentUnitContainer.transform : null;
-        Transform statsHost = unitHp != null && unitHp.transform.parent != null && unitHp.transform.parent.parent != null
-            ? unitHp.transform.parent.parent
-            : null;
-        ComponentLoadingView.Show(unitHost, "Loading Unit", compact: true);
-        if (statsHost != null && statsHost != unitHost && statsHost.GetComponent<Canvas>() == null)
-            ComponentLoadingView.Show(statsHost, "Loading Stats", compact: true);
+        // Clear baked dummy placeholder text so "PASSIVEPASSIVE..." never flashes before API completes
+        if (passiveName != null && CurrentUnit == null) passiveName.text = string.Empty;
+        if (passiveDescription != null && CurrentUnit == null) passiveDescription.text = string.Empty;
+
+        // Cover the entire 8_UnitConfig Canvas edge-to-edge with the pixel-art Loading Overlay prefab
+        Transform sceneHost = GetSceneLoadingHost();
+        ComponentLoadingView.Show(sceneHost, "Loading Unit");
 
         yield return FetchPlayerProfile();
         yield return FetchUnitConfig();
@@ -136,9 +148,7 @@ public class UnitConfigManager : MonoBehaviour
         yield return FetchEquipmentOptions();
         PopulateAllSlots();
 
-        ComponentLoadingView.Hide(unitHost);
-        if (statsHost != null && statsHost != unitHost)
-            ComponentLoadingView.Hide(statsHost);
+        ComponentLoadingView.Hide(sceneHost);
 
         screen?.Hide();
         IsBusy = false;

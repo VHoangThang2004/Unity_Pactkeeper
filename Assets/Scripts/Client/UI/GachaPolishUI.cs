@@ -165,12 +165,28 @@ public class GachaPolishUI : MonoBehaviour
         _rotatingRays.Clear();
         _fastForwardRequested = false;
 
+        if (_manager != null && _manager.resultsPanel != null)
+        {
+            // Ensure full-screen dark backdrop covers the banner chrome cleanly on top of GachaDetailsPanel
+            _manager.resultsPanel.transform.SetAsLastSibling();
+        }
+
+        bool showPull10Again = false;
         if (_pull10AgainButton != null)
         {
             bool hideForTutorial = TutorialContext.IsActive ||
                                    PlayerSession.OnboardingStage == "NeedGacha" ||
                                    PlayerSession.OnboardingStage == "NeedUnitConfig";
-            _pull10AgainButton.gameObject.SetActive(allowPull10Again && !hideForTutorial);
+            showPull10Again = allowPull10Again && !hideForTutorial;
+            _pull10AgainButton.gameObject.SetActive(showPull10Again);
+        }
+
+        // Center Confirm button cleanly at x=0 when Pull 10 Again is hidden (e.g. Roll 1 or Tutorial)
+        if (_manager != null && _manager.resultsCloseButton != null)
+        {
+            var crt = _manager.resultsCloseButton.GetComponent<RectTransform>();
+            if (crt != null)
+                crt.anchoredPosition = new Vector2(showPull10Again ? -130f : 0f, crt.anchoredPosition.y);
         }
 
         var animItems = new List<(RectTransform rt, CanvasGroup cg, bool isLegendary)>(spawnedCards.Count);
@@ -190,30 +206,34 @@ public class GachaPolishUI : MonoBehaviour
                 _ => RarityCommonColor
             };
 
-            // Rarity Glow Border
-            var outline = cardGo.GetOrAddComponent<Outline>();
-            outline.effectColor = rarityColor;
-            outline.effectDistance = rarityLevel >= 3 ? new Vector2(3.5f, -3.5f) : new Vector2(2f, -2f);
+            // Clean up any flat rectangular Outline on ornate pixel-art cards (frames already express rarity cleanly)
+            var existingOutline = cardGo.GetComponent<Outline>();
+            if (existingOutline != null)
+                existingOutline.enabled = false;
 
-            // Back-Glow (rotating radiant gold light rays for Legendary / Unit)
-            var glowObj = new GameObject("RarityBackGlow", typeof(RectTransform), typeof(Image));
-            glowObj.transform.SetParent(cardGo.transform, false);
-            glowObj.transform.SetAsFirstSibling();
-            var glowRt = glowObj.GetComponent<RectTransform>();
-            glowRt.anchorMin = new Vector2(0.5f, 0.5f);
-            glowRt.anchorMax = new Vector2(0.5f, 0.5f);
-            glowRt.sizeDelta = rarityLevel >= 3 ? new Vector2(310f, 310f) : new Vector2(240f, 240f);
+            // Back-Glow (rotating radiant gold light rays behind Legendary / Unit pulls)
+            if (rarityLevel >= 2)
+            {
+                var glowObj = new GameObject("RarityBackGlow", typeof(RectTransform), typeof(Image));
+                glowObj.transform.SetParent(cardGo.transform, false);
+                glowObj.transform.SetAsFirstSibling();
+                var glowRt = glowObj.GetComponent<RectTransform>();
+                glowRt.anchorMin = new Vector2(0.5f, 0.5f);
+                glowRt.anchorMax = new Vector2(0.5f, 0.5f);
+                glowRt.sizeDelta = rarityLevel >= 3 ? new Vector2(310f, 310f) : new Vector2(240f, 240f);
 
-            var glowImg = glowObj.GetComponent<Image>();
-            glowImg.sprite = GetOrCreateSunburstSprite();
-            glowImg.color = new Color(rarityColor.r / 255f, rarityColor.g / 255f, rarityColor.b / 255f, rarityLevel >= 3 ? 0.62f : 0.28f);
-            glowImg.raycastTarget = false;
-            if (rarityLevel >= 3)
-                _rotatingRays.Add(glowRt);
+                var glowImg = glowObj.GetComponent<Image>();
+                glowImg.sprite = GetOrCreateSunburstSprite();
+                glowImg.color = new Color(rarityColor.r / 255f, rarityColor.g / 255f, rarityColor.b / 255f, rarityLevel >= 3 ? 0.62f : 0.28f);
+                glowImg.raycastTarget = false;
+                if (rarityLevel >= 3)
+                    _rotatingRays.Add(glowRt);
+            }
 
-            // Bright NEW! corner badge on newly acquired units/items
+            // Only attach fallback NEW! badge if card is NOT using UnitGachaPrefab (which already has native diagonal Tag_New ribbon)
+            bool hasNativeBadge = cardGo.GetComponent<UnitGachaPrefab>() != null;
             bool isNonGem = result.reward != null && !string.Equals(result.reward.type, "Gems", StringComparison.OrdinalIgnoreCase);
-            if (isNonGem && !result.isDuplicate)
+            if (!hasNativeBadge && isNonGem && !result.isDuplicate)
                 AttachNewCornerBadge(cardGo.transform);
 
             // Hover tooltip showing stats immediately
@@ -774,10 +794,29 @@ public class GachaPolishUI : MonoBehaviour
     {
         if (_manager.resultsPanel == null) return;
 
-        // 1. Dim background behind result sheet (#0B0908 @ 82% alpha)
-        var panelBg = _manager.resultsPanel.GetComponent<Image>();
-        if (panelBg != null)
-            panelBg.color = new Color32(0x0B, 0x09, 0x08, 0xD2);
+        // 1. Stretch ResultsPanel full-screen & apply rich opaque-dark scrim (#0A0806 @ 95%) so banner buttons behind NEVER bleed through
+        var panelRt = _manager.resultsPanel.GetComponent<RectTransform>();
+        if (panelRt != null)
+        {
+            panelRt.anchorMin = Vector2.zero;
+            panelRt.anchorMax = Vector2.one;
+            panelRt.pivot     = new Vector2(0.5f, 0.5f);
+            panelRt.offsetMin = Vector2.zero;
+            panelRt.offsetMax = Vector2.zero;
+        }
+
+        var panelBg = _manager.resultsPanel.GetOrAddComponent<Image>();
+        panelBg.sprite = null;
+        panelBg.color = new Color32(0x0A, 0x08, 0x06, 0xF2);
+        panelBg.raycastTarget = true;
+
+        // Hide any raw solid box image on ResultsGrid so only the crisp cards float over the dark theater scrim
+        if (_manager.resultsContainer != null)
+        {
+            var gridBg = _manager.resultsContainer.GetComponent<Image>();
+            if (gridBg != null)
+                gridBg.color = Color.clear;
+        }
 
         // 2. Click-anywhere fast-forward overlay (active only while staggered reveal is playing)
         _resultsFastForwardBtnObj = new GameObject("FastForwardOverlay", typeof(RectTransform), typeof(Image), typeof(Button));

@@ -24,6 +24,9 @@ public class PlotSequencer : MonoBehaviour
     [Header("Shared Tutorial Dialog Prefab")]
     [SerializeField] private TutorialDialogBoxUI dialogBoxPrefab;
 
+    [Header("Shared Tutorial Spotlight Prefab")]
+    [SerializeField] private TutorialSpotlightView spotlightPrefab;
+
     [Header("TextBox UI (Legacy Fallback)")]
     [SerializeField] private GameObject textBoxPanel;
     [SerializeField] private TMP_Text dialogueText;
@@ -31,6 +34,7 @@ public class PlotSequencer : MonoBehaviour
     [SerializeField] private Button skipButton;
 
     private TutorialDialogBoxUI _dialogBox;
+    private TutorialSpotlightView _spotlight;
     private const string DefaultDialogPrefabPath = "UI/TutorialDialogBox";
 
     [Header("GuidedClick UI")]
@@ -50,6 +54,7 @@ public class PlotSequencer : MonoBehaviour
     [SerializeField] private InputReader inputReader; // C0_S1 only (guided right click)
     [SerializeField] private bool allowSkip = true;
 
+    private ClientScene _clientScene;
     private ClientMatchSession matchSession;
     private ClientController _clientController;
     private EyesCanvasUI _eyesCanvasUI;
@@ -84,12 +89,41 @@ public class PlotSequencer : MonoBehaviour
     void Awake()
     {
         EnsureDialogBox();
+        EnsureSpotlight();
         EnsureTransparentPanels();
         EnsureHighlightSorting();
-        EnsureHighlighterAnimation();
+        if (_spotlight == null)
+            EnsureHighlighterAnimation();
         if (_dialogBox == null)
             ApplyDefaultBottomTextBoxLayout();
         HideAll();
+    }
+
+    private void EnsureSpotlight()
+    {
+        if (_spotlight != null)
+            return;
+
+        TutorialSpotlightView prefab = spotlightPrefab != null
+            ? spotlightPrefab
+            : Resources.Load<TutorialSpotlightView>(TutorialSpotlightView.ResourcePrefabPath);
+
+        if (prefab == null)
+        {
+            Debug.LogWarning($"[PlotSequencer] Shared TutorialSpotlight prefab not found at Resources/{TutorialSpotlightView.ResourcePrefabPath}. Falling back to legacy highlighter.");
+            return;
+        }
+
+        _spotlight = Instantiate(prefab);
+        _spotlight.name = "PlotSequencer_TutorialSpotlight";
+        if (gameObject.scene.IsValid())
+            SceneManager.MoveGameObjectToScene(_spotlight.gameObject, gameObject.scene);
+
+        _spotlight.SetSortingOrder(1001);
+        _spotlight.HideImmediate();
+
+        if (highlighter != null)
+            highlighter.SetActive(false);
     }
 
     private void EnsureDialogBox()
@@ -119,16 +153,52 @@ public class PlotSequencer : MonoBehaviour
             textBoxPanel.SetActive(false);
     }
 
+    private bool IsInspectCardActive()
+    {
+        return _clientScene != null &&
+               _clientScene.InspectCard != null &&
+               _clientScene.InspectCard.gameObject.activeInHierarchy;
+    }
+
+    private bool IsSkillBarActive()
+    {
+        return _clientScene != null &&
+               _clientScene.mainWeaponSkillSlot != null &&
+               _clientScene.mainWeaponSkillSlot.gameObject.activeInHierarchy;
+    }
+
+    private bool IsSlideOverlayActive()
+    {
+        return _slideOverlayRoot != null && _slideOverlayRoot.activeSelf;
+    }
+
+    private DialogPosition ResolveDefaultDialogPosition()
+    {
+        if (IsSlideOverlayActive())
+            return DialogPosition.Bottom;
+
+        if (IsInspectCardActive())
+            return DialogPosition.Top;
+
+        return IsSkillBarActive() ? DialogPosition.BottomAboveSkillBar : DialogPosition.Bottom;
+    }
+
     private DialogPosition ResolveDialogPositionForScreenY(float targetScreenY)
     {
-        float screenMid = Screen.height / 2f;
-        return targetScreenY < screenMid ? DialogPosition.Top : DialogPosition.Bottom;
+        if (IsInspectCardActive())
+            return DialogPosition.Top;
+
+        float screenMid = Screen.height * 0.5f;
+        if (targetScreenY < screenMid)
+            return DialogPosition.Top;
+
+        return IsSkillBarActive() ? DialogPosition.BottomAboveSkillBar : DialogPosition.Bottom;
     }
 
     private DialogPosition ResolveDialogPositionForTarget(TutorialTarget target)
     {
         if (target == null || target.RectTransform == null)
-            return DialogPosition.Bottom;
+            return ResolveDefaultDialogPosition();
 
         CalculateScreenRect(target, out Vector2 centerScreen, out _);
         return ResolveDialogPositionForScreenY(centerScreen.y);
@@ -264,6 +334,8 @@ public class PlotSequencer : MonoBehaviour
         PlotDirector.OnTrigger -= HandleTrigger;
         if (_highlighterGraph.IsValid())
             _highlighterGraph.Destroy();
+        if (_spotlight != null)
+            Destroy(_spotlight.gameObject);
         if (_dialogBox != null)
             Destroy(_dialogBox.gameObject);
     }
@@ -333,17 +405,19 @@ public class PlotSequencer : MonoBehaviour
 
     private void EnsureBattleReferences()
     {
-        if (gameCamera != null && interactionSystem != null && inputReader != null &&
+        if (_clientScene != null && gameCamera != null && interactionSystem != null && inputReader != null &&
             matchSession != null && _clientController != null && _eyesCanvasUI != null)
             return;
 
-        var clientScene = FindAnyObjectByType<ClientScene>();
-        if (clientScene != null)
+        if (_clientScene == null)
+            _clientScene = FindAnyObjectByType<ClientScene>();
+
+        if (_clientScene != null)
         {
-            if (gameCamera == null) gameCamera = clientScene.cam;
-            if (interactionSystem == null) interactionSystem = clientScene.clientInteractionSystem;
-            if (inputReader == null) inputReader = clientScene.input;
-            if (_eyesCanvasUI == null) _eyesCanvasUI = clientScene.eyesCanvasUI;
+            if (gameCamera == null) gameCamera = _clientScene.cam;
+            if (interactionSystem == null) interactionSystem = _clientScene.clientInteractionSystem;
+            if (inputReader == null) inputReader = _clientScene.input;
+            if (_eyesCanvasUI == null) _eyesCanvasUI = _clientScene.eyesCanvasUI;
         }
         if (gameCamera == null) gameCamera = Camera.main;
         if (interactionSystem == null) interactionSystem = FindAnyObjectByType<ClientInteractionSystem>();
@@ -1007,13 +1081,14 @@ public class PlotSequencer : MonoBehaviour
 
     IEnumerator RunTextBox(PlotNode node)
     {
+        EnsureBattleReferences();
         HideAll();
         ShowSlideIfPresent(node);
 
         if (node.isNonBlockingTip)
         {
             if (!string.IsNullOrEmpty(node.text))
-                ShowDialog(node.text, DialogPosition.Bottom, showContinueHint: false);
+                ShowDialog(node.text, ResolveDefaultDialogPosition(), showContinueHint: false);
             float tipDuration = node.delay > 0f ? node.delay : 4f;
             yield return new WaitForSeconds(tipDuration);
             HideAll();
@@ -1043,11 +1118,17 @@ public class PlotSequencer : MonoBehaviour
 
         DialogPosition initialPos = target != null
             ? ResolveDialogPositionForTarget(target)
-            : DialogPosition.Bottom;
+            : ResolveDefaultDialogPosition();
 
         ShowDialog(node.text, initialPos, showContinueHint: true);
         if (target != null)
+        {
             PositionTargetHighlight(target);
+        }
+        else if (!IsSlideOverlayActive() && IsInspectCardActive())
+        {
+            FocusInspectCardWithSpotlight();
+        }
 
         _waitingForInput = true;
         if (nextButton != null)
@@ -1067,11 +1148,41 @@ public class PlotSequencer : MonoBehaviour
         // Always wait for the player to click the text box / screen to advance dialogue
         while (_waitingForInput)
         {
-            if (target != null) PositionTargetHighlight(target);
+            if (target != null)
+            {
+                PositionTargetHighlight(target);
+            }
+            else if (!IsSlideOverlayActive())
+            {
+                if (IsInspectCardActive())
+                {
+                    FocusInspectCardWithSpotlight();
+                    if (_dialogBox != null && _dialogBox.IsVisible)
+                        _dialogBox.SetPosition(DialogPosition.Top);
+                }
+                else
+                {
+                    if (_spotlight != null && _spotlight.IsVisible)
+                        _spotlight.Hide();
+                    if (_dialogBox != null && _dialogBox.IsVisible)
+                        _dialogBox.SetPosition(ResolveDefaultDialogPosition());
+                }
+            }
             yield return null;
         }
 
         HideAll();
+    }
+
+    private void FocusInspectCardWithSpotlight()
+    {
+        EnsureSpotlight();
+        if (_spotlight == null || _clientScene == null || _clientScene.InspectCard == null)
+            return;
+
+        var cardRect = _clientScene.InspectCard.GetComponent<RectTransform>();
+        if (cardRect != null)
+            _spotlight.FocusRectTransform(cardRect, gameCamera, new Vector2(8f, 8f), showArrow: false);
     }
 
     // -------------------------------------------------------
@@ -1176,6 +1287,7 @@ public class PlotSequencer : MonoBehaviour
                 {
                     if (tutorialButton != null && tutorialButton.activeSelf) tutorialButton.SetActive(false);
                     if (highlighter != null && highlighter.activeSelf) highlighter.SetActive(false);
+                    if (_spotlight != null && _spotlight.IsVisible) _spotlight.Hide();
                     yield return null;
                     continue;
                 }
@@ -1330,25 +1442,12 @@ public class PlotSequencer : MonoBehaviour
 
         yield return null;
 
-        // Convert cell (x,y) to world position then to screen position
-        // Assumes cell center is at (x + 0.5, y + 0.5, 0) - adjust if your grid differs
+        // Convert cell (x,y) to exact projected screen bounds (handles any camera zoom/aspect)
         var cam = gameCamera != null ? gameCamera : Camera.main;
-        Vector3 worldPos = new Vector3(node.targetCell.x + 0.5f, node.targetCell.y + 0.5f, 0f);
-        Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
-
-
-        // Position highlight at screen position
-        var highlightRect = tutorialButton.GetComponent<RectTransform>();
-        var highlighterRect = highlighter.GetComponent<RectTransform>();
-        highlightRect.position = screenPos;
-        highlighterRect.position = screenPos;
-        highlightRect.sizeDelta = new Vector2(160f, 160f);     // one cell size approx
-        highlighterRect.sizeDelta = new Vector2(260f, 260f);   // padded ring around cell
-        tutorialButton.SetActive(true);
-        ShowHighlighter();
+        PositionWorldCellHighlight(node.targetCell, cam, out Vector2 centerScreen);
 
         if (!string.IsNullOrEmpty(node.text))
-            ShowDialog(node.text, ResolveDialogPositionForScreenY(screenPos.y), showContinueHint: false);
+            ShowDialog(node.text, ResolveDialogPositionForScreenY(centerScreen.y), showContinueHint: false);
 
         // Wait for player to click the cell
         // The highlight button acts as the click proxy
@@ -1391,11 +1490,9 @@ public class PlotSequencer : MonoBehaviour
 
         while (_waitingForInput)
         {
-            screenPos = cam.WorldToScreenPoint(worldPos);
-            highlightRect.position = screenPos;
-            highlighterRect.position = screenPos;
+            PositionWorldCellHighlight(node.targetCell, cam, out centerScreen);
             if (IsDialogVisible())
-                PositionTextBoxAwayFrom(screenPos.y);
+                PositionTextBoxAwayFrom(centerScreen.y);
             yield return null;
         }
 
@@ -1418,20 +1515,10 @@ public class PlotSequencer : MonoBehaviour
         yield return null;
 
         var cam = gameCamera != null ? gameCamera : Camera.main;
-        Vector3 worldPos = new Vector3(node.targetCell.x + 0.5f, node.targetCell.y + 0.5f, 0f);
-        Vector3 screenPos = cam.WorldToScreenPoint(worldPos);
-
-        var highlightRect = tutorialButton.GetComponent<RectTransform>();
-        var highlighterRect = highlighter.GetComponent<RectTransform>();
-        highlightRect.position = screenPos;
-        highlighterRect.position = screenPos;
-        highlightRect.sizeDelta = new Vector2(160f, 160f);
-        highlighterRect.sizeDelta = new Vector2(260f, 260f);
-        tutorialButton.SetActive(true);
-        ShowHighlighter();
+        PositionWorldCellHighlight(node.targetCell, cam, out Vector2 centerScreen);
 
         if (!string.IsNullOrEmpty(node.text))
-            ShowDialog(node.text, ResolveDialogPositionForScreenY(screenPos.y), showContinueHint: false);
+            ShowDialog(node.text, ResolveDialogPositionForScreenY(centerScreen.y), showContinueHint: false);
 
         var btn = tutorialButton.GetComponent<Button>();
         btn.onClick.RemoveAllListeners();
@@ -1454,15 +1541,68 @@ public class PlotSequencer : MonoBehaviour
 
         while (_waitingForInput)
         {
-            screenPos = cam.WorldToScreenPoint(worldPos);
-            highlightRect.position = screenPos;
-            highlighterRect.position = screenPos;
+            PositionWorldCellHighlight(node.targetCell, cam, out centerScreen);
             if (IsDialogVisible())
-                PositionTextBoxAwayFrom(screenPos.y);
+                PositionTextBoxAwayFrom(centerScreen.y);
             yield return null;
         }
 
         HideAll();
+    }
+
+    private void PositionWorldCellHighlight(Vector2Int cell, Camera cam, out Vector2 centerScreen)
+    {
+        EnsureSpotlight();
+
+        Vector2 sizeScreen;
+        if (!TutorialSpotlightView.TryComputeWorldCellScreenRect(cell, cam, out centerScreen, out sizeScreen))
+        {
+            Vector3 worldPos = new Vector3(cell.x + 0.5f, cell.y + 0.5f, 0f);
+            Vector3 sp = cam != null ? cam.WorldToScreenPoint(worldPos) : worldPos;
+            centerScreen = new Vector2(sp.x, sp.y);
+            sizeScreen = new Vector2(96f, 96f);
+        }
+
+        var buttonRect = tutorialButton != null ? tutorialButton.GetComponent<RectTransform>() : null;
+        if (buttonRect != null)
+        {
+            var parentRect = buttonRect.parent as RectTransform;
+            if (parentRect != null &&
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, centerScreen, null, out Vector2 localPoint))
+            {
+                buttonRect.anchoredPosition = localPoint;
+                float scaleX = parentRect.lossyScale.x > 0f ? parentRect.lossyScale.x : 1f;
+                float scaleY = parentRect.lossyScale.y > 0f ? parentRect.lossyScale.y : 1f;
+                buttonRect.sizeDelta = new Vector2(
+                    Mathf.Max(48f, sizeScreen.x / scaleX),
+                    Mathf.Max(48f, sizeScreen.y / scaleY));
+            }
+            else
+            {
+                buttonRect.position = new Vector3(centerScreen.x, centerScreen.y, 0f);
+                buttonRect.sizeDelta = new Vector2(Mathf.Max(48f, sizeScreen.x), Mathf.Max(48f, sizeScreen.y));
+            }
+            buttonRect.pivot = new Vector2(0.5f, 0.5f);
+            tutorialButton.SetActive(true);
+        }
+
+        if (_spotlight != null)
+        {
+            if (highlighter != null && highlighter.activeSelf)
+                highlighter.SetActive(false);
+            _spotlight.FocusWorldCell(cell, cam);
+        }
+        else if (highlighter != null)
+        {
+            var highlighterRect = highlighter.GetComponent<RectTransform>();
+            if (highlighterRect != null)
+            {
+                highlighterRect.position = new Vector3(centerScreen.x, centerScreen.y, 0f);
+                highlighterRect.sizeDelta = sizeScreen * 1.15f;
+                highlighterRect.pivot = new Vector2(0.5f, 0.5f);
+            }
+            ShowHighlighter();
+        }
     }
 
     // -------------------------------------------------------
@@ -1967,10 +2107,10 @@ public class PlotSequencer : MonoBehaviour
     void PositionButtonHighlight(TutorialTarget target)
     {
         if (target == null || target.RectTransform == null) return;
+        EnsureSpotlight();
         RebuildTargetLayout(target);
 
         var buttonRect = tutorialButton.GetComponent<RectTransform>();
-        var highlighterRect = highlighter.GetComponent<RectTransform>();
         var parentRect = buttonRect.parent as RectTransform;
 
         CalculateScreenRect(target, out Vector2 centerScreen, out Vector2 sizeScreen);
@@ -1978,28 +2118,48 @@ public class PlotSequencer : MonoBehaviour
         if (parentRect != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, centerScreen, null, out Vector2 localPoint))
         {
             buttonRect.anchoredPosition = localPoint;
-            highlighterRect.anchoredPosition = localPoint;
 
             float scaleX = parentRect.lossyScale.x > 0 ? parentRect.lossyScale.x : 1f;
             float scaleY = parentRect.lossyScale.y > 0 ? parentRect.lossyScale.y : 1f;
             Vector2 canvasSize = new Vector2(sizeScreen.x / scaleX, sizeScreen.y / scaleY);
 
             buttonRect.sizeDelta = canvasSize;
-            highlighterRect.sizeDelta = canvasSize * highlighterScaleMultiplier + highlighterExtraPadding;
+
+            if (_spotlight == null && highlighter != null)
+            {
+                var highlighterRect = highlighter.GetComponent<RectTransform>();
+                highlighterRect.anchoredPosition = localPoint;
+                highlighterRect.sizeDelta = canvasSize * highlighterScaleMultiplier + highlighterExtraPadding;
+                highlighterRect.pivot = new Vector2(0.5f, 0.5f);
+            }
         }
         else
         {
             buttonRect.position = target.RectTransform.position;
             buttonRect.sizeDelta = target.RectTransform.rect.size;
-            highlighterRect.position = target.RectTransform.position;
-            highlighterRect.sizeDelta = target.RectTransform.rect.size * highlighterScaleMultiplier + highlighterExtraPadding;
+
+            if (_spotlight == null && highlighter != null)
+            {
+                var highlighterRect = highlighter.GetComponent<RectTransform>();
+                highlighterRect.position = target.RectTransform.position;
+                highlighterRect.sizeDelta = target.RectTransform.rect.size * highlighterScaleMultiplier + highlighterExtraPadding;
+                highlighterRect.pivot = new Vector2(0.5f, 0.5f);
+            }
         }
 
         buttonRect.pivot = new Vector2(0.5f, 0.5f);
-        highlighterRect.pivot = new Vector2(0.5f, 0.5f);
-
         tutorialButton.SetActive(true);
-        ShowHighlighter();
+
+        if (_spotlight != null)
+        {
+            if (highlighter != null && highlighter.activeSelf)
+                highlighter.SetActive(false);
+            _spotlight.FocusTarget(target, gameCamera);
+        }
+        else
+        {
+            ShowHighlighter();
+        }
 
         // Move textbox away from target if it's visible
         if (IsDialogVisible())
@@ -2009,31 +2169,41 @@ public class PlotSequencer : MonoBehaviour
     void PositionTargetHighlight(TutorialTarget target)
     {
         if (target == null || target.RectTransform == null) return;
+        EnsureSpotlight();
         RebuildTargetLayout(target);
-
-        var highlighterRect = highlighter.GetComponent<RectTransform>();
-        var parentRect = highlighterRect.parent as RectTransform;
 
         CalculateScreenRect(target, out Vector2 centerScreen, out Vector2 sizeScreen);
 
-        if (parentRect != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, centerScreen, null, out Vector2 localPoint))
+        if (_spotlight != null)
         {
-            highlighterRect.anchoredPosition = localPoint;
-
-            float scaleX = parentRect.lossyScale.x > 0 ? parentRect.lossyScale.x : 1f;
-            float scaleY = parentRect.lossyScale.y > 0 ? parentRect.lossyScale.y : 1f;
-            Vector2 canvasSize = new Vector2(sizeScreen.x / scaleX, sizeScreen.y / scaleY);
-
-            highlighterRect.sizeDelta = canvasSize * highlighterScaleMultiplier + highlighterExtraPadding;
+            if (highlighter != null && highlighter.activeSelf)
+                highlighter.SetActive(false);
+            _spotlight.FocusTarget(target, gameCamera);
         }
-        else
+        else if (highlighter != null)
         {
-            highlighterRect.position = target.RectTransform.position;
-            highlighterRect.sizeDelta = target.RectTransform.rect.size * highlighterScaleMultiplier + highlighterExtraPadding;
-        }
+            var highlighterRect = highlighter.GetComponent<RectTransform>();
+            var parentRect = highlighterRect.parent as RectTransform;
 
-        highlighterRect.pivot = new Vector2(0.5f, 0.5f);
-        ShowHighlighter();
+            if (parentRect != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, centerScreen, null, out Vector2 localPoint))
+            {
+                highlighterRect.anchoredPosition = localPoint;
+
+                float scaleX = parentRect.lossyScale.x > 0 ? parentRect.lossyScale.x : 1f;
+                float scaleY = parentRect.lossyScale.y > 0 ? parentRect.lossyScale.y : 1f;
+                Vector2 canvasSize = new Vector2(sizeScreen.x / scaleX, sizeScreen.y / scaleY);
+
+                highlighterRect.sizeDelta = canvasSize * highlighterScaleMultiplier + highlighterExtraPadding;
+            }
+            else
+            {
+                highlighterRect.position = target.RectTransform.position;
+                highlighterRect.sizeDelta = target.RectTransform.rect.size * highlighterScaleMultiplier + highlighterExtraPadding;
+            }
+
+            highlighterRect.pivot = new Vector2(0.5f, 0.5f);
+            ShowHighlighter();
+        }
 
         if (IsDialogVisible())
             PositionTextBoxAwayFrom(centerScreen.y);
@@ -2115,6 +2285,7 @@ public class PlotSequencer : MonoBehaviour
         HideDialog();
         if (tutorialButton != null) tutorialButton.SetActive(false);
         if (highlighter != null) highlighter.SetActive(false);
+        if (_spotlight != null) _spotlight.Hide();
         if (_slideOverlayRoot != null) _slideOverlayRoot.SetActive(false);
     }
 

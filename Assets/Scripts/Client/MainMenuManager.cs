@@ -56,6 +56,8 @@ public class MainMenuManager : MonoBehaviour
             if (gemObj != null)
                 gemsText = gemObj.GetComponentInChildren<TMP_Text>();
         }
+        if (gemsText != null && gemsText.text == "11111")
+            gemsText.text = "---";
 
         topUpManager?.Configure(config, gemsText);
         shopTabManager?.Configure(config, gemsText);

@@ -45,6 +45,7 @@ public class UnitGachaPrefab : MonoBehaviour
     [SerializeField] private GameObject tagNew;
 
     static readonly Color Tier1Background = new Color32(0x40, 0xE0, 0xD0, 0xFF);
+    static readonly Color Tier2Background = new Color32(0x28, 0x1B, 0x12, 0xFF);
     static readonly Color Tier3Background = new Color32(0xFF, 0xEB, 0x04, 0xFF);
 
     // -------------------------------------------------------
@@ -85,18 +86,46 @@ public class UnitGachaPrefab : MonoBehaviour
 
         if (unitBackgroundImage != null)
         {
-            bool showBackground = tier == 0 || tier == 2;
-            unitBackgroundImage.gameObject.SetActive(showBackground);
+            unitBackgroundImage.gameObject.SetActive(true);
             if (tier == 0)
                 unitBackgroundImage.color = Tier1Background;
-            else if (tier == 2)
+            else if (tier == 1)
+                unitBackgroundImage.color = Tier2Background;
+            else
                 unitBackgroundImage.color = Tier3Background;
+
+            // Ensure UnitBackground_Image always renders BEHIND UnitImage (UnitGachaTier2Prefab had them reversed!)
+            if (unitImage != null &&
+                unitBackgroundImage.transform.parent == unitImage.transform.parent &&
+                unitBackgroundImage.transform.GetSiblingIndex() > unitImage.transform.GetSiblingIndex())
+            {
+                unitBackgroundImage.transform.SetSiblingIndex(unitImage.transform.GetSiblingIndex());
+            }
         }
 
         if (unitImage != null)
         {
             unitImage.sprite = icon;
+            unitImage.preserveAspect = true;
             unitImage.color = icon != null ? Color.white : new Color(1f, 1f, 1f, 0f);
+
+            // Fit icon cleanly inside the inner frame window without stretching or clipping oval borders
+            var rt = unitImage.rectTransform;
+            if (tier == 1)
+            {
+                rt.anchoredPosition = new Vector2(0f, 8f);
+                rt.sizeDelta = new Vector2(114f, 114f);
+            }
+            else if (tier == 2)
+            {
+                rt.anchoredPosition = new Vector2(0f, 10f);
+                rt.sizeDelta = new Vector2(138f, 162f);
+            }
+            else
+            {
+                rt.anchoredPosition = new Vector2(0f, 12f);
+                rt.sizeDelta = new Vector2(134f, 152f);
+            }
         }
 
         if (nameText != null)

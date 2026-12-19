@@ -5,24 +5,53 @@ using TMPro;
 /// <summary>
 /// Represents a single quest entry in the left-panel list of QuestManager.
 ///
-/// Background image có 4 trạng thái (gán sprite qua Inspector):
-///   Normal          — quest thường, chưa chọn
-///   Selected        — quest đang được chọn
-///   CompletedUnclaimed — đã hoàn thành, chưa nhận thưởng
-///   Claimed         — đã nhận thưởng
+/// Combines Quest Status (InProgress / Tracked / CompletedUnclaimed / Claimed)
+/// with Selection state (Unselected / Selected) using dedicated pixel-art quest bar sprites
+/// so status medallions (Checkmark, Exclamation, Tracking Star) NEVER disappear when selected,
+/// and selected rows highlight clearly with a gold border + gold title text (#FFD966).
 /// </summary>
 public class QuestItem : MonoBehaviour
 {
     [Header("UI Elements")]
     [SerializeField] private TMP_Text questNameText;
     [SerializeField] private TMP_Text progressText;
-    [SerializeField] private Image    backgroundImage;  // đổi sprite theo trạng thái
+    [SerializeField] private UnityEngine.UI.Image backgroundImage;
 
-    [Header("Background Sprites (4 trạng thái)")]
-    [SerializeField] private Sprite spriteNormal;           // quest thường
-    [SerializeField] private Sprite spriteSelected;         // đang được chọn
-    [SerializeField] private Sprite spriteCompletedUnclaimed; // xong chưa nhận
-    [SerializeField] private Sprite spriteClaimed;          // đã nhận thưởng
+    [Header("Background Sprites — Unselected (4 trạng thái)")]
+    [SerializeField] private Sprite spriteNormal;             // Chưa hoàn thành
+    [SerializeField] private Sprite spriteTracked;            // Đang theo dõi (Teal + Star medallion)
+    [SerializeField] private Sprite spriteCompletedUnclaimed; // Hoàn thành, chưa nhận (Crimson + '!')
+    [SerializeField] private Sprite spriteClaimed;            // Đã nhận thưởng (Green + Checkmark)
+
+    [Header("Background Sprites — Selected (giữ nguyên icon trạng thái + viền vàng)")]
+    [SerializeField] private Sprite spriteSelected;                   // Đang chọn (chưa xong)
+    [SerializeField] private Sprite spriteTrackedSelected;            // Đang chọn + Tracking (Gold + Star)
+    [SerializeField] private Sprite spriteCompletedUnclaimedSelected; // Đang chọn + Sẵn sàng nhận (Gold + '!')
+    [SerializeField] private Sprite spriteClaimedSelected;            // Đang chọn + Đã nhận (Gold + Checkmark)
+
+    // ── Text Highlight Palette ────────────────────────────────────────────────
+
+    private static readonly Color32 SelectedTitleColor    = new Color32(0xFF, 0xD9, 0x66, 0xFF); // #FFD966 bright gold
+    private static readonly Color32 SelectedProgressColor = new Color32(0xFF, 0xE8, 0x9E, 0xFF);
+
+    private static readonly Color32 NormalTitleColor      = new Color32(0xF5, 0xEF, 0xE2, 0xFF);
+    private static readonly Color32 NormalProgressColor   = new Color32(0xDD, 0xD3, 0xC2, 0xFF);
+
+    private static readonly Color32 TrackedTitleColor     = new Color32(0xC2, 0xFF, 0xF2, 0xFF);
+    private static readonly Color32 TrackedProgressColor  = new Color32(0x7C, 0xEA, 0xD4, 0xFF);
+
+    private static readonly Color32 ReadyTitleColor       = new Color32(0xFF, 0xE6, 0xA3, 0xFF);
+    private static readonly Color32 ReadyProgressColor    = new Color32(0xFF, 0xD1, 0x66, 0xFF);
+
+    private static readonly Color32 ClaimedTitleColor     = new Color32(0xDC, 0xE8, 0xD0, 0xFF);
+    private static readonly Color32 ClaimedProgressColor  = new Color32(0xB9, 0xD4, 0xA7, 0xFF);
+
+    // Cached Resource fallbacks so sprites always resolve even if an older scene instance wasn't rewired
+    private static Sprite _resReady;
+    private static Sprite _resReadySelected;
+    private static Sprite _resClaimedSelected;
+    private static Sprite _resTracked;
+    private static Sprite _resTrackedSelected;
 
     // ── Runtime ───────────────────────────────────────────────────────────────
 
@@ -30,13 +59,6 @@ public class QuestItem : MonoBehaviour
     private QuestManager                  _manager;
     private bool                          _isSelected;
     private bool                          _isTracked;
-    private GameObject                    _trackingBadgeRoot;
-    private Vector2                       _progressOrigAnchoredPos;
-    private bool                          _progressOrigPosSaved;
-
-    private static readonly Color32 TrackingBgColor     = new Color32(0x0F, 0x24, 0x22, 0xEB); // #0F2422 @ 92%
-    private static readonly Color32 TrackingBorderColor = new Color32(0x4E, 0xE2, 0xC0, 0xCC); // #4EE2C0 @ 80%
-    private static readonly Color32 TrackingTextColor   = new Color32(0x4E, 0xE2, 0xC0, 0xFF); // #4EE2C0
 
     public string RuleId => _data?.rule?.id;
     public QuestManager.QuestDisplayData Data => _data;
@@ -53,23 +75,16 @@ public class QuestItem : MonoBehaviour
 
         if (progressText != null)
         {
-            var pRect = progressText.rectTransform;
-            if (!_progressOrigPosSaved && pRect != null)
-            {
-                _progressOrigAnchoredPos = pRect.anchoredPosition;
-                _progressOrigPosSaved = true;
-            }
-
             int target  = Mathf.Max(questData.rule.targetCount, 1);
             int current = Mathf.Min(questData.progress?.currentCount ?? 0, target);
             progressText.text = $"{current} / {target}";
         }
 
-        SetSelected(false);
-
+        _isSelected = false;
         bool completed = questData?.progress != null && questData.progress.isCompleted;
-        bool tracked   = !completed && QuestTrackPresenter.IsTracking(questData?.rule?.id);
-        SetTracked(tracked);
+        _isTracked = !completed && QuestTrackPresenter.IsTracking(questData?.rule?.id);
+
+        RefreshVisuals();
     }
 
     // ── Click ─────────────────────────────────────────────────────────────────
@@ -85,104 +100,92 @@ public class QuestItem : MonoBehaviour
     public void SetSelected(bool isSelected)
     {
         _isSelected = isSelected;
-        RefreshBackground();
+        RefreshVisuals();
     }
 
     public void SetTracked(bool isTracked)
     {
-        _isTracked = isTracked;
+        bool completed = _data?.progress != null && _data.progress.isCompleted;
+        _isTracked = !completed && isTracked;
+        RefreshVisuals();
+    }
 
-        if (_isTracked)
-            EnsureTrackingBadge();
+    // ── Visual State Resolution (Status x Selection) ──────────────────────────
 
-        if (_trackingBadgeRoot != null && _trackingBadgeRoot.activeSelf != _isTracked)
-            _trackingBadgeRoot.SetActive(_isTracked);
+    private void RefreshVisuals()
+    {
+        bool isCompleted = _data?.progress != null && _data.progress.isCompleted;
+        bool isClaimed   = isCompleted && _data.progress.isReceived;
+        bool isReady     = isCompleted && !isClaimed;
+        bool isTracked   = !isCompleted && _isTracked;
 
-        if (progressText != null && _progressOrigPosSaved)
+        if (backgroundImage != null)
         {
-            var pRect = progressText.rectTransform;
-            pRect.anchoredPosition = _isTracked
-                ? new Vector2(_progressOrigAnchoredPos.x, _progressOrigAnchoredPos.y - 11f)
-                : _progressOrigAnchoredPos;
+            Sprite targetSprite;
+
+            if (isClaimed)
+            {
+                targetSprite = _isSelected
+                    ? ResolveSprite(spriteClaimedSelected, ref _resClaimedSelected, "UI/Quest/QuestBar_Claimed_Selected", spriteClaimed)
+                    : spriteClaimed;
+            }
+            else if (isReady)
+            {
+                targetSprite = _isSelected
+                    ? ResolveSprite(spriteCompletedUnclaimedSelected, ref _resReadySelected, "UI/Quest/QuestBar_Ready_Selected", spriteSelected)
+                    : ResolveSprite(spriteCompletedUnclaimed, ref _resReady, "UI/Quest/QuestBar_Ready", spriteNormal);
+            }
+            else if (isTracked)
+            {
+                targetSprite = _isSelected
+                    ? ResolveSprite(spriteTrackedSelected, ref _resTrackedSelected, "UI/Quest/QuestBar_Tracked_Selected", spriteSelected)
+                    : ResolveSprite(spriteTracked, ref _resTracked, "UI/Quest/QuestBar_Tracked", spriteNormal);
+            }
+            else
+            {
+                targetSprite = _isSelected ? spriteSelected : spriteNormal;
+            }
+
+            if (targetSprite != null)
+                backgroundImage.sprite = targetSprite;
+        }
+
+        // Highlight text clearly in Gold when selected; otherwise use subtle status-coded ivory/teal/sage tones
+        if (questNameText != null)
+        {
+            if (_isSelected)
+                questNameText.color = SelectedTitleColor;
+            else if (isClaimed)
+                questNameText.color = ClaimedTitleColor;
+            else if (isReady)
+                questNameText.color = ReadyTitleColor;
+            else if (isTracked)
+                questNameText.color = TrackedTitleColor;
+            else
+                questNameText.color = NormalTitleColor;
+        }
+
+        if (progressText != null)
+        {
+            if (_isSelected)
+                progressText.color = SelectedProgressColor;
+            else if (isClaimed)
+                progressText.color = ClaimedProgressColor;
+            else if (isReady)
+                progressText.color = ReadyProgressColor;
+            else if (isTracked)
+                progressText.color = TrackedProgressColor;
+            else
+                progressText.color = NormalProgressColor;
         }
     }
 
-    private void EnsureTrackingBadge()
+    private static Sprite ResolveSprite(Sprite serialized, ref Sprite cache, string resourcePath, Sprite fallback)
     {
-        if (_trackingBadgeRoot != null)
-            return;
-
-        var badgeObj = new GameObject("TrackingBadge", typeof(RectTransform), typeof(Image), typeof(Outline));
-        badgeObj.transform.SetParent(transform, false);
-
-        var rect = badgeObj.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(1f, 0.5f);
-        rect.anchorMax = new Vector2(1f, 0.5f);
-        rect.pivot     = new Vector2(1f, 0.5f);
-        rect.anchoredPosition = new Vector2(-18f, 15f);
-        rect.sizeDelta = new Vector2(84f, 20f);
-
-        var bg = badgeObj.GetComponent<Image>();
-        bg.color = TrackingBgColor;
-        bg.raycastTarget = false;
-
-        var border = badgeObj.GetComponent<Outline>();
-        border.effectColor = TrackingBorderColor;
-        border.effectDistance = new Vector2(1f, -1f);
-
-        var labelObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-        labelObj.transform.SetParent(badgeObj.transform, false);
-
-        var labelRect = labelObj.GetComponent<RectTransform>();
-        labelRect.anchorMin = Vector2.zero;
-        labelRect.anchorMax = Vector2.one;
-        labelRect.offsetMin = new Vector2(4f, 0f);
-        labelRect.offsetMax = new Vector2(-4f, 0f);
-
-        var tmp = labelObj.GetComponent<TextMeshProUGUI>();
-        tmp.text = "TRACKING";
-        tmp.fontSize = 11.5f;
-        tmp.fontStyle = FontStyles.Bold;
-        tmp.color = TrackingTextColor;
-        tmp.alignment = TextAlignmentOptions.Center;
-        tmp.textWrappingMode = TextWrappingModes.NoWrap;
-        tmp.raycastTarget = false;
-
-        if (progressText != null && progressText.font != null)
-            tmp.font = progressText.font;
-        else if (questNameText != null && questNameText.font != null)
-            tmp.font = questNameText.font;
-        else if (TMP_Settings.defaultFontAsset != null)
-            tmp.font = TMP_Settings.defaultFontAsset;
-
-        _trackingBadgeRoot = badgeObj;
-    }
-
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
-    void RefreshBackground()
-    {
-        if (backgroundImage == null) return;
-
-        Sprite s;
-
-        if (_isSelected)
-        {
-            s = spriteSelected;
-        }
-        else if (_data?.progress == null || !_data.progress.isCompleted)
-        {
-            s = spriteNormal;
-        }
-        else if (_data.progress.isReceived)
-        {
-            s = spriteClaimed;
-        }
-        else
-        {
-            s = spriteCompletedUnclaimed;
-        }
-
-        backgroundImage.sprite = s;
+        if (serialized != null)
+            return serialized;
+        if (cache == null)
+            cache = Resources.Load<Sprite>(resourcePath);
+        return cache != null ? cache : fallback;
     }
 }

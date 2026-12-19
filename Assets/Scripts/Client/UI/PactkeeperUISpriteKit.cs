@@ -18,42 +18,49 @@ public static class PactkeeperUISpriteKit
     private static Sprite _emptyUnitSlot;
     private static Sprite _ribbonGold;
 
-    public static Sprite ModalDarkWood  => _modalDarkWood  != null ? _modalDarkWood  : (_modalDarkWood  = LoadSliced("UI_ModalFrame_DarkWood", new Vector4(86, 86, 86, 86)));
-    public static Sprite ParchmentPanel => _parchmentPanel != null ? _parchmentPanel : (_parchmentPanel = LoadSliced("UI_Panel_ParchmentCard", new Vector4(76, 76, 76, 76)));
-    public static Sprite ButtonGold     => _buttonGold     != null ? _buttonGold     : (_buttonGold     = LoadSliced("UI_Button_GoldCTA",      new Vector4(56, 36, 56, 36)));
-    public static Sprite ButtonSilver   => _buttonSilver   != null ? _buttonSilver   : (_buttonSilver   = LoadSliced("UI_Button_SilverWood",   new Vector4(56, 36, 56, 36)));
+    public static Sprite ModalDarkWood  => _modalDarkWood  != null ? _modalDarkWood  : (_modalDarkWood  = LoadSliced("UI_ModalFrame_DarkWood", new Vector4(10, 10, 10, 10)));
+    public static Sprite ParchmentPanel => _parchmentPanel != null ? _parchmentPanel : (_parchmentPanel = LoadSliced("UI_Panel_ParchmentCard", new Vector4(10, 10, 10, 10)));
+    public static Sprite ButtonGold     => _buttonGold     != null ? _buttonGold     : (_buttonGold     = LoadSliced("UI_Button_GoldCTA",      new Vector4(6, 6, 6, 6)));
+    public static Sprite ButtonSilver   => _buttonSilver   != null ? _buttonSilver   : (_buttonSilver   = LoadSliced("UI_Button_SilverWood",   new Vector4(6, 6, 6, 6)));
     public static Sprite EmptyUnitSlot  => _emptyUnitSlot  != null ? _emptyUnitSlot  : (_emptyUnitSlot  = LoadSimple("UI_Slot_EmptyUnit"));
-    public static Sprite RibbonGold     => _ribbonGold     != null ? _ribbonGold     : (_ribbonGold     = LoadSliced("UI_Banner_RibbonGold",   new Vector4(72, 24, 72, 24)));
+    public static Sprite RibbonGold     => _ribbonGold     != null ? _ribbonGold     : (_ribbonGold     = LoadSliced("UI_Banner_RibbonGold",   new Vector4(6, 6, 6, 6)));
 
     public static bool ApplyModalFrame(Image img, float ppuMult = 2.4f)
     {
-        return ApplySliced(img, ModalDarkWood, Color.white, ppuMult, disableOutline: true);
+        // Chunky 48x48 pixel-art frame (10px border): normalize caller ppuMult so borders render at crisp ~30-36px (3x-3.6x pixel scale)
+        float scaledPpu = Mathf.Clamp(ppuMult * (10f / 80f), 0.26f, 0.42f);
+        return ApplySliced(img, ModalDarkWood, Color.white, scaledPpu, disableOutline: true);
     }
 
     public static bool ApplyParchmentPanel(Image img, float ppuMult = 2.4f)
     {
-        return ApplySliced(img, ParchmentPanel, Color.white, ppuMult, disableOutline: true);
+        float scaledPpu = Mathf.Clamp(ppuMult * (10f / 80f), 0.26f, 0.42f);
+        return ApplySliced(img, ParchmentPanel, Color.white, scaledPpu, disableOutline: true);
     }
 
     public static bool ApplyGoldButton(Image img, float ppuMult = 2.0f)
     {
-        return ApplySliced(img, ButtonGold, Color.white, ppuMult, disableOutline: true);
+        float scaledPpu = Mathf.Clamp(ppuMult * (6f / 38f), 0.28f, 0.46f);
+        return ApplySliced(img, ButtonGold, Color.white, scaledPpu, disableOutline: true);
     }
 
     public static bool ApplySilverButton(Image img, float ppuMult = 2.0f)
     {
-        return ApplySliced(img, ButtonSilver, Color.white, ppuMult, disableOutline: true);
+        float scaledPpu = Mathf.Clamp(ppuMult * (6f / 38f), 0.28f, 0.46f);
+        return ApplySliced(img, ButtonSilver, Color.white, scaledPpu, disableOutline: true);
     }
 
     public static bool ApplyWoodButton(Image img, float ppuMult = 2.0f)
     {
         // Warm bronze tint over dark-iron button sprite for secondary medieval utility buttons
-        return ApplySliced(img, ButtonSilver, new Color32(0xEB, 0xD7, 0xBD, 0xFF), ppuMult, disableOutline: true);
+        float scaledPpu = Mathf.Clamp(ppuMult * (6f / 38f), 0.28f, 0.46f);
+        return ApplySliced(img, ButtonSilver, new Color32(0xEB, 0xD7, 0xBD, 0xFF), scaledPpu, disableOutline: true);
     }
 
     public static bool ApplyGoldRibbon(Image img, float ppuMult = 1.8f)
     {
-        return ApplySliced(img, RibbonGold, Color.white, ppuMult, disableOutline: true);
+        float scaledPpu = Mathf.Clamp(ppuMult * (6f / 34f), 0.30f, 0.50f);
+        return ApplySliced(img, RibbonGold, Color.white, scaledPpu, disableOutline: true);
     }
 
     public static bool ApplyEmptyUnitSlot(Image img)

@@ -199,14 +199,14 @@ public class GachaManager : MonoBehaviour
     {
         // Reserve full-screen Tavern Loading Screen for Battle scenes; UI scenes use 0.15s black fade
         loadingScreen?.Hide();
+        if (gemsText != null)
+            gemsText.text = "---";
 
-        Transform bannerHost = bannerPromotionalImage != null ? bannerPromotionalImage.transform : null;
-        Transform listHost = unitListContainer != null && unitListContainer.parent != null
-            ? unitListContainer.parent
-            : null;
-        ComponentLoadingView.Show(bannerHost, "Loading Banners");
-        if (listHost != null && listHost != bannerHost && listHost.GetComponent<Canvas>() == null)
-            ComponentLoadingView.Show(listHost, "Loading", compact: true);
+        Canvas rootCanvas = bannerPromotionalImage != null
+            ? bannerPromotionalImage.GetComponentInParent<Canvas>()?.rootCanvas
+            : FindAnyObjectByType<Canvas>()?.rootCanvas;
+        Transform sceneHost = rootCanvas != null ? rootCanvas.transform : null;
+        ComponentLoadingView.Show(sceneHost, "Loading Banners");
 
         // 1. Fetch Weapon and Trinket definitions from the backend catalog
         yield return StartCoroutine(FetchCatalogDefinitions());
@@ -228,9 +228,7 @@ public class GachaManager : MonoBehaviour
             loadingScreen?.Hide();
         }
 
-        ComponentLoadingView.Hide(bannerHost);
-        if (listHost != null && listHost != bannerHost)
-            ComponentLoadingView.Hide(listHost);
+        ComponentLoadingView.Hide(sceneHost);
     }
 
     IEnumerator FetchCatalogDefinitions()

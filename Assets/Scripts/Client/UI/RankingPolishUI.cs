@@ -78,35 +78,33 @@ public class RankingPolishUI : MonoBehaviour
     {
         if (scrollRect == null) return;
         _leaderboardScrollRect = scrollRect;
-        var scrollRt = scrollRect.GetComponent<RectTransform>();
-        Transform leftPanel = scrollRect.transform.parent;
-        if (scrollRt == null || leftPanel == null) return;
 
-        // Keep LeaderboardScrollView full height! Sticky overlay appears ONLY when player's real row
-        // scrolls out of view (docking cleanly at TOP or BOTTOM edge — ZERO duplicate when visible!).
-        _stickyFooterRoot = new GameObject("StickyMyRankOverlay", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(RectMask2D));
-        _stickyFooterRoot.transform.SetParent(leftPanel, false);
+        // Parent directly inside the ScrollRect's Viewport so horizontal bounds match real rows
+        // pixel-for-pixel and NEVER overlap the right scrollbar gutter or outer frame!
+        Transform hostParent = scrollRect.viewport != null ? (Transform)scrollRect.viewport : scrollRect.transform;
+        if (hostParent == null) return;
+
+        // Clean mask container ONLY (no extra dark box fill, no protruding yellow/bronze Outline!)
+        _stickyFooterRoot = new GameObject("StickyMyRankOverlay", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+        _stickyFooterRoot.transform.SetParent(hostParent, false);
         _stickyFooterRoot.transform.SetAsLastSibling();
 
         _stickyFooterRect = _stickyFooterRoot.GetComponent<RectTransform>();
         _stickyFooterRect.localScale = Vector3.one;
 
+        // Transparent raycast blocker behind the card so scrolled rows behind aren't clicked through
         var backdrop = _stickyFooterRoot.GetComponent<Image>();
-        backdrop.color = new Color32(0x16, 0x10, 0x0C, 0xF5);
+        backdrop.color = new Color(0f, 0f, 0f, 0f);
         backdrop.raycastTarget = true;
 
-        var border = _stickyFooterRoot.GetComponent<Outline>();
-        border.effectColor = new Color32(0x8C, 0x6B, 0x3B, 0xE0); // Subtle dark bronze matching leaderboard frame (no glaring yellow box)
-        border.effectDistance = new Vector2(1.5f, -1.5f);
-
-        // Instantiate exact native LeaderboardEntryCard prefab at TOP-LEFT (0,1) with size (0,0)
-        // matching VerticalLayoutGroup's exact placement (its children span x:0..917, y:0..-67).
+        // Instantiate exact native LeaderboardEntryCard prefab at TOP-LEFT (0,1) with size (0,0).
+        // LeaderboardEntryCard's Background child sits at y=+5..-62 relative to root, so offset y=-5
+        // aligns Background flush from y=0..-67 with ZERO top clipping and ZERO extra bottom space!
         if (_stickyCardPrefab != null)
         {
             var cardObj = Instantiate(_stickyCardPrefab, _stickyFooterRoot.transform);
             cardObj.name = "StickyMyRankCard";
 
-            // Disable any root Image so it NEVER paints a stray white rectangle!
             var rootImg = cardObj.GetComponent<Image>();
             if (rootImg != null) rootImg.enabled = false;
             var rootOut = cardObj.GetComponent<Outline>();
@@ -118,7 +116,7 @@ public class RankingPolishUI : MonoBehaviour
                 crt.anchorMin = new Vector2(0f, 1f);
                 crt.anchorMax = new Vector2(0f, 1f);
                 crt.pivot     = new Vector2(0f, 1f);
-                crt.anchoredPosition = new Vector2(0f, 0f);
+                crt.anchoredPosition = new Vector2(0f, -5f);
                 crt.sizeDelta = Vector2.zero;
                 crt.localScale = Vector3.one;
             }
@@ -131,35 +129,26 @@ public class RankingPolishUI : MonoBehaviour
 
     private void DockStickyOverlay(bool dockAtTop)
     {
-        if (_stickyFooterRect == null || _leaderboardScrollRect == null) return;
-        var scrollRt = _leaderboardScrollRect.GetComponent<RectTransform>();
-        if (scrollRt == null) return;
+        if (_stickyFooterRect == null) return;
 
+        // Exact height of LeaderboardEntryCard's Background sprite (67px) — zero excess gap!
         const float rowHeight = 67f;
-        float sideInset = Mathf.Abs(scrollRt.sizeDelta.x) * 0.5f;
-        float centerShiftX = scrollRt.anchoredPosition.x;
-        float leftInset  = Mathf.Max(28f, sideInset + centerShiftX);
-        float rightInset = Mathf.Max(28f, sideInset - centerShiftX);
 
         if (dockAtTop)
         {
-            // Pin cleanly right at the top of LeaderboardScrollView (just below "No / Name | Level / Rank | Score")
-            float topOffset = scrollRt.anchoredPosition.y;
             _stickyFooterRect.anchorMin = new Vector2(0f, 1f);
             _stickyFooterRect.anchorMax = new Vector2(1f, 1f);
             _stickyFooterRect.pivot     = new Vector2(0.5f, 1f);
-            _stickyFooterRect.offsetMin = new Vector2(leftInset, topOffset - rowHeight);
-            _stickyFooterRect.offsetMax = new Vector2(-rightInset, topOffset);
+            _stickyFooterRect.offsetMin = new Vector2(0f, -rowHeight);
+            _stickyFooterRect.offsetMax = Vector2.zero;
         }
         else
         {
-            // Pin cleanly inside the bottom edge of LeaderboardScrollView (with 4px inset clear of corner gems)
-            float bottomFromTop = scrollRt.anchoredPosition.y - scrollRt.sizeDelta.y + 4f;
-            _stickyFooterRect.anchorMin = new Vector2(0f, 1f);
-            _stickyFooterRect.anchorMax = new Vector2(1f, 1f);
-            _stickyFooterRect.pivot     = new Vector2(0.5f, 1f);
-            _stickyFooterRect.offsetMin = new Vector2(leftInset, bottomFromTop);
-            _stickyFooterRect.offsetMax = new Vector2(-rightInset, bottomFromTop + rowHeight);
+            _stickyFooterRect.anchorMin = new Vector2(0f, 0f);
+            _stickyFooterRect.anchorMax = new Vector2(1f, 0f);
+            _stickyFooterRect.pivot     = new Vector2(0.5f, 0f);
+            _stickyFooterRect.offsetMin = Vector2.zero;
+            _stickyFooterRect.offsetMax = new Vector2(0f, rowHeight);
         }
     }
 

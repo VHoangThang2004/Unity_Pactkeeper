@@ -24,6 +24,7 @@ public class MetaTutorialDirector : MonoBehaviour
     private RectTransform _hudRoot;
     private RectTransform _highlightRing;
     private Image _highlightRingImage;
+    private TutorialSpotlightView _spotlight;
     private TutorialDialogBoxUI _dialogBox;
 
     private BackendConfig _cachedConfig;
@@ -90,7 +91,10 @@ public class MetaTutorialDirector : MonoBehaviour
     private void Update()
     {
         // Hidden dev / presentation emergency shortcut (F9)
-        if (((_hudCanvas != null && _hudCanvas.gameObject.activeSelf) || (_dialogBox != null && _dialogBox.IsVisible)) &&
+        bool hasOverlay = (_spotlight != null && _spotlight.IsVisible) ||
+                          (_hudCanvas != null && _hudCanvas.gameObject.activeSelf) ||
+                          (_dialogBox != null && _dialogBox.IsVisible);
+        if (hasOverlay &&
             Keyboard.current != null && Keyboard.current.f9Key.wasPressedThisFrame)
         {
             OnClickSkipTutorial();
@@ -99,11 +103,15 @@ public class MetaTutorialDirector : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (_hudCanvas == null || !_hudCanvas.gameObject.activeSelf)
+        bool hasHighlight = (_spotlight != null && _spotlight.IsVisible) ||
+                            (_hudCanvas != null && _hudCanvas.gameObject.activeSelf);
+        if (!hasHighlight)
             return;
 
         if (_elevatedTarget == null || !_elevatedTarget.activeInHierarchy)
         {
+            if (_spotlight != null)
+                _spotlight.Hide();
             if (_highlightRing != null)
                 _highlightRing.gameObject.SetActive(false);
             return;
@@ -831,6 +839,25 @@ public class MetaTutorialDirector : MonoBehaviour
     // Spotlight, Target Elevation & Completion API
     // =====================================================================
 
+    private TutorialSpotlightView EnsureSpotlight()
+    {
+        if (_spotlight != null)
+            return _spotlight;
+
+        var prefab = Resources.Load<TutorialSpotlightView>(TutorialSpotlightView.ResourcePrefabPath);
+        if (prefab == null)
+        {
+            Debug.LogWarning($"[MetaTutorial] Missing prefab at Assets/Resources/{TutorialSpotlightView.ResourcePrefabPath}.prefab — falling back to legacy highlight ring.");
+            return null;
+        }
+
+        _spotlight = Instantiate(prefab, transform);
+        _spotlight.name = "MetaTutorial_Spotlight";
+        _spotlight.SetSortingOrder(955);
+        _spotlight.HideImmediate();
+        return _spotlight;
+    }
+
     private TutorialDialogBoxUI EnsureDialogBox()
     {
         if (_dialogBox != null)
@@ -877,13 +904,16 @@ public class MetaTutorialDirector : MonoBehaviour
         var resolved = TutorialTargetRegistry.Get(registryKey);
         GameObject finalGo = resolved != null ? resolved.gameObject : targetGo;
 
+        var spotlight = EnsureSpotlight();
+
         _blockerCanvas.gameObject.SetActive(true);
-        _dimmerImage.color = DimmerVisibleColor;
+        _dimmerImage.color = spotlight != null ? DimmerTransparentBlockColor : DimmerVisibleColor;
         _dimmerImage.raycastTarget = true;
 
         ElevateTarget(finalGo, protectUnitContainerClick);
 
-        _hudCanvas.gameObject.SetActive(true);
+        if (_hudCanvas != null)
+            _hudCanvas.gameObject.SetActive(spotlight == null);
 
         DialogPosition dialogPos = DialogPosition.Bottom;
         var rect = finalGo.GetComponent<RectTransform>();
@@ -907,6 +937,8 @@ public class MetaTutorialDirector : MonoBehaviour
             _dimmerImage.color = DimmerTransparentBlockColor;
             _dimmerImage.raycastTarget = true;
         }
+        if (_spotlight != null)
+            _spotlight.Hide();
         if (_highlightRing != null)
             _highlightRing.gameObject.SetActive(false);
         if (_dialogBox != null)
@@ -1027,6 +1059,8 @@ public class MetaTutorialDirector : MonoBehaviour
             _blockerCanvas.gameObject.SetActive(false);
         if (_hudCanvas != null)
             _hudCanvas.gameObject.SetActive(false);
+        if (_spotlight != null)
+            _spotlight.HideImmediate();
         if (_dialogBox != null)
             _dialogBox.Hide();
     }
@@ -1092,7 +1126,18 @@ public class MetaTutorialDirector : MonoBehaviour
 
     private void UpdateHighlightAndDialogPlacement(RectTransform targetRect)
     {
-        if (_hudRoot == null || targetRect == null)
+        if (targetRect == null)
+            return;
+
+        if (_spotlight != null)
+        {
+            _spotlight.FocusRectTransform(targetRect);
+            if (_dialogBox != null && _dialogBox.IsVisible)
+                _dialogBox.SetPosition(ResolveDialogPositionAwayFrom(targetRect));
+            return;
+        }
+
+        if (_hudRoot == null)
             return;
 
         Canvas sourceCanvas = targetRect.GetComponentInParent<Canvas>();
