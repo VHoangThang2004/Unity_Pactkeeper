@@ -231,8 +231,8 @@ public class BattleTutorialStarter : MonoBehaviour
                 EnsureTarget(vc.cancelButtonLayer, "CancelButton", scenePrefix, plotPrefix);
             if (vc.waitButtonLayer != null)
                 EnsureTarget(vc.waitButtonLayer, "WaitButton", scenePrefix, plotPrefix);
-            if (vc.InstantCounterText != null)
-                EnsureTarget(vc.InstantCounterText.gameObject, "1", scenePrefix, plotPrefix);
+            if (vc.TurnClock != null) // the instant counter
+                EnsureTarget(vc.TurnClock.gameObject, "1", scenePrefix, plotPrefix);
 
             if (vc.UnitInfo != null)
                 EnsureTarget(vc.UnitInfo.gameObject, "CharStat", scenePrefix, plotPrefix);

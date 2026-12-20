@@ -1,13 +1,12 @@
 using System.Collections;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The one full-screen moment of a match, played when time pauses:
-/// dim → time flows (clock + counter) → land → eyes surface (closed) → acting eyes open → turn call → brighten.
-/// Built/wired by the editor menu SRPG/Setup Pause Overlay. Every optional ref is skipped when not wired.
-/// Positions/scales set in the scene are the "rest" layout; the sequence animates around them and restores them.
+/// The one full-screen moment of a match, played when time pauses: the sides blur and darken (PauseBlur) → the top bar's
+/// clock rises to the middle and counts the instants → lands → moves up and waits while the eyes surface (closed) and the
+/// acting eyes open → turn call: the deciding eye glows, the clock points at it → the screen brightens, the clock flies home.
+/// Wired by SRPG/Setup Turn Clock. Eye positions set in the scene are the "rest" layout; the sequence animates around them.
 /// </summary>
 public class EyesCanvasUI : MonoBehaviour
 {
@@ -35,24 +34,19 @@ public class EyesCanvasUI : MonoBehaviour
     public float fadeEndAlpha = 1f;
 
     [Header("Time Flow")]
-    public TMP_Text flowText;            // instant counter
-    public Image clockImage;
-    public Sprite[] clockFrames;         // running frames (loop)
-    public Sprite clockStoppedFrame;     // shown when time lands on the paused instant
+    [Tooltip("The clock in the top bar: rises to the middle while time flows")]
+    public TurnClock turnClock;
+    public float liftDur = 0.45f;
+    [Tooltip("Where the clock waits while the eyes open: canvas units from the screen's middle, and its size")]
+    public Vector2 clockWatchOffset = new Vector2(0f, 260f);
+    public float clockWatchScale = 270f / 184f;
     public float flowSecPerInstant = 0.25f;
     public float flowMinDur = 1.2f;
     public float flowMaxDur = 3f;
-    public float clockFps = 12f;
-    [Tooltip("Seconds the number takes to fade out before each change (and back in after)")]
-    public float numberBlinkHalf = 0.06f;
-    [Range(0f, 1f)] public float numberBlinkMinAlpha = 0.15f;
     public float landPunchScale = 1.25f;
     public float landDur = 0.3f;
-    public float clockShrinkScale = 0.45f; // clock + counter shrink to this while the eyes surface
-    public float clockRise = 260f;         // …and move up this many px
 
     [Header("Turn Call")]
-    public TMP_Text turnText;              // placed under the deciding eye
     public float turnBannerDur = 0.9f;
     public float glowPulseSpeed = 2.5f;
 
@@ -63,11 +57,13 @@ public class EyesCanvasUI : MonoBehaviour
     public AudioClip clunkSfx;
 
     public bool IsPlaying { get; private set; }
+    /// <summary>The turn call has begun: the clock's pointer may show the deciding team.</summary>
+    public bool TurnCalled { get; private set; }
 
     // Rest layout captured from the scene (restored after every sequence)
     bool layoutCaptured;
-    Vector2 leftEyePos, rightEyePos, clockPos, flowPos;
-    Vector3 clockScale, flowScale;
+    Vector2 leftEyePos, rightEyePos;
+    bool flowed; // time flowed this sequence, so the clock is up
 
     void CaptureLayout()
     {
@@ -75,17 +71,16 @@ public class EyesCanvasUI : MonoBehaviour
         layoutCaptured = true;
         if (leftEyeImage != null) leftEyePos = leftEyeImage.rectTransform.anchoredPosition;
         if (rightEyeImage != null) rightEyePos = rightEyeImage.rectTransform.anchoredPosition;
-        if (clockImage != null) { clockPos = clockImage.rectTransform.anchoredPosition; clockScale = clockImage.rectTransform.localScale; }
-        if (flowText != null) { flowPos = flowText.rectTransform.anchoredPosition; flowScale = flowText.rectTransform.localScale; }
     }
 
     void RestoreLayout()
     {
-        if (!layoutCaptured) return;
-        if (leftEyeImage != null) leftEyeImage.rectTransform.anchoredPosition = leftEyePos;
-        if (rightEyeImage != null) rightEyeImage.rectTransform.anchoredPosition = rightEyePos;
-        if (clockImage != null) { clockImage.rectTransform.anchoredPosition = clockPos; clockImage.rectTransform.localScale = clockScale; }
-        if (flowText != null) { flowText.rectTransform.anchoredPosition = flowPos; flowText.rectTransform.localScale = flowScale; flowText.alpha = 1f; }
+        if (layoutCaptured)
+        {
+            if (leftEyeImage != null) leftEyeImage.rectTransform.anchoredPosition = leftEyePos;
+            if (rightEyeImage != null) rightEyeImage.rectTransform.anchoredPosition = rightEyePos;
+        }
+        if (turnClock != null) { turnClock.Lift(0f); turnClock.SetSweep(-1f); }
     }
 
     static void SetActive(Component c, bool on) { if (c != null) c.gameObject.SetActive(on); }
@@ -98,9 +93,7 @@ public class EyesCanvasUI : MonoBehaviour
 
     void HideAll()
     {
-        SetActive(flowText, false);
-        SetActive(clockImage, false);
-        SetActive(turnText, false);
+        TurnCalled = false;
         SetActive(leftEyeImage, false);
         SetActive(rightEyeImage, false);
         SetActive(leftGlow, false);
@@ -149,69 +142,63 @@ public class EyesCanvasUI : MonoBehaviour
     // Beats
     // -------------------------------------------------------
 
-    // Beat 2: the counter steps from → to with an ease-out (fast first, the last instants slow down), blinking on each
-    // change with a tick; clock frames loop meanwhile. Returns false (does nothing) when no time flowed.
-    bool flowed;
-    IEnumerator PlayTimeFlow(int fromInstant, int toInstant, System.Action<int> onTick)
+    // Beat 2: the clock rises to the middle first (the eye gets there before anything moves), then counts from → to with an
+    // ease-out (fast first, the last instants slow down), a tick per change and a light going once round its face per instant
+    IEnumerator TimeFlow(int fromInstant, int toInstant, System.Action<int> onTick)
     {
-        flowed = flowText != null && fromInstant >= 0 && toInstant > fromInstant;
+        flowed = turnClock != null && fromInstant >= 0 && toInstant > fromInstant;
         if (!flowed) yield break;
 
-        SetActive(flowText, true);
-        SetActive(clockImage, true);
-        int steps = toInstant - fromInstant;
-        float dur = Mathf.Clamp(flowSecPerInstant * steps, flowMinDur, flowMaxDur);
-        // Ease-out progress p = 1-(1-t)^2 → change k happens at t_k = 1 - sqrt(1 - k/steps). The first step is the shortest.
-        float ChangeTime(int k) => dur * (1f - Mathf.Sqrt(1f - (float)k / steps));
-        float blinkHalf = Mathf.Min(numberBlinkHalf, ChangeTime(1) * 0.5f);
+        turnClock.SetInstant(fromInstant);
+        onTick?.Invoke(toInstant - fromInstant);
+        yield return LiftClock(0f, 1f);
 
-        int shown = -1;
-        float elapsed = 0f;
-        while (elapsed < dur + blinkHalf) // + blinkHalf: let the last number fade back in
+        int steps = toInstant - fromInstant, shown = 0;
+        float dur = Mathf.Clamp(flowSecPerInstant * steps, flowMinDur, flowMaxDur);
+        for (float elapsed = 0f; elapsed < dur; )
         {
             elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / dur);
-            int idx = Mathf.Min(steps, Mathf.FloorToInt(EaseOut(t) * steps + 1e-4f));
+            float run = EaseOut(Mathf.Clamp01(elapsed / dur)) * steps;
+            int idx = Mathf.Min(steps, Mathf.FloorToInt(run + 1e-4f));
+            turnClock.SetSweep(run);
             if (idx != shown)
             {
-                if (shown >= 0) Play(tickSfx, tickVolume);
                 shown = idx;
-                flowText.text = (fromInstant + idx).ToString();
+                Play(tickSfx, tickVolume);
+                turnClock.SetInstant(fromInstant + idx);
                 onTick?.Invoke(steps - idx);
             }
-
-            // Distance in seconds to the nearest change (the start doesn't count as a change)
-            float sinceLast = idx > 0 ? elapsed - ChangeTime(idx) : float.MaxValue;
-            float toNext = idx < steps ? ChangeTime(idx + 1) - elapsed : float.MaxValue;
-            float nearest = Mathf.Min(sinceLast, toNext);
-            flowText.alpha = blinkHalf > 0f ? Mathf.Lerp(numberBlinkMinAlpha, 1f, Mathf.Clamp01(nearest / blinkHalf)) : 1f;
-
-            if (clockImage != null && clockFrames != null && clockFrames.Length > 0)
-                clockImage.sprite = clockFrames[(int)(elapsed * clockFps) % clockFrames.Length];
             yield return null;
         }
-        flowText.text = toInstant.ToString();
-        flowText.alpha = 1f;
+        turnClock.SetSweep(-1f);
+        turnClock.SetInstant(toInstant);
     }
 
-    // Beat 3: the clock locks on its stopped frame, the number punches
+    IEnumerator LiftClock(float from, float to)
+    {
+        for (float elapsed = 0f; elapsed < liftDur; )
+        {
+            elapsed += Time.deltaTime;
+            turnClock.Lift(Mathf.Lerp(from, to, Mathf.SmoothStep(0f, 1f, elapsed / liftDur)));
+            yield return null;
+        }
+        turnClock.Lift(to);
+    }
+
+    // Beat 3: the clock punches with a clunk; it stays up while the eyes open
     IEnumerator Land()
     {
         if (!flowed) yield break;
-        if (clockImage != null && clockStoppedFrame != null) clockImage.sprite = clockStoppedFrame;
         Play(clunkSfx);
-        float elapsed = 0f;
-        while (elapsed < landDur)
+        for (float elapsed = 0f; elapsed < landDur; )
         {
             elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / landDur);
-            flowText.rectTransform.localScale = flowScale * Mathf.Lerp(landPunchScale, 1f, EaseOut(t));
+            turnClock.Lift(1f, Vector2.zero, TurnClock.LiftScale * Mathf.Lerp(landPunchScale, 1f, EaseOut(Mathf.Clamp01(elapsed / landDur))));
             yield return null;
         }
-        flowText.rectTransform.localScale = flowScale;
     }
 
-    // Beat 4: eyes fade in closed while rising; the clock + counter shrink and drift up out of the way
+    // Beat 4: eyes fade in closed while rising; the clock moves up and waits above them
     IEnumerator Surface(bool leftActs, bool rightActs)
     {
         PrepareEye(leftEyeImage, leftTint, leftActs);
@@ -224,16 +211,7 @@ public class EyesCanvasUI : MonoBehaviour
             float t = EaseOut(Mathf.Clamp01(elapsed / eyeSurfaceDur));
             SurfaceEye(leftEyeImage, leftEyePos, t);
             SurfaceEye(rightEyeImage, rightEyePos, t);
-            if (flowed)
-            {
-                if (clockImage != null)
-                {
-                    clockImage.rectTransform.localScale = clockScale * Mathf.Lerp(1f, clockShrinkScale, t);
-                    clockImage.rectTransform.anchoredPosition = clockPos + Vector2.up * clockRise * t;
-                }
-                flowText.rectTransform.localScale = flowScale * Mathf.Lerp(1f, clockShrinkScale, t);
-                flowText.rectTransform.anchoredPosition = flowPos + Vector2.up * clockRise * t;
-            }
+            if (flowed) turnClock.Lift(1f, clockWatchOffset * t, Mathf.Lerp(TurnClock.LiftScale, clockWatchScale, t));
             yield return null;
         }
         SurfaceEye(leftEyeImage, leftEyePos, 1f);
@@ -282,21 +260,12 @@ public class EyesCanvasUI : MonoBehaviour
         eye.sprite = eyeFrames[eyeFrames.Length - 1];
     }
 
-    // Beat 6: the deciding team's eye glows and pulses, the turn text appears under it
-    IEnumerator TurnCall(bool leftDecides, string turnLabel)
+    // Beat 6: the deciding team's eye glows and pulses; the clock's pointer turns to it (ClientVisualController reads TurnCalled)
+    IEnumerator TurnCall(bool leftDecides)
     {
+        TurnCalled = true;
         Image glow = leftDecides ? leftGlow : rightGlow;
         Color tint = leftDecides ? leftTint : rightTint;
-        Vector2 eyePos = leftDecides ? leftEyePos : rightEyePos;
-
-        if (turnText != null && !string.IsNullOrEmpty(turnLabel))
-        {
-            turnText.text = turnLabel;
-            turnText.color = Color.Lerp(tint, Color.white, 0.5f);
-            var pos = turnText.rectTransform.anchoredPosition;
-            turnText.rectTransform.anchoredPosition = new Vector2(eyePos.x, pos.y);
-            turnText.gameObject.SetActive(true);
-        }
         if (glow != null)
         {
             glow.color = new Color(tint.r, tint.g, tint.b, 0f);
@@ -313,9 +282,20 @@ public class EyesCanvasUI : MonoBehaviour
                 float pulse = 0.75f + 0.25f * Mathf.Sin(elapsed * glowPulseSpeed * Mathf.PI * 2f);
                 SetAlpha(glow, rise * pulse);
             }
-            if (turnText != null) turnText.alpha = Mathf.Clamp01(elapsed / 0.2f);
             yield return null;
         }
+    }
+
+    // Beat 7, with the brighten: the clock flies home
+    IEnumerator ClockHome()
+    {
+        for (float elapsed = 0f; elapsed < backgroundFadeDur; )
+        {
+            elapsed += Time.deltaTime;
+            turnClock.Lift(1f - Mathf.SmoothStep(0f, 1f, elapsed / backgroundFadeDur), clockWatchOffset, clockWatchScale);
+            yield return null;
+        }
+        turnClock.Lift(0f);
     }
 
     // -------------------------------------------------------
@@ -324,11 +304,11 @@ public class EyesCanvasUI : MonoBehaviour
 
     /// <param name="leftActs">my team acts this instant (its eye opens)</param>
     /// <param name="rightActs">the enemy acts this instant</param>
-    /// <param name="leftDecides">my team decides first (glow + turn text on the left)</param>
+    /// <param name="leftDecides">my team decides first (its eye glows, the clock points left)</param>
     /// <param name="onTick">called on every change of the clock's number, with the instants it still has to run</param>
     public IEnumerator PlayEyeSequence(bool leftActs, bool rightActs, bool leftDecides,
         InstantStatus myInstantStatus = null, InstantStatus enemyInstantStatus = null,
-        int fromInstant = -1, int toInstant = -1, string turnLabel = null, System.Action<int> onTick = null)
+        int fromInstant = -1, int toInstant = -1, System.Action<int> onTick = null)
     {
         IsPlaying = true;
         Debug.Log($"[EyesCanvasUI] Pause sequence: leftActs={leftActs} rightActs={rightActs} leftDecides={leftDecides} flow {fromInstant}→{toInstant}");
@@ -344,15 +324,16 @@ public class EyesCanvasUI : MonoBehaviour
             rootCanvasGroup.blocksRaycasts = true;
         }
 
-        yield return BackgroundFades(true);               // 1. dim
-        yield return PlayTimeFlow(fromInstant, toInstant, onTick); // 2. time flows
-        yield return Land();                               // 3. land
-        yield return Surface(leftActs, rightActs);         // 4. eyes surface
-        yield return OpenEyes(leftActs, rightActs);        // 5. acting eyes open
+        yield return BackgroundFades(true);                    // 1. dim, blur the sides
+        yield return TimeFlow(fromInstant, toInstant, onTick); // 2. time flows
+        yield return Land();                                    // 3. land
+        yield return Surface(leftActs, rightActs);              // 4. eyes surface
+        yield return OpenEyes(leftActs, rightActs);             // 5. acting eyes open
         myInstantStatus?.UpdateInstantStatus(leftActs);
         enemyInstantStatus?.UpdateInstantStatus(rightActs);
-        yield return TurnCall(leftDecides, turnLabel);     // 6. turn call (the deciding team always has ready units)
-        yield return BackgroundFades(false);               // 7. brighten
+        yield return TurnCall(leftDecides);                     // 6. turn call (the deciding team always has ready units)
+        if (flowed) StartCoroutine(ClockHome());                // 7. brighten, the clock flies home meanwhile
+        yield return BackgroundFades(false);
 
         HideAll();
         RestoreLayout();

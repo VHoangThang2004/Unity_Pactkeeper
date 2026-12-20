@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -17,8 +16,6 @@ public class ClientVisualController : MonoBehaviour
 
 
     [Header("UI Elements")]
-    [SerializeField] private TextMeshProUGUI instantStatusText;
-    [SerializeField] private TextMeshProUGUI instantCounterText;
 
     [Tooltip("Left bar — normal time (blue/green). Shown when waitDur > 0.")]
     [SerializeField] private Image myTimerBar;
@@ -47,7 +44,10 @@ public class ClientVisualController : MonoBehaviour
     [SerializeField] private CanvasGroup[] EnemyReadyUnitCanvasGroup;
     [SerializeField] private Image[] EnemyReadyUnitIcon;
 
-    public TextMeshProUGUI InstantCounterText => instantCounterText;
+    [Tooltip("The clock between the ready bars (SRPG/Setup Turn Clock): instant, match progress, who decides")]
+    [SerializeField] private TurnClock turnClock;
+
+    public TurnClock TurnClock => turnClock;
     public CanvasGroup ConfirmButtonCanvasGroup => confirmButtonCanvasGroup;
     public CanvasGroup[] OwnedReadyUnitCanvasGroups => OwnedReadyUnitCanvasGroup;
     public CanvasGroup[] EnemyReadyUnitCanvasGroups => EnemyReadyUnitCanvasGroup;
@@ -577,15 +577,13 @@ public class ClientVisualController : MonoBehaviour
         if (lastLog.Contains("paused"))
         {
             Debug.Log($"Timeline paused, playing eye sequence (time flowed {fromInstant} → {timeline.currentInstant})");
-            string turnLabel = session.IsMyTurn()
-                ? Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.YourTurn)
-                : Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.EnemyTurn);
             yield return scene.eyesCanvasUI.PlayEyeSequence(!session.GetOwnedTeamData().isInstantEnded, !session.GetEnemyTeamData().isInstantEnded, session.IsMyTurn(),
-                myInstantStatus, enemyInstantStatus, fromInstant, timeline.currentInstant, turnLabel, OnClockTick);
+                myInstantStatus, enemyInstantStatus, fromInstant, timeline.currentInstant, OnClockTick);
         }
         else
         {
             int commandedTeam = ExtractTeamFromLog(lastLog);
+            if (commandedTeam >= 0 && fromInstant >= 0) turnClock?.Park(); // a decision: the pointer waits at the top until it has played out
             if (session.GetTeamDataById(commandedTeam)?.isInstantEnded == true)
             {
                 // Mid-instant: only the small top eye blinks — the full-screen eye is reserved for a new paused instant
@@ -638,24 +636,18 @@ public class ClientVisualController : MonoBehaviour
     {
         while (true)
         {
-            if (instantCounterText != null)
-                instantCounterText.text = $"{session.Timeline.currentInstant - session.InstantsLeftToFlow}/{session.Timeline.maxInstant}";
+            // The pointer goes in while time flows (or is about to: both teams are done) and comes out at the pause sequence's turn call
+            if (turnClock != null)
+            {
+                bool bothDone = session.GetOwnedTeamData()?.isInstantEnded == true && session.GetEnemyTeamData()?.isInstantEnded == true;
+                bool someoneDecides = session.Timeline.isPaused && session.InstantsLeftToFlow == 0 && !bothDone
+                    && (scene.eyesCanvasUI == null || !scene.eyesCanvasUI.IsPlaying || scene.eyesCanvasUI.TurnCalled);
+                turnClock.Show(session.Timeline.currentInstant - session.InstantsLeftToFlow, session.Timeline.maxInstant,
+                    someoneDecides ? session.IsMyTurn() : (bool?)null, busy: session.SyncState != SyncStateValue.Idle);
+            }
 
             UpdateNextUp();
             ShowEffectChanges();
-
-            // Status text
-            if (instantStatusText != null)
-            {
-                if (!session.Timeline.isPaused)
-                    instantStatusText.text = Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.TimeFlowing);
-                else if (session.LastResolve.HasResolve && session.SyncState != SyncStateValue.Idle)
-                    instantStatusText.text = Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.Resolving);
-                else
-                    instantStatusText.text = session.IsMyTurn()
-                        ? Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.YourTurn)
-                        : Loc.Get(LocTables.ClientMatch, LocKeys.ClientMatch.EnemyTurn);
-            }
 
             // Turn flip — update button visibility on turn change
             bool isMyTurn = session.IsMyTurn();

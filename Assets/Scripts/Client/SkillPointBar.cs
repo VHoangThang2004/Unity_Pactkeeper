@@ -22,7 +22,7 @@ public class SkillPointBar : MonoBehaviour
     static readonly Color32 Calm = new(0x6B, 0x47, 0x00, 255), Peak = new(0xC2, 0x7F, 0x10, 255);
     static readonly Color32 CalmSoon = new(0x8A, 0x5C, 0x00, 255), PeakSoon = new(0xD9, 0x8E, 0x14, 255); // the SP comes next instant
 
-    static readonly string[] Digits = // 3x5 each, rows from the top
+    internal static readonly string[] Digits = // 3x5 each, rows from the top (TurnClock uses them too)
     {
         "####.##.##.####", ".#.##..#..#.###", "###..#####..###", "###..#.##..####", "#.##.####..#..#",
         "####..###..####", "####..####.####", "###..#..#..#..#", "####.#####.####", "####.####..####",

@@ -31,6 +31,26 @@ public class InstantStatus : MonoBehaviour
 
     public IEnumerator Blink(bool openEye)
     {
+        Transform t = Unsquashed();
+
+        if (AudioManager.Instance != null && blinkSfx != null)
+            AudioManager.Instance.PlaySFX(blinkSfx);
+
+        yield return ScaleY(t, 1f, 0f, blinkHalfDur);
+        UpdateInstantStatus(openEye);
+        yield return ScaleY(t, 0f, 1f, blinkHalfDur);
+    }
+
+    /// <summary>A quick half-close and open: the turn comes (back) to this team. TurnClock plays it before its pointer comes down.</summary>
+    public IEnumerator Twitch()
+    {
+        Transform t = Unsquashed();
+        yield return ScaleY(t, 1f, 0.35f, 0.07f);
+        yield return ScaleY(t, 0.35f, 1f, 0.13f);
+    }
+
+    Transform Unsquashed()
+    {
         Transform t = StatusImg.transform;
         if (!baseScaleCaptured)
         {
@@ -38,20 +58,14 @@ public class InstantStatus : MonoBehaviour
             baseScaleCaptured = true;
         }
         t.localScale = baseScale; // an interrupted blink must never leave the eye squashed
-
-        if (AudioManager.Instance != null && blinkSfx != null)
-            AudioManager.Instance.PlaySFX(blinkSfx);
-
-        yield return ScaleY(t, 1f, 0f);
-        UpdateInstantStatus(openEye);
-        yield return ScaleY(t, 0f, 1f);
+        return t;
     }
 
-    IEnumerator ScaleY(Transform t, float from, float to)
+    IEnumerator ScaleY(Transform t, float from, float to, float duration)
     {
-        for (float e = 0f; e < blinkHalfDur; e += Time.deltaTime)
+        for (float e = 0f; e < duration; e += Time.deltaTime)
         {
-            t.localScale = new Vector3(baseScale.x, baseScale.y * Mathf.Lerp(from, to, e / blinkHalfDur), baseScale.z);
+            t.localScale = new Vector3(baseScale.x, baseScale.y * Mathf.Lerp(from, to, e / duration), baseScale.z);
             yield return null;
         }
         t.localScale = new Vector3(baseScale.x, baseScale.y * to, baseScale.z);
