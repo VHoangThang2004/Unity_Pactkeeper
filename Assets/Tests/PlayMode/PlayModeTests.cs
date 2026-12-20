@@ -120,6 +120,10 @@ public class PlayModeTests
         var prefab = Resources.Load<HoverTooltipUI>("UI/HoverTooltip");
         Assert.IsNotNull(prefab, "Missing UI/HoverTooltip.prefab.");
 
+        // Clear any RuntimeInitializeOnLoadMethod bootstrapped singleton (interactive Editor PlayMode)
+        foreach (var existing in Object.FindObjectsByType<HoverTooltipUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            Object.DestroyImmediate(existing.gameObject);
+
         _tooltip = Object.Instantiate(prefab);
         yield return null;
 
@@ -158,6 +162,9 @@ public class PlayModeTests
         var prefab = Resources.Load<CombatActionNoticeUI>("UI/CombatActionNotice");
         Assert.IsNotNull(prefab, "Missing UI/CombatActionNotice.prefab.");
 
+        foreach (var existing in Object.FindObjectsByType<CombatActionNoticeUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            Object.DestroyImmediate(existing.gameObject);
+
         _notice = Object.Instantiate(prefab);
         yield return null;
 
@@ -179,6 +186,9 @@ public class PlayModeTests
     {
         var prefab = Resources.Load<QuestRewardToastUI>("UI/QuestRewardToast");
         Assert.IsNotNull(prefab, "Missing UI/QuestRewardToast.prefab.");
+
+        foreach (var existing in Object.FindObjectsByType<QuestRewardToastUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            Object.DestroyImmediate(existing.gameObject);
 
         _toast = Object.Instantiate(prefab);
         yield return null;
