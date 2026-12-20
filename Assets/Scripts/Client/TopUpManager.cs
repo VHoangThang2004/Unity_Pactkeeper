@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Networking;
 using UnityEngine.UI;
 using System.Globalization;
@@ -75,6 +76,8 @@ public class TopUpManager : MonoBehaviour
 
                 int idx = i;
                 packageButtons[i].onClick.AddListener(() => OpenWebPortal(idx));
+                if (packageButtons[i].GetComponent<TopUpPackageHover>() == null)
+                    packageButtons[i].gameObject.AddComponent<TopUpPackageHover>();
             }
         }
 
@@ -837,5 +840,65 @@ public class TopUpManager : MonoBehaviour
     private class TopUpEventsOverviewDto
     {
         public TopUpEventItemDto[] events = null;
+    }
+}
+
+public class TopUpPackageHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+{
+    const float Lift = 16f;
+    const float Speed = 14f;
+
+    RectTransform rect;
+    Vector2 basePos;
+    bool captured;
+    bool hovered;
+
+    void Awake()
+    {
+        rect = transform as RectTransform;
+        CaptureBase();
+    }
+
+    void OnEnable()
+    {
+        hovered = false;
+        if (rect != null && captured)
+            rect.anchoredPosition = basePos;
+    }
+
+    void OnDisable()
+    {
+        hovered = false;
+        if (rect != null && captured)
+            rect.anchoredPosition = basePos;
+    }
+
+    void Update()
+    {
+        if (rect == null)
+            return;
+        if (!captured)
+            CaptureBase();
+
+        Vector2 target = hovered ? basePos + new Vector2(0f, Lift) : basePos;
+        rect.anchoredPosition = Vector2.Lerp(rect.anchoredPosition, target, Mathf.Clamp01(Time.unscaledDeltaTime * Speed));
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        hovered = true;
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        hovered = false;
+    }
+
+    void CaptureBase()
+    {
+        if (rect == null)
+            return;
+        basePos = rect.anchoredPosition;
+        captured = true;
     }
 }

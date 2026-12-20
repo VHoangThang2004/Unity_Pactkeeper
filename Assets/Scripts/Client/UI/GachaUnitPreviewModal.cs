@@ -52,6 +52,7 @@ public class GachaUnitPreviewModal : MonoBehaviour
         public string passiveDesc;
         public Sprite fallbackSprite;
         public GameObject unitPrefab;
+        public bool isRateUp;
         public List<ShowcaseSkillEntry> skills = new();
     }
 
@@ -94,6 +95,7 @@ public class GachaUnitPreviewModal : MonoBehaviour
 
     // Right tactical profile
     private TextMeshProUGUI _nameText;
+    private GameObject _rateUpTag;
     private Outline _classBadgeBorder;
     private TextMeshProUGUI _classBadgeText;
     private TextMeshProUGUI _starsText;
@@ -192,6 +194,55 @@ public class GachaUnitPreviewModal : MonoBehaviour
             _rootObj.SetActive(false);
     }
 
+    void RefreshRateUpTag(bool show)
+    {
+        if (_nameText == null)
+            return;
+
+        if (_rateUpTag == null)
+        {
+            _rateUpTag = new GameObject("RateUpTag", typeof(RectTransform), typeof(Image));
+            _rateUpTag.transform.SetParent(_nameText.transform.parent, false);
+
+            var image = _rateUpTag.GetComponent<Image>();
+            image.color = new Color32(0xC4, 0x8A, 0x12, 0xFF);
+            image.raycastTarget = false;
+
+            var labelGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            labelGo.transform.SetParent(_rateUpTag.transform, false);
+            var labelRt = labelGo.GetComponent<RectTransform>();
+            labelRt.anchorMin = Vector2.zero;
+            labelRt.anchorMax = Vector2.one;
+            labelRt.offsetMin = Vector2.zero;
+            labelRt.offsetMax = Vector2.zero;
+
+            var label = labelGo.GetComponent<TextMeshProUGUI>();
+            label.text = "Rate-Up";
+            label.font = _nameText.font;
+            label.fontSize = 16f;
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = new Color32(0x2B, 0x1B, 0x08, 0xFF);
+            label.raycastTarget = false;
+        }
+
+        _rateUpTag.SetActive(show);
+        if (!show)
+            return;
+
+        _nameText.ForceMeshUpdate();
+        var nameRt = _nameText.rectTransform;
+        var tagRt = _rateUpTag.GetComponent<RectTransform>();
+        tagRt.anchorMin = new Vector2(0f, 1f);
+        tagRt.anchorMax = new Vector2(0f, 1f);
+        tagRt.pivot = new Vector2(0f, 1f);
+        tagRt.sizeDelta = new Vector2(92f, 28f);
+
+        float nameLeft = nameRt.anchoredPosition.x - nameRt.rect.width * nameRt.pivot.x;
+        float x = nameLeft + Mathf.Min(_nameText.preferredWidth, nameRt.rect.width) + 10f;
+        tagRt.anchoredPosition = new Vector2(x, nameRt.anchoredPosition.y - 6f);
+    }
+
     private void BindCurrentUnit()
     {
         if (_units == null || _units.Count == 0) return;
@@ -206,6 +257,7 @@ public class GachaUnitPreviewModal : MonoBehaviour
 
         // Identity
         _nameText.text = UnitPrefabRegistry.NormalizeUnitDisplayName(model.displayName).ToUpperInvariant();
+        RefreshRateUpTag(model.isRateUp);
         UnitContainer.GetClassBadgeStyle(model.primaryClassId, out string code, out Color32 accent);
         if (_classBadgeText != null)
         {

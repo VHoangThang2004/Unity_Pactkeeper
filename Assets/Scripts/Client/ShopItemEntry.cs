@@ -35,8 +35,6 @@ public class ShopItemEntry : MonoBehaviour,
     ShopTabManager manager;
     Color normalColor = Color.white;
     TMP_Text subtitleText;
-    Image priceGemIcon;
-    GameObject priceRowObj;
     bool isHovered;
     bool isPressed;
     float currentScale = 1f;
@@ -108,15 +106,20 @@ public class ShopItemEntry : MonoBehaviour,
             subtitleText.gameObject.SetActive(!string.IsNullOrEmpty(sub));
         }
 
+        bool free = data.price <= 0;
         if (priceText != null)
         {
-            priceText.text = data.price.ToString();
+            priceText.text = free ? "Free" : data.price.ToString();
             priceText.color = PriceInkColor;
             priceText.fontStyle = FontStyles.Bold;
             priceText.textWrappingMode = TextWrappingModes.NoWrap;
+            priceText.alignment = free ? TextAlignmentOptions.Center : TextAlignmentOptions.Left;
+            var priceRect = priceText.rectTransform;
+            priceRect.anchoredPosition = new Vector2(free ? 0f : 16.6f, priceRect.anchoredPosition.y);
+            priceRect.sizeDelta = new Vector2(free ? 120f : 82.1983f, priceRect.sizeDelta.y);
         }
 
-        EnsurePriceGemIcon(shopManager.GemIconSprite);
+        SetPriceGemIconVisible(!free);
 
         if (tierText != null)
             tierText.text = data.rewardTier.ToString();
@@ -242,76 +245,13 @@ public class ShopItemEntry : MonoBehaviour,
         tmp.raycastTarget = false;
     }
 
-    private void EnsurePriceGemIcon(Sprite gemSprite)
+    void SetPriceGemIconVisible(bool visible)
     {
-        if (priceText == null || gemSprite == null)
-            return;
-
-        if (priceRowObj == null)
-        {
-            var prt = priceText.rectTransform;
-            Transform origParent = priceText.transform.parent;
-
-            // Reuse prefab's built-in GemIcon so we NEVER render duplicate gem icons!
-            Transform existingGemTf = transform.Find("GemIcon");
-            if (existingGemTf == null && origParent != null)
-                existingGemTf = origParent.Find("GemIcon");
-
-            priceRowObj = new GameObject("PriceRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            priceRowObj.transform.SetParent(origParent, false);
-
-            var rowRt = priceRowObj.GetComponent<RectTransform>();
-            rowRt.anchorMin = prt.anchorMin;
-            rowRt.anchorMax = prt.anchorMax;
-            rowRt.pivot     = new Vector2(0.5f, 0.5f);
-            rowRt.anchoredPosition = new Vector2(0f, prt.anchoredPosition.y - 2f);
-            rowRt.sizeDelta = new Vector2(180f, 30f);
-
-            var hlg = priceRowObj.GetComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 6f;
-            hlg.childAlignment = TextAnchor.MiddleCenter;
-            hlg.childControlWidth = true;
-            hlg.childControlHeight = false;
-            hlg.childForceExpandWidth = false;
-            hlg.childForceExpandHeight = false;
-
-            GameObject iconObj;
-            if (existingGemTf != null)
-            {
-                iconObj = existingGemTf.gameObject;
-                iconObj.transform.SetParent(priceRowObj.transform, false);
-                iconObj.transform.localScale = Vector3.one;
-                priceGemIcon = iconObj.GetOrAddComponent<Image>();
-            }
-            else
-            {
-                iconObj = new GameObject("PriceGemIcon", typeof(RectTransform), typeof(Image));
-                iconObj.transform.SetParent(priceRowObj.transform, false);
-                priceGemIcon = iconObj.GetComponent<Image>();
-            }
-
-            var irt = iconObj.GetComponent<RectTransform>();
-            irt.sizeDelta = new Vector2(22f, 22f);
-            var ile = iconObj.GetOrAddComponent<LayoutElement>();
-            ile.minWidth = 22f;
-            ile.preferredWidth = 22f;
-            ile.preferredHeight = 22f;
-
-            priceGemIcon.preserveAspect = true;
-            priceGemIcon.raycastTarget = false;
-
-            priceText.transform.SetParent(priceRowObj.transform, false);
-            priceText.alignment = TextAlignmentOptions.MidlineLeft;
-            priceText.raycastTarget = false;
-            var ple = priceText.gameObject.GetOrAddComponent<LayoutElement>();
-            ple.preferredHeight = 28f;
-            var csf = priceText.gameObject.GetOrAddComponent<ContentSizeFitter>();
-            csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-            csf.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
-        }
-
-        priceGemIcon.sprite = gemSprite;
-        priceGemIcon.enabled = true;
+        Transform gem = priceText != null ? priceText.transform.Find("GemIcon") : null;
+        if (gem == null)
+            gem = transform.Find("GemIcon");
+        if (gem != null)
+            gem.gameObject.SetActive(visible);
     }
 
     public void OnClick()

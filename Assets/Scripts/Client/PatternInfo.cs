@@ -20,6 +20,9 @@ public class PatternInfo : MonoBehaviour
 
     private readonly List<Image> cells = new List<Image>();
     private GameObject _legendRoot;
+    private RectTransform _nextPattern;
+    private Vector2 _nextBasePos;
+    private bool _savedNextBase;
 
     public void Init(List<Vector2Int> patternCells, bool isTargetPattern)
     {
@@ -106,6 +109,8 @@ public class PatternInfo : MonoBehaviour
         }
 
         EnsureLegend();
+        PlaceLegendBelowGrid();
+        MakeRoomBelowLegend();
     }
 
     private void EnsureLegend()
@@ -113,17 +118,15 @@ public class PatternInfo : MonoBehaviour
         if (_legendRoot != null)
             return;
 
-        // Place compact 1-line legend directly below the pattern grid
         Transform legendParent = transform;
         _legendRoot = new GameObject("PatternLegend", typeof(RectTransform), typeof(HorizontalLayoutGroup));
         _legendRoot.transform.SetParent(legendParent, false);
 
         var rt = _legendRoot.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0f, 0f);
-        rt.anchorMax = new Vector2(1f, 0f);
+        rt.anchorMin = new Vector2(0.5f, 0.5f);
+        rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot     = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0f, -20f);
-        rt.sizeDelta = new Vector2(0f, 24f);
+        rt.sizeDelta = new Vector2(280f, 24f);
 
         var hlg = _legendRoot.GetComponent<HorizontalLayoutGroup>();
         hlg.spacing = 14f;
@@ -136,6 +139,84 @@ public class PatternInfo : MonoBehaviour
         CreateLegendChip(_legendRoot.transform, SelfGoldColor,  "Self");
         CreateLegendChip(_legendRoot.transform, RangeBlueColor, "Range");
         CreateLegendChip(_legendRoot.transform, AoeEmberColor,  "AoE");
+    }
+
+    private void PlaceLegendBelowGrid()
+    {
+        var host = transform as RectTransform;
+        var grid = cellListContainer as RectTransform;
+        var legend = _legendRoot != null ? _legendRoot.transform as RectTransform : null;
+        if (host == null || grid == null || legend == null)
+            return;
+
+        legend.SetAsLastSibling();
+
+        float hostWidth = HostSize(host).x;
+        float hostHeight = HostSize(host).y;
+        float gridWidth = hostWidth + grid.sizeDelta.x;
+        float gridHeight = hostHeight + grid.sizeDelta.y;
+        if (grid.anchorMin == grid.anchorMax)
+        {
+            gridWidth = grid.sizeDelta.x;
+            gridHeight = grid.sizeDelta.y;
+        }
+
+        legend.sizeDelta = new Vector2(Mathf.Max(220f, gridWidth), 24f);
+        float gridBottom = grid.anchoredPosition.y - gridHeight * 0.5f;
+        legend.anchoredPosition = new Vector2(grid.anchoredPosition.x, gridBottom - 8f);
+    }
+
+    static Vector2 HostSize(RectTransform host)
+    {
+        float width = host.rect.width > 1f ? host.rect.width : host.sizeDelta.x;
+        float height = host.rect.height > 1f ? host.rect.height : host.sizeDelta.y;
+        return new Vector2(width, height);
+    }
+
+    private void MakeRoomBelowLegend()
+    {
+        var host = transform as RectTransform;
+        var legend = _legendRoot != null ? _legendRoot.transform as RectTransform : null;
+        if (host == null || legend == null || host.parent == null)
+            return;
+
+        RectTransform next = null;
+        float hostTop = host.anchoredPosition.y + HostSize(host).y * 0.5f;
+        float nextTop = float.NegativeInfinity;
+        for (int i = 0; i < host.parent.childCount; i++)
+        {
+            var sibling = host.parent.GetChild(i) as RectTransform;
+            if (sibling == null || sibling == host || sibling.GetComponent<PatternInfo>() == null)
+                continue;
+
+            float top = sibling.anchoredPosition.y + HostSize(sibling).y * 0.5f;
+            if (top < hostTop && top > nextTop)
+            {
+                next = sibling;
+                nextTop = top;
+            }
+        }
+
+        if (next == null)
+            return;
+
+        if (!_savedNextBase)
+        {
+            _nextPattern = next;
+            _nextBasePos = next.anchoredPosition;
+            _savedNextBase = true;
+        }
+
+        next = _nextPattern;
+        if (next == null)
+            return;
+
+        float legendBottom = host.anchoredPosition.y + legend.anchoredPosition.y - legend.sizeDelta.y;
+        float baseTop = _nextBasePos.y + HostSize(next).y * 0.5f;
+        float overlap = baseTop - (legendBottom - 16f);
+        next.anchoredPosition = overlap > 0f
+            ? _nextBasePos + new Vector2(0f, -overlap)
+            : _nextBasePos;
     }
 
     private static void CreateLegendChip(Transform parent, Color32 swatchColor, string labelText)

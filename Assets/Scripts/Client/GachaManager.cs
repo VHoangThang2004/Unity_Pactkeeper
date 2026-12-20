@@ -594,7 +594,8 @@ public class GachaManager : MonoBehaviour
             passiveTitle = passiveName,
             passiveDesc = passiveBody.Replace("\u2014", "-"),
             unitPrefab = unitPrefabRegistry != null ? unitPrefabRegistry.Get(unitId) : null,
-            fallbackSprite = GetRewardIcon(new RewardDto { type = "Unit", definitionId = unitId })
+            fallbackSprite = GetRewardIcon(new RewardDto { type = "Unit", definitionId = unitId }),
+            isRateUp = IsRateUpUnit(unitId)
         };
 
         // 3 Skill slots: Movement, Class Skill, Weapon Skill
@@ -979,6 +980,7 @@ public class GachaManager : MonoBehaviour
             unitNameText.text = unit != null && !string.IsNullOrEmpty(unit.unitName)
                 ? unit.unitName
                 : GetRewardName(new RewardDto { type = "Unit", definitionId = unitId });
+        RefreshDetailRateUpTag(IsRateUpUnit(unitId));
         if (basicStatText != null)
             basicStatText.text = statsText;
         if (passiveText != null)
@@ -988,6 +990,83 @@ public class GachaManager : MonoBehaviour
         previewDetail.SetActive(true);
         previewDetail.transform.SetAsLastSibling();
         SetOutsideClick(detailOutsideClick, previewDetail, true);
+    }
+
+    bool IsRateUpUnit(int unitId)
+    {
+        if (selectedBanner == null || selectedBanner.items == null)
+            return false;
+
+        bool limited = false;
+        bool featured = false;
+        foreach (BannerItemDto item in selectedBanner.items)
+        {
+            if (item == null || !item.isFeatured)
+                continue;
+            limited = true;
+            if (item.reward != null
+                && string.Equals(item.reward.type, "Unit", System.StringComparison.OrdinalIgnoreCase)
+                && item.reward.definitionId == unitId)
+                featured = true;
+        }
+
+        return limited && featured;
+    }
+
+    void RefreshDetailRateUpTag(bool show)
+    {
+        if (unitNameText == null)
+            return;
+
+        Transform parent = unitNameText.transform.parent;
+        Transform existing = parent != null ? parent.Find("RateUpTag") : null;
+        if (!show)
+        {
+            if (existing != null)
+                existing.gameObject.SetActive(false);
+            return;
+        }
+
+        GameObject tag = existing != null ? existing.gameObject : CreateRateUpTag(parent);
+        tag.SetActive(true);
+
+        var nameRt = unitNameText.rectTransform;
+        var tagRt = tag.GetComponent<RectTransform>();
+        tagRt.anchorMin = nameRt.anchorMin;
+        tagRt.anchorMax = nameRt.anchorMax;
+        tagRt.pivot = new Vector2(0f, 0.5f);
+        tagRt.sizeDelta = new Vector2(92f, 28f);
+        tagRt.anchoredPosition = nameRt.anchoredPosition + new Vector2(nameRt.sizeDelta.x * 0.5f + 8f, 0f);
+    }
+
+    static GameObject CreateRateUpTag(Transform parent)
+    {
+        var tag = new GameObject("RateUpTag", typeof(RectTransform), typeof(Image));
+        tag.transform.SetParent(parent, false);
+
+        var image = tag.GetComponent<Image>();
+        image.color = new Color32(0xC4, 0x8A, 0x12, 0xFF);
+        image.raycastTarget = false;
+
+        var labelGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        labelGo.transform.SetParent(tag.transform, false);
+        var labelRt = labelGo.GetComponent<RectTransform>();
+        labelRt.anchorMin = Vector2.zero;
+        labelRt.anchorMax = Vector2.one;
+        labelRt.offsetMin = Vector2.zero;
+        labelRt.offsetMax = Vector2.zero;
+
+        var label = labelGo.GetComponent<TextMeshProUGUI>();
+        label.text = "Rate-Up";
+        label.fontSize = 16f;
+        label.fontStyle = FontStyles.Bold;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = new Color32(0x2B, 0x1B, 0x08, 0xFF);
+        label.raycastTarget = false;
+        if (TMP_Settings.defaultFontAsset != null)
+            label.font = TMP_Settings.defaultFontAsset;
+
+        return tag;
     }
 
     void PlayUnitIdle(int unitId)
@@ -1643,7 +1722,7 @@ public class GachaManager : MonoBehaviour
 
                     string itemName = GetHistoryRewardName(pulledItem.reward);
                     int amount = Mathf.Max(1, pulledItem.reward.amount);
-                    SpawnHistoryRow(itemName, $"X{amount}", formattedDate, bannerLabel);
+                    SpawnHistoryRow(itemName, $"X{amount}", formattedDate, bannerLabel, ResolveHistoryTier(pulledItem.reward));
 
                     spawned++;
                     if (spawned >= maxDisplayedItems)
@@ -1657,11 +1736,11 @@ public class GachaManager : MonoBehaviour
 
         if (spawned == 0)
         {
-            SpawnHistoryRow("No summons yet", "-", "-", "-");
+            SpawnHistoryRow("No summons yet", "-", "-", "-", 1);
         }
     }
 
-    void SpawnHistoryRow(string itemName, string amountText, string timeText, string bannerName)
+    void SpawnHistoryRow(string itemName, string amountText, string timeText, string bannerName, int tier)
     {
         GameObject rowGo = Instantiate(historyItemTemplate, historyContent);
         rowGo.name = "GachaHistoryRow";
@@ -1677,13 +1756,47 @@ public class GachaManager : MonoBehaviour
         layoutElement.minHeight = 48f;
         layoutElement.preferredHeight = 48f;
 
-        BindHistoryCell(rowGo.transform, "ItemName", itemName);
+        BindHistoryCell(rowGo.transform, "ItemName", itemName, HistoryTierColor(tier));
         BindHistoryCell(rowGo.transform, "Amount", amountText);
         BindHistoryCell(rowGo.transform, "TimeStamp", timeText);
         BindHistoryCell(rowGo.transform, "BannerName", bannerName);
     }
 
-    static void BindHistoryCell(Transform rowRoot, string childName, string value)
+    int ResolveHistoryTier(RewardDto reward)
+    {
+        if (reward == null)
+            return 1;
+
+        if (selectedBanner != null && selectedBanner.items != null)
+        {
+            foreach (BannerItemDto item in selectedBanner.items)
+            {
+                if (item?.reward == null)
+                    continue;
+                if (item.reward.definitionId != reward.definitionId)
+                    continue;
+                if (!string.Equals(item.reward.type, reward.type, System.StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (string.Equals(reward.type, "Gems", System.StringComparison.OrdinalIgnoreCase)
+                    && item.reward.amount != reward.amount)
+                    continue;
+                return item.rewardTier > 0 ? item.rewardTier : 1;
+            }
+        }
+
+        return string.Equals(reward.type, "Unit", System.StringComparison.OrdinalIgnoreCase) ? 3 : 1;
+    }
+
+    static Color HistoryTierColor(int tier)
+    {
+        if (tier >= 3)
+            return new Color32(0xB8, 0x86, 0x0B, 0xFF);
+        if (tier == 2)
+            return new Color32(0x7B, 0x2F, 0xBE, 0xFF);
+        return Color.black;
+    }
+
+    static void BindHistoryCell(Transform rowRoot, string childName, string value, Color? color = null)
     {
         Transform cellTf = rowRoot.Find(childName);
         if (cellTf == null)
@@ -1702,6 +1815,8 @@ public class GachaManager : MonoBehaviour
             tmp.text = value ?? string.Empty;
             tmp.textWrappingMode = TextWrappingModes.NoWrap;
             tmp.overflowMode = TextOverflowModes.Ellipsis;
+            if (color.HasValue)
+                tmp.color = color.Value;
         }
     }
 

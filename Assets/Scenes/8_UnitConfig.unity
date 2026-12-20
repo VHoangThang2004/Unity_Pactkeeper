@@ -6534,7 +6534,7 @@ MonoBehaviour:
     m_Top: 5
     m_Bottom: 80
   m_ChildAlignment: 0
-  m_Spacing: 10
+  m_Spacing: 40
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 1
@@ -8133,7 +8133,7 @@ MonoBehaviour:
     m_Top: 5
     m_Bottom: 80
   m_ChildAlignment: 0
-  m_Spacing: 10
+  m_Spacing: 40
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 1
@@ -9606,7 +9606,7 @@ MonoBehaviour:
     serializedVersion: 2
     rgba: 4294967295
   m_fontSize: 36
-  m_fontSizeBase: 40
+  m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 30
@@ -11431,7 +11431,8 @@ MonoBehaviour:
 
     HP +100
 
-    HP +100
+    HP
+    +100
 
     HP +100
 
@@ -11443,7 +11444,8 @@ MonoBehaviour:
 
     SPeed +10
 
-    HP +100
+    HP
+    +100
 
     SPeed +10
 
@@ -11455,7 +11457,8 @@ MonoBehaviour:
 
     SPeed +10
 
-    HP +100
+    HP
+    +100
 
     SPeed +10
 
@@ -11467,7 +11470,8 @@ MonoBehaviour:
 
     SPeed +10
 
-    HP +100
+    HP
+    +100
 
     SPeed +10
 
@@ -13502,7 +13506,7 @@ MonoBehaviour:
     serializedVersion: 2
     rgba: 4294967295
   m_fontSize: 36
-  m_fontSizeBase: 40
+  m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 30
@@ -14123,6 +14127,28 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 946037667}
   m_CullTransparentMesh: 1
+--- !u!95 &950001003
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5062537636344665697}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: d1e2f3a4b5c6478990123456789abc04, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 2
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &968072497
 GameObject:
   m_ObjectHideFlags: 0
@@ -17702,7 +17728,7 @@ MonoBehaviour:
     serializedVersion: 2
     rgba: 4294967295
   m_fontSize: 36
-  m_fontSizeBase: 40
+  m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 30
@@ -21097,7 +21123,7 @@ MonoBehaviour:
     m_Top: 5
     m_Bottom: 80
   m_ChildAlignment: 0
-  m_Spacing: 10
+  m_Spacing: 40
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 1
@@ -23897,7 +23923,7 @@ MonoBehaviour:
     serializedVersion: 2
     rgba: 4294967295
   m_fontSize: 36
-  m_fontSizeBase: 40
+  m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 30
@@ -24091,7 +24117,8 @@ MonoBehaviour:
 
     HP  +100
 
-    HP +100
+    HP
+    +100
 
     Spd +20
 
@@ -24103,7 +24130,8 @@ MonoBehaviour:
 
     Spd +20
 
-    Spd -5
+    Spd
+    -5
 
     HP  +100
 
@@ -24115,7 +24143,8 @@ MonoBehaviour:
 
     HP  +100
 
-    HP +100
+    HP
+    +100
 
     Spd +20
 
@@ -24127,7 +24156,8 @@ MonoBehaviour:
 
     Spd +20
 
-    Spd -5
+    Spd
+    -5
 
     HP  +100
 
@@ -33259,28 +33289,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!95 &950001003
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5062537636344665697}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: d1e2f3a4b5c6478990123456789abc04, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 2
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!224 &5225773635159921397
 RectTransform:
   m_ObjectHideFlags: 0
@@ -34001,7 +34009,7 @@ MonoBehaviour:
     m_Top: 5
     m_Bottom: 80
   m_ChildAlignment: 0
-  m_Spacing: 10
+  m_Spacing: 40
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 1

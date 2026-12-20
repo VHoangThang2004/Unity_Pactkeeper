@@ -244,12 +244,6 @@ public class RankingPolishUI : MonoBehaviour
         // Seat ScoreText dead-center inside our ornate gold-riveted Score plaque,
         // leaving a clean 85px gap below for the Rank Progress Bar (zero overlap on Score or Winrate/Matches)
         float targetY = -290f;
-        if (detailScoreText != null)
-        {
-            var srt = detailScoreText.rectTransform;
-            srt.anchoredPosition = new Vector2(srt.anchoredPosition.x, srt.anchoredPosition.y + 16f);
-            targetY = srt.anchoredPosition.y - 77f;
-        }
 
         // Load Inspector-editable pixel-art Prefab first
         var prefab = Resources.Load<RankingProgressWidgetView>(RankingProgressWidgetView.ResourcePrefabPath);

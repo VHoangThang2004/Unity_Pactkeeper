@@ -588,7 +588,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 167, y: -350}
+  m_AnchoredPosition: {x: 163, y: -370}
   m_SizeDelta: {x: 220.4831, y: 58}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &297786705
@@ -2441,7 +2441,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -154, y: -350}
+  m_AnchoredPosition: {x: -166, y: -370}
   m_SizeDelta: {x: 226.4576, y: 58}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1216645480
@@ -3144,7 +3144,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 1.9128, y: -228.6477}
+  m_AnchoredPosition: {x: 1.9128, y: -201.8}
   m_SizeDelta: {x: 362.8084, y: 86.3744}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1630631672
@@ -3331,7 +3331,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 50.85
+  m_fontSize: 50.65
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -3418,7 +3418,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 268.6, y: 257.8}
+  m_AnchoredPosition: {x: 259.25, y: 302}
   m_SizeDelta: {x: 70.6135, y: 62.057}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1688410734
@@ -3468,7 +3468,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 47.05
+  m_fontSize: 54.9
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -4029,7 +4029,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -269.56, y: 267.71637}
+  m_AnchoredPosition: {x: -258.7, y: 302}
   m_SizeDelta: {x: 69.403, y: 69.1065}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1953068493
@@ -4079,7 +4079,7 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 33.2
+  m_fontSize: 34.55
   m_fontSizeBase: 40
   m_fontWeight: 400
   m_enableAutoSizing: 1
