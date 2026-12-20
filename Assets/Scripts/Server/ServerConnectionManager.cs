@@ -104,6 +104,19 @@ public class ServerConnectionManager : MonoBehaviour
         string playerId = MatchIdentityRegistry.GetPlayerId(clientId);
         if (string.IsNullOrEmpty(playerId)) return;
 
+        // One connection per player, newest wins. A client that gave up during a slow approval and retried leaves
+        // its old connection behind: it still counts as connected, gets every snapshot it never reads (filling the
+        // transport's shared send queue for everyone) and stalls the visuals-done wait.
+        var nm = NetworkManager.Singleton;
+        foreach (var other in new System.Collections.Generic.List<ulong>(nm.ConnectedClientsIds))
+        {
+            if (other == clientId || other == nm.LocalClientId || MatchIdentityRegistry.GetPlayerId(other) != playerId) continue;
+            ulong stale = other < clientId ? other : clientId;
+            Debug.LogWarning($"[ConnectionManager] Duplicate connection for {playerId} — dropping older clientId={stale}.");
+            nm.DisconnectClient(stale);
+            if (stale == clientId) return;
+        }
+
         if (session == null)
             session = FindAnyObjectByType<ServerMatchSession>();
 

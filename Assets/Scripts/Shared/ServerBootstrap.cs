@@ -22,6 +22,8 @@ public class ServerBootstrap : MonoBehaviour
         }
 
         Debug.Log("[Bootstrap] SERVER MODE");
+        // Headless batchmode has no vsync and would spin a full core per match; netcode only ticks at 30 anyway
+        Application.targetFrameRate = 30;
 
         yield return new WaitUntil(() => NetworkManager.Singleton != null);
         yield return null;
