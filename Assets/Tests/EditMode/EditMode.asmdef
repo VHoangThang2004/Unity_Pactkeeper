@@ -4,6 +4,8 @@
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
+        "Unity.Netcode.Runtime",
+        "Unity.TextMeshPro",
         "Client",
         "Server",
         "Shared"

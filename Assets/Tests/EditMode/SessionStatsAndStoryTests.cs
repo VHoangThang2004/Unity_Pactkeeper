@@ -1,0 +1,366 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+/// <summary>
+/// FN-11: ServerMatchSession State, Effect Views, Skill Usage Tracking & MatchStats Aggregation
+/// FN-12: StoryEncounterRegistry & StoryEncounterConfig (Chapters 0-4, AI Modes, Challenge Rules & Boss Slayer)
+/// </summary>
+public class SessionStatsAndStoryTests
+{
+    private GameObject _hostGo;
+    private GridMapAsset _mapAsset;
+    private ServerMatchSession _session;
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (_hostGo != null) Object.DestroyImmediate(_hostGo);
+        if (_mapAsset != null) Object.DestroyImmediate(_mapAsset);
+        _hostGo = null;
+        _mapAsset = null;
+        _session = null;
+    }
+
+    // ---------------------------------------------------------
+    // FN-11: ServerMatchSession & MatchStats
+    // ---------------------------------------------------------
+
+    [Test]
+    public void FN11_AddEffect_ReAddingCapsStacksAndRefreshesDuration()
+    {
+        var unit = PactkeeperTestFixture.CreateUnit(1, 3, new Vector3Int(0, 0, 0));
+        _session = PactkeeperTestFixture.CreateHeadlessServerSession(
+            out _hostGo, out _mapAsset, new List<UnitData> { unit }, new List<int> { 1 }, new List<int>());
+
+        // Clone a real concrete ServerPassiveEffectBase asset (e.g., 20017 Catastrophe Naturelle) so we never mutate disk assets
+        var template = _session.effectRegistry.Get(20017) as ServerPassiveEffectBase;
+        Assert.IsNotNull(template);
+        var buff = Object.Instantiate(template);
+        buff.effectId = 99001;
+        buff.durationInstants = 4;
+        buff.maxStacks = 2;
+        buff.isPermanent = false;
+
+        try
+        {
+            var inst1 = _session.AddEffect(unit.Id, buff);
+            Assert.AreEqual(1, inst1.stacks);
+            Assert.AreEqual(4, inst1.remainingInstants);
+
+            inst1.remainingInstants = 1;
+            var inst2 = _session.AddEffect(unit.Id, buff);
+            Assert.AreSame(inst1, inst2);
+            Assert.AreEqual(2, inst2.stacks);
+            Assert.AreEqual(4, inst2.remainingInstants, "Re-adding must refresh remaining instants.");
+
+            var inst3 = _session.AddEffect(unit.Id, buff);
+            Assert.AreEqual(2, inst3.stacks, "Stacks must cap at maxStacks.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(buff);
+        }
+    }
+
+    [Test]
+    public void FN11_SyncEffectViews_ComputesExpiryInstantAndPermanentMinusOne()
+    {
+        var unit = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        _session = PactkeeperTestFixture.CreateHeadlessServerSession(
+            out _hostGo, out _mapAsset, new List<UnitData> { unit }, new List<int> { 1 }, new List<int>());
+        _session.CurrentInstant = 10;
+
+        var template = _session.effectRegistry.Get(20017) as ServerPassiveEffectBase;
+        Assert.IsNotNull(template);
+        var tempBuff = Object.Instantiate(template);
+        tempBuff.effectId = 99002;
+        tempBuff.durationInstants = 5;
+        tempBuff.maxStacks = 3;
+        tempBuff.isPermanent = false;
+
+        var permBuff = Object.Instantiate(template);
+        permBuff.effectId = 99003;
+        permBuff.durationInstants = 0;
+        permBuff.maxStacks = 1;
+        permBuff.isPermanent = true;
+
+        try
+        {
+            _session.AddEffect(unit.Id, tempBuff);
+            _session.AddEffect(unit.Id, permBuff, permanent: true);
+            _session.SyncEffectViews(unit);
+
+            Assert.AreEqual(2, unit.ActiveEffects.Length);
+            var tempView = unit.ActiveEffects.First(v => v.EffectId == 99002);
+            var permView = unit.ActiveEffects.First(v => v.EffectId == 99003);
+            Assert.AreEqual(15, tempView.ExpiresAtInstant, "Temporary effect expires at CurrentInstant + remainingInstants.");
+            Assert.AreEqual(-1, permView.ExpiresAtInstant, "Permanent effect must report ExpiresAtInstant = -1.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(tempBuff);
+            Object.DestroyImmediate(permBuff);
+        }
+    }
+
+    [Test]
+    public void FN11_RemoveEffect_RemovesInstanceCleanly()
+    {
+        var unit = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        _session = PactkeeperTestFixture.CreateHeadlessServerSession(
+            out _hostGo, out _mapAsset, new List<UnitData> { unit }, new List<int> { 1 }, new List<int>());
+
+        var template = _session.effectRegistry.Get(20017) as ServerPassiveEffectBase;
+        Assert.IsNotNull(template);
+        var buff = Object.Instantiate(template);
+        buff.effectId = 99004;
+        buff.durationInstants = 3;
+        buff.maxStacks = 1;
+
+        try
+        {
+            var inst = _session.AddEffect(unit.Id, buff);
+            Assert.AreEqual(1, _session.GetUnitActiveEffects(unit.Id).Count);
+
+            _session.RemoveEffect(unit.Id, inst);
+            _session.SyncEffectViews(unit);
+            Assert.AreEqual(0, _session.GetUnitActiveEffects(unit.Id).Count);
+            Assert.AreEqual(0, unit.ActiveEffects.Length);
+        }
+        finally
+        {
+            Object.DestroyImmediate(buff);
+        }
+    }
+
+    [Test]
+    public void FN11_SecretData_IsolatedPerTeamAndSafeOutOfBounds()
+    {
+        var u0 = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        _session = PactkeeperTestFixture.CreateHeadlessServerSession(
+            out _hostGo, out _mapAsset, new List<UnitData> { u0 }, new List<int> { 1 }, new List<int>());
+
+        _session.SetSecretData(0, new SecretData { Data = "team0_secret" });
+        _session.SetSecretData(1, new SecretData { Data = "team1_secret" });
+        _session.SetSecretData(-1, new SecretData { Data = "ignored" });
+        _session.SetSecretData(99, new SecretData { Data = "ignored" });
+
+        Assert.AreEqual("team0_secret", _session.GetSecretData(0).Data);
+        Assert.AreEqual("team1_secret", _session.GetSecretData(1).Data);
+        Assert.AreEqual(default(SecretData), _session.GetSecretData(-1));
+        Assert.AreEqual(default(SecretData), _session.GetSecretData(99));
+    }
+
+    [Test]
+    public void FN11_CanUseSkill_AndRecordSkillUsage_RespectsSPAndInstantLimits()
+    {
+        var unit = PactkeeperTestFixture.CreateUnit(1, 3, new Vector3Int(0, 0, 0), sp: 1, weaponSkillId: 2001);
+        _session = PactkeeperTestFixture.CreateHeadlessServerSession(
+            out _hostGo, out _mapAsset, new List<UnitData> { unit }, new List<int> { 1 }, new List<int>());
+
+        var skill = ScriptableObject.CreateInstance<SkillDefinition>();
+        skill.skillId = 2001;
+        skill.skillPointCost = 1;
+        skill.useLimitPerInstant = 1;
+        skill.useLimitTotal = 2;
+
+        try
+        {
+            Assert.IsTrue(_session.CanUseSkill(unit.Id, 2001, skill));
+
+            _session.RecordSkillUsage(unit.Id, 2001);
+            Assert.IsFalse(_session.CanUseSkill(unit.Id, 2001, skill), "Instant limit (1) should block second use in same instant.");
+
+            _session.ResetInstantSkillUsage();
+            Assert.IsTrue(_session.CanUseSkill(unit.Id, 2001, skill), "After instant reset, 2nd total use should be allowed.");
+
+            _session.RecordSkillUsage(unit.Id, 2001);
+            _session.ResetInstantSkillUsage();
+            Assert.IsFalse(_session.CanUseSkill(unit.Id, 2001, skill), "Total limit (2) must block 3rd use permanently.");
+
+            unit.CurrentSkillPoint = 0;
+            skill.useLimitTotal = -1;
+            Assert.IsFalse(_session.CanUseSkill(unit.Id, 2001, skill), "0 SP must block 1 SP skill.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(skill);
+        }
+    }
+
+    [Test]
+    public void FN11_ReloadInstant_MarksTeamEndedWhenNoUnitsReady()
+    {
+        var u0 = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        var u1 = PactkeeperTestFixture.CreateUnit(2, 2, new Vector3Int(1, 0, 0));
+        _session = PactkeeperTestFixture.CreateHeadlessServerSession(
+            out _hostGo, out _mapAsset, new List<UnitData> { u0, u1 }, new List<int> { 1 }, new List<int> { 2 });
+
+        _session.ReadyUnitIds = new List<int> { 1 };
+        _session.ReloadInstant();
+
+        Assert.AreEqual(1, _session.OwnedReadyUnitCount(0));
+        Assert.AreEqual(0, _session.OwnedReadyUnitCount(1));
+        Assert.IsFalse(_session.GetTeamDataByTeamId(0).isInstantEnded);
+        Assert.IsTrue(_session.GetTeamDataByTeamId(1).isInstantEnded);
+    }
+
+    [Test]
+    public void FN11_MatchStats_AggregatesDamageHealKillsTimeoutsAndFillReport()
+    {
+        var ally = PactkeeperTestFixture.CreateUnit(1, 3, new Vector3Int(0, 0, 0));
+        var medic = PactkeeperTestFixture.CreateUnit(2, 5, new Vector3Int(-1, 0, 0));
+        var enemy = PactkeeperTestFixture.CreateUnit(3, 1, new Vector3Int(1, 0, 0));
+        _session = PactkeeperTestFixture.CreateHeadlessServerSession(
+            out _hostGo, out _mapAsset, new List<UnitData> { ally, medic, enemy },
+            new List<int> { 1, 2 }, new List<int> { 3 });
+        _session.CurrentInstant = 7;
+
+        _session.Stats.Damage(_session, ally, enemy, dealt: 2, killed: true);
+        _session.Stats.Heal(_session, medic, restored: 1);
+        _session.Stats.SkillUsed(_session, ally, 2001);
+        _session.Stats.SkillUsed(_session, ally, 2001);
+        _session.Stats.Timeout(teamId: 0);
+
+        var team0Report = new AfterMatchPlayerReport();
+        var team1Report = new AfterMatchPlayerReport();
+        _session.Stats.FillReport(_session, 0, team0Report);
+        _session.Stats.FillReport(_session, 1, team1Report);
+
+        Assert.AreEqual(2, team0Report.damageDealt);
+        Assert.AreEqual(1, team0Report.healingDone);
+        Assert.AreEqual(1, team0Report.timeouts);
+        Assert.AreEqual(2, team0Report.units.Length);
+        var allyReport = team0Report.units.First(u => u.uId == 3);
+        Assert.AreEqual(1, allyReport.kills);
+        Assert.IsTrue(allyReport.alive);
+        Assert.AreEqual(2, allyReport.skillUses.First(s => s.skillId == 2001).count);
+
+        Assert.AreEqual(2, team1Report.damageTaken);
+        var enemyReport = team1Report.units.First(u => u.uId == 1);
+        Assert.IsFalse(enemyReport.alive);
+        Assert.AreEqual(7, enemyReport.diedAtInstant);
+        Assert.AreEqual(3, enemyReport.killedByUId);
+    }
+
+    // ---------------------------------------------------------
+    // FN-12: StoryEncounterRegistry & StoryEncounterConfig
+    // ---------------------------------------------------------
+
+    [Test]
+    public void FN12_StoryEncounterRegistry_AllElevenCampaignStagesExist()
+    {
+        var reg = PactkeeperTestFixture.LoadAsset<StoryEncounterRegistry>(PactkeeperTestFixture.StoryEncounterRegistryPath);
+        Assert.IsNotNull(reg, "StoryEncounterRegistry.asset must exist.");
+        reg.Init();
+
+        var expectedStages = new (int ch, int sc)[]
+        {
+            (0, 1), (0, 2), (0, 3),
+            (1, 1), (1, 2), (1, 3),
+            (2, 1), (2, 2),
+            (3, 1), (3, 2),
+            (4, 1)
+        };
+
+        foreach (var (ch, sc) in expectedStages)
+        {
+            var cfg = reg.Get(ch, sc);
+            Assert.IsNotNull(cfg, $"Missing StoryEncounterConfig for C{ch}_S{sc}.");
+            Assert.IsFalse(string.IsNullOrEmpty(cfg.mapId), $"C{ch}_S{sc} must have a valid mapId.");
+            Assert.Greater(cfg.aiUnits.Count, 0, $"C{ch}_S{sc} must define at least 1 AI enemy unit.");
+        }
+    }
+
+    [Test]
+    public void FN12_StoryEncounterRegistry_MissingStageLogsErrorAndReturnsNull()
+    {
+        var reg = PactkeeperTestFixture.LoadAsset<StoryEncounterRegistry>(PactkeeperTestFixture.StoryEncounterRegistryPath);
+        reg.Init();
+
+        LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("No encounter found"));
+        Assert.IsNull(reg.Get(99, 99));
+    }
+
+    [Test]
+    public void FN12_StoryEncounterConfig_EffectiveAIModeProgressionAcrossChapters()
+    {
+        var reg = PactkeeperTestFixture.LoadAsset<StoryEncounterRegistry>(PactkeeperTestFixture.StoryEncounterRegistryPath);
+        reg.Init();
+
+        var c0s1 = reg.Get(0, 1);
+        var c0s2 = reg.Get(0, 2);
+        var c0s3 = reg.Get(0, 3);
+        var c4s1 = reg.Get(4, 1);
+
+        Assert.AreEqual(StoryAIMode.AlwaysWait, c0s1.GetEffectiveAIMode(), "Chapter 0 tutorial S1 should keep AlwaysWait.");
+        Assert.AreEqual(StoryAIMode.AlwaysWait, c0s2.GetEffectiveAIMode(), "Chapter 0 tutorial S2 should keep AlwaysWait.");
+        Assert.AreEqual(StoryAIMode.AlwaysWait, c0s3.GetEffectiveAIMode(), "Chapter 0 tutorial S3 should keep AlwaysWait.");
+        Assert.AreEqual(StoryAIMode.Tactical, c4s1.GetEffectiveAIMode(), "Chapter 4 Boss Finale must run full Tactical AI.");
+    }
+
+    [Test]
+    public void FN12_StoryEncounterConfig_Chapter4BossSlayerMetadataValid()
+    {
+        var reg = PactkeeperTestFixture.LoadAsset<StoryEncounterRegistry>(PactkeeperTestFixture.StoryEncounterRegistryPath);
+        reg.Init();
+
+        var c4s1 = reg.Get(4, 1);
+        Assert.IsNotNull(c4s1);
+        var boss = c4s1.aiUnits.FirstOrDefault(u => u.isBoss);
+        Assert.IsNotNull(boss, "C4_S1 must mark a Boss/VIP AI unit.");
+        Assert.AreEqual(7, boss.uId, "Chapter 4 Boss must be Slayer (uId = 7).");
+        Assert.AreEqual(5007, boss.passiveSkillId, "Slayer Boss must carry The Berserker passive (5007).");
+        Assert.GreaterOrEqual(c4s1.challengeRules.maxAllyDeathsAllowed, 0, "C4_S1 should enforce an ally death challenge limit.");
+    }
+
+    [Test]
+    public void FN12_StoryEncounterConfig_ChallengeRulesAndLoadoutConversionValid()
+    {
+        var reg = PactkeeperTestFixture.LoadAsset<StoryEncounterRegistry>(PactkeeperTestFixture.StoryEncounterRegistryPath);
+        reg.Init();
+
+        var c1s3 = reg.Get(1, 3);
+        var c3s2 = reg.Get(3, 2);
+        Assert.AreEqual(1, c1s3.challengeRules.maxAllyDeathsAllowed, "C1_S3 challenge rule expects maxAllyDeathsAllowed = 1.");
+        Assert.AreEqual(1, c3s2.challengeRules.maxAllyDeathsAllowed, "C3_S2 challenge rule expects maxAllyDeathsAllowed = 1.");
+
+        var aiLoadout = c1s3.ToAITeamLoadout();
+        Assert.AreEqual(1, aiLoadout.TeamId);
+        Assert.AreEqual("AI", aiLoadout.PlayerId);
+        Assert.AreEqual(c1s3.aiUnits.Count, aiLoadout.Units.Count);
+
+        var entry = new StoryUnitEntry { uId = 1, maxHP = 2, currentHP = 0, maxSkillPoint = 2, currentSkillPoint = 5, speed = 150 };
+        var unitLoadout = entry.ToUnitLoadout();
+        Assert.AreEqual(2, unitLoadout.CurrentHP, "currentHP <= 0 must default to maxHP.");
+        Assert.AreEqual(2, unitLoadout.CurrentSkillPoint, "currentSkillPoint must clamp to maxSkillPoint.");
+    }
+
+    [Test]
+    public void FN12_StoryEncounterMaps_AllReferencedMapIdsExistInMapRegistry()
+    {
+        var encReg = PactkeeperTestFixture.LoadAsset<StoryEncounterRegistry>(PactkeeperTestFixture.StoryEncounterRegistryPath);
+        var mapReg = PactkeeperTestFixture.LoadAsset<MapRegistry>(PactkeeperTestFixture.MapRegistryPath);
+        encReg.Init();
+        mapReg.Init();
+
+        var stages = new (int ch, int sc)[]
+        {
+            (0, 1), (0, 2), (0, 3),
+            (1, 1), (1, 2), (1, 3),
+            (2, 1), (2, 2),
+            (3, 1), (3, 2),
+            (4, 1)
+        };
+
+        foreach (var (ch, sc) in stages)
+        {
+            var cfg = encReg.Get(ch, sc);
+            var mapAsset = mapReg.Get(cfg.mapId);
+            Assert.IsNotNull(mapAsset, $"Story stage C{ch}_S{sc} references mapId '{cfg.mapId}' missing from MapRegistry.");
+        }
+    }
+}

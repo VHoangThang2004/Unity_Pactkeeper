@@ -1,13 +1,24 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
+/// <summary>
+/// FN-18: PlayMode UI Prefab Runtime & Overlay Lifecycle Verification
+/// Runs real Unity frame loops (IEnumerator / yield return null) on core UI prefabs
+/// without requiring Backend HTTP servers or active multiplayer networking.
+/// </summary>
 public class PlayModeTests
 {
     private Camera _testCamera;
+    private GameObject _canvasGo;
     private TutorialSpotlightView _spotlight;
     private TutorialDialogBoxUI _dialog;
+    private HoverTooltipUI _tooltip;
+    private CombatActionNoticeUI _notice;
+    private QuestRewardToastUI _toast;
 
     [SetUp]
     public void SetUp()
@@ -22,16 +33,17 @@ public class PlayModeTests
     [TearDown]
     public void TearDown()
     {
-        if (_spotlight != null)
-            Object.Destroy(_spotlight.gameObject);
-        if (_dialog != null)
-            Object.Destroy(_dialog.gameObject);
-        if (_testCamera != null)
-            Object.Destroy(_testCamera.gameObject);
+        if (_spotlight != null) Object.Destroy(_spotlight.gameObject);
+        if (_dialog != null) Object.Destroy(_dialog.gameObject);
+        if (_tooltip != null) Object.Destroy(_tooltip.gameObject);
+        if (_notice != null) Object.Destroy(_notice.gameObject);
+        if (_toast != null) Object.Destroy(_toast.gameObject);
+        if (_canvasGo != null) Object.Destroy(_canvasGo);
+        if (_testCamera != null) Object.Destroy(_testCamera.gameObject);
     }
 
     [UnityTest]
-    public IEnumerator TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly()
+    public IEnumerator FN18_TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly()
     {
         var prefab = Resources.Load<TutorialSpotlightView>(TutorialSpotlightView.ResourcePrefabPath);
         Assert.IsNotNull(prefab, "Missing TutorialSpotlight.prefab.");
@@ -54,7 +66,7 @@ public class PlayModeTests
     }
 
     [UnityTest]
-    public IEnumerator TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly()
+    public IEnumerator FN18_TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly()
     {
         var prefab = Resources.Load<TutorialDialogBoxUI>("UI/TutorialDialogBox");
         Assert.IsNotNull(prefab, "Missing TutorialDialogBox.prefab.");
@@ -79,5 +91,108 @@ public class PlayModeTests
         _dialog.Hide();
         yield return null;
         Assert.IsFalse(_dialog.IsVisible);
+    }
+
+    [UnityTest]
+    public IEnumerator FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly()
+    {
+        _canvasGo = new GameObject("TestLoadingCanvas", typeof(RectTransform), typeof(Canvas));
+        var canvas = _canvasGo.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        yield return null;
+
+        var view = ComponentLoadingView.Show(_canvasGo.transform, "Fetching Roster", compact: false, dimBackground: true);
+        yield return null;
+
+        Assert.IsNotNull(view, "ComponentLoadingView.Show should instantiate prefab.");
+        Assert.IsTrue(view.gameObject.activeSelf);
+        Assert.AreSame(_canvasGo.transform, view.transform.parent);
+
+        ComponentLoadingView.HideImmediate(_canvasGo.transform);
+        yield return null;
+
+        Assert.IsFalse(view.gameObject.activeSelf);
+    }
+
+    [UnityTest]
+    public IEnumerator FN18_HoverTooltipUI_PrefabLifecycle_NonBlockingRaycastsAndOwnerHide()
+    {
+        var prefab = Resources.Load<HoverTooltipUI>("UI/HoverTooltip");
+        Assert.IsNotNull(prefab, "Missing UI/HoverTooltip.prefab.");
+
+        _tooltip = Object.Instantiate(prefab);
+        yield return null;
+
+        var cg = _tooltip.GetComponentInChildren<CanvasGroup>(true);
+        Assert.IsNotNull(cg, "HoverTooltipUI must have a CanvasGroup.");
+        Assert.IsFalse(cg.blocksRaycasts, "Tooltip must never block raycasts.");
+        Assert.IsFalse(cg.interactable, "Tooltip must not be interactable.");
+
+        var canvas = _tooltip.GetComponent<Canvas>();
+        Assert.IsNotNull(canvas);
+        Assert.Less(canvas.sortingOrder, 960, "Tooltip sortingOrder must stay below TutorialDialogBox (960+).");
+
+        // Exercise internal show + owner-guarded hide cleanly even in -batchmode
+        var ownerA = new object();
+        var ownerB = new object();
+        var data = new TooltipData { Title = "Dagger", BadgeText = "DELAYED", BodyText = "Deals 1 DMG." };
+        var showInternal = typeof(HoverTooltipUI).GetMethod("ShowInternal", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(showInternal);
+        showInternal.Invoke(_tooltip, new object[] { ownerA, (System.Func<TooltipData>)(() => data), 0f, true });
+        yield return null;
+
+        Assert.IsTrue(HoverTooltipUI.IsVisible);
+
+        HoverTooltipUI.HideIfOwner(ownerB);
+        yield return null;
+        Assert.IsTrue(HoverTooltipUI.IsVisible, "HideIfOwner with wrong owner must not dismiss tooltip.");
+
+        HoverTooltipUI.HideIfOwner(ownerA);
+        yield return null;
+        Assert.IsFalse(HoverTooltipUI.IsVisible, "HideIfOwner with matching owner must dismiss tooltip.");
+    }
+
+    [UnityTest]
+    public IEnumerator FN18_CombatActionNoticeUI_ShowInternalAndHide_TransitionsCleanly()
+    {
+        var prefab = Resources.Load<CombatActionNoticeUI>("UI/CombatActionNotice");
+        Assert.IsNotNull(prefab, "Missing UI/CombatActionNotice.prefab.");
+
+        _notice = Object.Instantiate(prefab);
+        yield return null;
+
+        var showInternal = typeof(CombatActionNoticeUI).GetMethod("ShowInternal", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(showInternal);
+        showInternal.Invoke(_notice, new object[] { "Not enough SP", CombatNoticeTone.Error, false });
+        yield return null;
+
+        var playingField = typeof(CombatActionNoticeUI).GetField("_isPlaying", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsTrue((bool)playingField.GetValue(_notice));
+
+        CombatActionNoticeUI.Hide();
+        yield return null;
+        Assert.IsFalse((bool)playingField.GetValue(_notice));
+    }
+
+    [UnityTest]
+    public IEnumerator FN18_QuestRewardToastUI_ShowInternalAndHide_TransitionsCleanly()
+    {
+        var prefab = Resources.Load<QuestRewardToastUI>("UI/QuestRewardToast");
+        Assert.IsNotNull(prefab, "Missing UI/QuestRewardToast.prefab.");
+
+        _toast = Object.Instantiate(prefab);
+        yield return null;
+
+        var showInternal = typeof(QuestRewardToastUI).GetMethod("ShowInternal", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(showInternal);
+        showInternal.Invoke(_toast, new object[] { "+500 Gems", "First Victory", null, null, "REWARD CLAIMED!" });
+        yield return null;
+
+        var playingField = typeof(QuestRewardToastUI).GetField("_isPlaying", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsTrue((bool)playingField.GetValue(_toast));
+
+        QuestRewardToastUI.Hide();
+        yield return null;
+        Assert.IsFalse((bool)playingField.GetValue(_toast));
     }
 }
