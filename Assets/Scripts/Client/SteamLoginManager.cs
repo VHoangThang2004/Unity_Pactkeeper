@@ -13,25 +13,41 @@ public class SteamLoginManager : MonoBehaviour
     private bool steamInitialized = false;
 
     // -------------------------------------------------------
-    // Init
+    // Init (Lazy — never blocks 1_Login Main Thread on Awake)
     // -------------------------------------------------------
 
-    void Awake()
+    private bool EnsureSteamInitialized()
     {
-        if (!SteamAPI.Init())
-        {
-            Debug.LogError("[SteamLogin] SteamAPI.Init() failed! Is Steam running?");
-            return;
-        }
+        if (steamInitialized)
+            return true;
 
-        steamInitialized = true;
-        Debug.Log("[SteamLogin] Steam initialized.");
+        try
+        {
+            if (!SteamAPI.Init())
+            {
+                Debug.LogWarning("[SteamLogin] SteamAPI.Init() failed! Is Steam running?");
+                return false;
+            }
+
+            steamInitialized = true;
+            Debug.Log("[SteamLogin] Steam initialized lazily.");
+            return true;
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogWarning($"[SteamLogin] SteamAPI.Init() exception: {ex.Message}");
+            return false;
+        }
     }
 
     void OnDestroy()
     {
         if (steamInitialized)
-            SteamAPI.Shutdown();
+        {
+            steamInitialized = false;
+            try { SteamAPI.Shutdown(); }
+            catch (System.Exception) { }
+        }
     }
 
     // -------------------------------------------------------
@@ -40,9 +56,9 @@ public class SteamLoginManager : MonoBehaviour
 
     public void OnClickSteamLogin()
     {
-        if (!steamInitialized)
+        if (!EnsureSteamInitialized())
         {
-            Debug.LogError("[SteamLogin] Steam not initialized!");
+            Debug.LogError("[SteamLogin] Steam not initialized! Please launch Steam and try again.");
             return;
         }
 

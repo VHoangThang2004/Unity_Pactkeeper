@@ -31,7 +31,11 @@ public class PatternInfo : MonoBehaviour
             Destroy(cellListContainer.GetChild(i).gameObject);
 
         Color32 activeColor = isTargetPattern ? RangeBlueColor : AoeEmberColor;
-        Sprite cellSprite = GetOrCreateBorderedCellSprite();
+        Sprite pixelEmpty = PactkeeperUISpriteKit.GridCellEmpty;
+        Sprite pixelSelf  = PactkeeperUISpriteKit.GridCellSelf;
+        Sprite pixelActive = isTargetPattern ? PactkeeperUISpriteKit.GridCellRange : PactkeeperUISpriteKit.GridCellAoE;
+        bool usePixelCells = pixelEmpty != null && pixelSelf != null && pixelActive != null;
+        Sprite fallbackSprite = usePixelCells ? null : GetOrCreateBorderedCellSprite();
 
         const int size = 7;
         const int center = size / 2; // 3
@@ -52,8 +56,6 @@ public class PatternInfo : MonoBehaviour
                 var img = go.GetComponent<Image>();
                 if (img != null)
                 {
-                    img.sprite = cellSprite;
-                    img.type = Image.Type.Sliced;
                     img.raycastTarget = false;
                     cells.Add(img);
 
@@ -61,20 +63,43 @@ public class PatternInfo : MonoBehaviour
                     int offsetY = row - center;
                     bool inPattern = patternSet.Contains(new Vector2Int(offsetX, offsetY));
 
-                    if (isCenter)
+                    if (usePixelCells)
                     {
-                        // Self / Caster origin cell always stands out in antique gold
-                        img.color = SelfGoldColor;
-                        var mark = go.transform.Find("TargetMark")?.GetComponent<Image>();
-                        if (mark != null)
+                        img.type = Image.Type.Simple;
+                        img.color = Color.white;
+                        if (isCenter)
                         {
-                            mark.raycastTarget = false;
-                            mark.color = inPattern ? activeColor : new Color32(0x1B, 0x14, 0x0E, 0xD8);
+                            img.sprite = pixelSelf;
+                            var mark = go.transform.Find("TargetMark")?.GetComponent<Image>();
+                            if (mark != null)
+                            {
+                                mark.raycastTarget = false;
+                                mark.color = inPattern ? activeColor : new Color32(0x1B, 0x14, 0x0E, 0x00);
+                            }
+                        }
+                        else
+                        {
+                            img.sprite = inPattern ? pixelActive : pixelEmpty;
                         }
                     }
                     else
                     {
-                        img.color = inPattern ? activeColor : EmptyCellFillColor;
+                        img.sprite = fallbackSprite;
+                        img.type = Image.Type.Sliced;
+                        if (isCenter)
+                        {
+                            img.color = SelfGoldColor;
+                            var mark = go.transform.Find("TargetMark")?.GetComponent<Image>();
+                            if (mark != null)
+                            {
+                                mark.raycastTarget = false;
+                                mark.color = inPattern ? activeColor : new Color32(0x1B, 0x14, 0x0E, 0xD8);
+                            }
+                        }
+                        else
+                        {
+                            img.color = inPattern ? activeColor : EmptyCellFillColor;
+                        }
                     }
                 }
             }
@@ -97,7 +122,7 @@ public class PatternInfo : MonoBehaviour
         rt.anchorMin = new Vector2(0f, 0f);
         rt.anchorMax = new Vector2(1f, 0f);
         rt.pivot     = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0f, -6f);
+        rt.anchoredPosition = new Vector2(0f, -20f);
         rt.sizeDelta = new Vector2(0f, 24f);
 
         var hlg = _legendRoot.GetComponent<HorizontalLayoutGroup>();
@@ -131,13 +156,25 @@ public class PatternInfo : MonoBehaviour
         var swatch = new GameObject("Swatch", typeof(RectTransform), typeof(Image), typeof(Outline));
         swatch.transform.SetParent(chip.transform, false);
         var srt = swatch.GetComponent<RectTransform>();
-        srt.sizeDelta = new Vector2(13f, 13f);
+        srt.sizeDelta = new Vector2(14f, 14f);
         var sImg = swatch.GetComponent<Image>();
-        sImg.color = swatchColor;
+        Sprite swatchSpr = labelText == "Self" ? PactkeeperUISpriteKit.GridCellSelf
+            : labelText == "Range" ? PactkeeperUISpriteKit.GridCellRange
+            : PactkeeperUISpriteKit.GridCellAoE;
+        if (swatchSpr != null)
+        {
+            sImg.sprite = swatchSpr;
+            sImg.color = Color.white;
+            swatch.GetComponent<Outline>().enabled = false;
+        }
+        else
+        {
+            sImg.color = swatchColor;
+            var sOut = swatch.GetComponent<Outline>();
+            sOut.effectColor = EmptyCellBorderColor;
+            sOut.effectDistance = new Vector2(1f, -1f);
+        }
         sImg.raycastTarget = false;
-        var sOut = swatch.GetComponent<Outline>();
-        sOut.effectColor = EmptyCellBorderColor;
-        sOut.effectDistance = new Vector2(1f, -1f);
 
         var lbl = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
         lbl.transform.SetParent(chip.transform, false);

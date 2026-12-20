@@ -423,7 +423,10 @@ public class SettingRemakeManager : MonoBehaviour
         rect.offsetMax = Vector2.zero;
 
         Image image = outsideClick.AddComponent<Image>();
-        image.color = new Color(0f, 0f, 0f, 0f);
+        bool panelHasAnimatorScrim = panel.GetComponent<PanelAnimator>() != null && panel.transform.parent.GetComponent<Canvas>() != null;
+        image.color = panelHasAnimatorScrim
+            ? new Color(0f, 0f, 0f, 0f)
+            : new Color32(0x08, 0x06, 0x0A, 0xBF); // Unified 75% dark translucent scrim when panel has no PanelAnimator
 
         Button button = outsideClick.AddComponent<Button>();
         button.transition = Selectable.Transition.None;
@@ -435,6 +438,7 @@ public class SettingRemakeManager : MonoBehaviour
         group.interactable = false;
 
         outsideClick.transform.SetSiblingIndex(panel.transform.GetSiblingIndex());
+        outsideClick.SetActive(false);
     }
 
     void SetOutsideClick(bool open)
@@ -442,10 +446,16 @@ public class SettingRemakeManager : MonoBehaviour
         if (outsideClick == null || panel == null)
             return;
 
-        outsideClick.transform.SetSiblingIndex(panel.transform.GetSiblingIndex());
+        outsideClick.SetActive(open);
+        if (open)
+        {
+            outsideClick.transform.SetAsLastSibling();
+            panel.transform.SetAsLastSibling();
+        }
         CanvasGroup group = outsideClick.GetComponent<CanvasGroup>();
         if (group == null)
             return;
+        group.alpha = open ? 1f : 0f;
         group.blocksRaycasts = open;
         group.interactable = open;
     }

@@ -159,4 +159,36 @@ public class EditModeTests
         var prefab = Resources.Load<TutorialDialogBoxUI>("UI/TutorialDialogBox");
         Assert.IsNotNull(prefab, "Missing TutorialDialogBox.prefab in Resources/UI.");
     }
+
+    [Test]
+    public void PixelUIPrefabs_AllSixLoadCleanlyWithValidBindings()
+    {
+        var rankWidget = Resources.Load<RankingProgressWidgetView>(RankingProgressWidgetView.ResourcePrefabPath);
+        Assert.IsNotNull(rankWidget, "Missing RankingProgressWidget.prefab");
+        Assert.IsNotNull(rankWidget.ProgressFillImage);
+        Assert.IsNotNull(rankWidget.NextTierBadgeImage);
+
+        var switcher = Resources.Load<UnitConfigSwitcherBarView>(UnitConfigSwitcherBarView.ResourcePrefabPath);
+        Assert.IsNotNull(switcher, "Missing UnitConfigSwitcherBar.prefab");
+        Assert.IsNotNull(switcher.PrevButton);
+        Assert.IsNotNull(switcher.NextButton);
+
+        var infoPill = Resources.Load<GachaBadgeView>(GachaBadgeView.InfoPillPrefabPath);
+        Assert.IsNotNull(infoPill, "Missing GachaInfoPill.prefab");
+        Assert.IsNotNull(infoPill.BackgroundImage);
+
+        var ribbon = Resources.Load<GachaBadgeView>(GachaBadgeView.RibbonBadgePrefabPath);
+        Assert.IsNotNull(ribbon, "Missing GachaRibbonBadge.prefab");
+        Assert.IsNotNull(ribbon.BackgroundImage);
+
+        var unitPreview = Resources.Load<UnitListPreviewPanelView>(UnitListPreviewPanelView.ResourcePrefabPath);
+        Assert.IsNotNull(unitPreview, "Missing UnitListPreviewPanel.prefab");
+        Assert.IsNotNull(unitPreview.DeployToggleButton);
+        Assert.IsNotNull(unitPreview.ConfigureButton);
+
+        var gachaModal = Resources.Load<GachaUnitPreviewModalView>(GachaUnitPreviewModalView.ResourcePrefabPath);
+        Assert.IsNotNull(gachaModal, "Missing GachaUnitPreviewModal.prefab");
+        Assert.IsNotNull(gachaModal.CloseButton);
+        Assert.IsNotNull(gachaModal.PatternGridContainer);
+    }
 }

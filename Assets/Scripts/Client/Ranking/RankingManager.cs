@@ -475,7 +475,7 @@ public class RankingManager : MonoBehaviour
                 if (outline != null)
                 {
                     outline.enabled = true;
-                    outline.effectColor = Color.yellow;
+                    outline.effectColor = new Color32(0xE8, 0xC1, 0x5A, 0xFF);
                 }
             }
         }

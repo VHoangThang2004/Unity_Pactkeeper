@@ -71,6 +71,7 @@ public class GachaUnitPreviewModal : MonoBehaviour
     private GameObject _rootObj;
     private Canvas _parentCanvas;
     private bool _built;
+    private bool _usingPrefabView;
 
     // Multi-unit switcher
     private List<ShowcaseUnitModel> _units = new();
@@ -146,8 +147,8 @@ public class GachaUnitPreviewModal : MonoBehaviour
             _unitStageImage.color = Color.white;
         }
 
-        // Gentle pedestal ambient glow & idle breathing when not mid-attack lunge
-        if (_pedestalGlow != null)
+        // Gentle pedestal ambient glow (skip fading when using crisp opaque pixel-art stone pedestal Prefab)
+        if (!_usingPrefabView && _pedestalGlow != null)
         {
             float a = 0.45f + 0.14f * Mathf.Sin(Time.unscaledTime * 2.4f);
             Color c = _pedestalGlow.color;
@@ -247,9 +248,11 @@ public class GachaUnitPreviewModal : MonoBehaviour
         else
             ClearSkillInspector();
 
-        // Pedestal accent tint based on class
+        // Pedestal accent tint based on class (keep crisp stone pedestal white in Prefab view)
         if (_pedestalGlow != null)
-            _pedestalGlow.color = new Color(accent.r / 255f, accent.g / 255f, accent.b / 255f, 0.55f);
+            _pedestalGlow.color = _usingPrefabView
+                ? Color.white
+                : new Color(accent.r / 255f, accent.g / 255f, accent.b / 255f, 0.55f);
 
         SpawnOffscreenActor(model);
         PlayIdleShowcase();
@@ -435,8 +438,16 @@ public class GachaUnitPreviewModal : MonoBehaviour
         for (int i = 0; i < _skillTabBgs.Count; i++)
         {
             bool active = i == index;
-            _skillTabBgs[i].color = active ? new Color32(0x3B, 0x2A, 0x1A, 0xFA) : InsetBgColor;
-            _skillTabBorders[i].effectColor = active ? GoldBrightColor : BronzeBorderColor;
+            if (_usingPrefabView)
+            {
+                _skillTabBgs[i].color = active ? Color.white : new Color32(0xC2, 0xB4, 0xA4, 0xFF);
+            }
+            else
+            {
+                _skillTabBgs[i].color = active ? new Color32(0x3B, 0x2A, 0x1A, 0xFA) : InsetBgColor;
+                if (i < _skillTabBorders.Count && _skillTabBorders[i] != null)
+                    _skillTabBorders[i].effectColor = active ? GoldBrightColor : BronzeBorderColor;
+            }
         }
 
         var sk = model.skills[index];
@@ -465,6 +476,12 @@ public class GachaUnitPreviewModal : MonoBehaviour
         if (aoeCells != null)
             foreach (var c in aoeCells) aoeSet.Add(c);
 
+        Sprite pixelEmpty = PactkeeperUISpriteKit.GridCellEmpty;
+        Sprite pixelSelf  = PactkeeperUISpriteKit.GridCellSelf;
+        Sprite pixelRange = PactkeeperUISpriteKit.GridCellRange;
+        Sprite pixelAoe   = PactkeeperUISpriteKit.GridCellAoE;
+        bool usePixelCells = pixelEmpty != null && pixelSelf != null && pixelRange != null && pixelAoe != null;
+
         for (int row = 0; row < 5; row++)
         {
             for (int col = 0; col < 5; col++)
@@ -476,14 +493,29 @@ public class GachaUnitPreviewModal : MonoBehaviour
                 int oy = 2 - row;
                 var offset = new Vector2Int(ox, oy);
 
-                if (ox == 0 && oy == 0)
-                    img.color = PatternSelfGold;
-                else if (aoeSet.Contains(offset) && !targetSet.Contains(offset))
-                    img.color = PatternAoeEmber;
-                else if (targetSet.Contains(offset))
-                    img.color = PatternRangeBlue;
+                if (usePixelCells)
+                {
+                    img.color = Color.white;
+                    if (ox == 0 && oy == 0)
+                        img.sprite = pixelSelf;
+                    else if (aoeSet.Contains(offset) && !targetSet.Contains(offset))
+                        img.sprite = pixelAoe;
+                    else if (targetSet.Contains(offset))
+                        img.sprite = pixelRange;
+                    else
+                        img.sprite = pixelEmpty;
+                }
                 else
-                    img.color = PatternEmptyFill;
+                {
+                    if (ox == 0 && oy == 0)
+                        img.color = PatternSelfGold;
+                    else if (aoeSet.Contains(offset) && !targetSet.Contains(offset))
+                        img.color = PatternAoeEmber;
+                    else if (targetSet.Contains(offset))
+                        img.color = PatternRangeBlue;
+                    else
+                        img.color = PatternEmptyFill;
+                }
             }
         }
     }
@@ -496,6 +528,104 @@ public class GachaUnitPreviewModal : MonoBehaviour
     {
         _built = true;
 
+        var prefab = Resources.Load<GachaUnitPreviewModalView>(GachaUnitPreviewModalView.ResourcePrefabPath);
+        if (prefab != null)
+        {
+            _usingPrefabView = true;
+            var view = Instantiate(prefab, _parentCanvas.transform);
+            view.name = "GachaUnitPreviewModal_Root";
+            var rt = view.GetComponent<RectTransform>();
+            if (rt != null)
+                rt.localScale = Vector3.one;
+
+            _rootObj = view.gameObject;
+            if (view.BackdropCloseButton != null)
+                view.BackdropCloseButton.onClick.AddListener(Close);
+            if (view.CloseButton != null)
+                view.CloseButton.onClick.AddListener(Close);
+
+            _switcherBar = view.SwitcherBar;
+            _switcherCounter = view.SwitcherCounterText;
+            if (view.PrevUnitButton != null)
+                view.PrevUnitButton.onClick.AddListener(() => { _currentIndex = (_currentIndex - 1 + _units.Count) % _units.Count; BindCurrentUnit(); });
+            if (view.NextUnitButton != null)
+                view.NextUnitButton.onClick.AddListener(() => { _currentIndex = (_currentIndex + 1) % _units.Count; BindCurrentUnit(); });
+
+            _pedestalGlow = view.PedestalImage;
+            _unitStageImage = view.UnitPortraitImage;
+            _portraitBasePos = _unitStageImage != null ? _unitStageImage.rectTransform.anchoredPosition : new Vector2(0f, 34f);
+
+            _vfxBurstImage = view.VfxBurstImage;
+            if (_vfxBurstImage != null)
+            {
+                _vfxBurstImage.sprite = GetOrCreateSlashVfxSprite();
+                _vfxBurstImage.gameObject.SetActive(false);
+            }
+            _stageActionStatus = view.StanceLabelText;
+            _idleBtn = view.IdleButton;
+            if (_idleBtn != null) _idleBtn.onClick.AddListener(PlayIdleShowcase);
+            _testSkillBtn = view.TestSkillButton;
+            if (_testSkillBtn != null) _testSkillBtn.onClick.AddListener(PlayTestSkillShowcase);
+
+            _nameText = view.NameText;
+            _classBadgeBorder = null;
+            _classBadgeText = null;
+            _starsText = view.StarsText;
+            _archetypeText = view.ArchetypeText;
+
+            _hpFill = null; _hpVal = view.HpValueText;
+            _spdFill = null; _spdVal = view.SpeedValueText;
+            _spFill = null; _spVal = view.SpValueText;
+
+            _passiveTitle = view.PassiveTitleText;
+            _passiveDesc = view.PassiveDescText;
+
+            _skillTabButtons.Clear();
+            _skillTabBgs.Clear();
+            _skillTabBorders.Clear();
+            _skillTabIcons.Clear();
+            _skillTabNames.Clear();
+            _skillTabBadges.Clear();
+            if (view.SkillSlotButtons != null)
+            {
+                for (int i = 0; i < view.SkillSlotButtons.Length; i++)
+                {
+                    int idx = i;
+                    var btn = view.SkillSlotButtons[i];
+                    if (btn != null) btn.onClick.AddListener(() => SelectSkillTab(idx));
+                    _skillTabButtons.Add(btn);
+                    _skillTabBgs.Add(view.SkillSlotBgs != null && i < view.SkillSlotBgs.Length ? view.SkillSlotBgs[i] : null);
+                    _skillTabBorders.Add(null);
+                    _skillTabIcons.Add(view.SkillSlotIcons != null && i < view.SkillSlotIcons.Length ? view.SkillSlotIcons[i] : null);
+                    _skillTabNames.Add(view.SkillSlotNames != null && i < view.SkillSlotNames.Length ? view.SkillSlotNames[i] : null);
+                    _skillTabBadges.Add(view.SkillSlotBadges != null && i < view.SkillSlotBadges.Length ? view.SkillSlotBadges[i] : null);
+                }
+            }
+
+            _selectedSkillTitle = view.SelectedSkillTitleText;
+            _selectedSkillDesc = view.SelectedSkillDescText;
+
+            if (view.PatternGridContainer != null)
+            {
+                Sprite emptyCellSpr = PactkeeperUISpriteKit.GridCellEmpty;
+                for (int r = 0; r < 5; r++)
+                {
+                    for (int c = 0; c < 5; c++)
+                    {
+                        var cellObj = new GameObject($"Cell_{r}_{c}", typeof(RectTransform), typeof(Image));
+                        cellObj.transform.SetParent(view.PatternGridContainer, false);
+                        var cImg = cellObj.GetComponent<Image>();
+                        cImg.sprite = emptyCellSpr;
+                        cImg.color = emptyCellSpr != null ? Color.white : PatternEmptyFill;
+                        cImg.raycastTarget = false;
+                        _patternCells[r, c] = cImg;
+                    }
+                }
+            }
+            return;
+        }
+
+        // Fallback if prefab is missing
         _rootObj = new GameObject("GachaUnitPreviewModal_Root", typeof(RectTransform), typeof(Image), typeof(Button));
         _rootObj.transform.SetParent(_parentCanvas.transform, false);
         var rootRt = _rootObj.GetComponent<RectTransform>();

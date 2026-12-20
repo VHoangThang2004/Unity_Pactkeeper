@@ -1821,7 +1821,7 @@ public class GachaManager : MonoBehaviour
         if (gameFont != null) bannerTitleText.font = gameFont;
         bannerTitleText.fontSize = 32;
         bannerTitleText.alignment = TextAlignmentOptions.Left;
-        bannerTitleText.color = Color.yellow;
+        bannerTitleText.color = new Color32(0xE8, 0xC1, 0x5A, 0xFF);
 
         GameObject descGo = new GameObject("BannerDesc", typeof(RectTransform));
         descGo.transform.SetParent(detailPanelGo.transform, false);
@@ -1932,7 +1932,7 @@ public class GachaManager : MonoBehaviour
         if (gameFont != null) titleText.font = gameFont;
         titleText.text = Loc.Get(LocTables.Gacha, LocKeys.Gacha.BannerDropRates);
         titleText.fontSize = 24;
-        titleText.color = Color.yellow;
+        titleText.color = new Color32(0xE8, 0xC1, 0x5A, 0xFF);
         titleText.alignment = TextAlignmentOptions.Center;
 
         // Create Scroll View container
@@ -2031,7 +2031,7 @@ public class GachaManager : MonoBehaviour
         if (gameFont != null) titleText.font = gameFont;
         titleText.text = Loc.Get(LocTables.Gacha, LocKeys.Gacha.RecruitmentResults);
         titleText.fontSize = 42;
-        titleText.color = Color.yellow;
+        titleText.color = new Color32(0xE8, 0xC1, 0x5A, 0xFF);
         titleText.alignment = TextAlignmentOptions.Center;
 
         GameObject gridGo = new GameObject("ResultsGrid", typeof(RectTransform));
@@ -2117,7 +2117,7 @@ public class GachaManager : MonoBehaviour
         if (gameFont != null) titleText.font = gameFont;
         titleText.text = Loc.Get(LocTables.Gacha, LocKeys.Gacha.Notice);
         titleText.fontSize = 24;
-        titleText.color = Color.yellow;
+        titleText.color = new Color32(0xE8, 0xC1, 0x5A, 0xFF);
         titleText.alignment = TextAlignmentOptions.Center;
 
         GameObject textGo = new GameObject("ContentText", typeof(RectTransform));

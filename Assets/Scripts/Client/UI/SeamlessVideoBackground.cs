@@ -1,11 +1,14 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Video;
 
 /// <summary>
-/// Plays a pre-crossfaded, circularly seamless BT.709 background VideoClip on a UI RawImage
-/// using native hardware looping (zero runtime seeking or pausing, preventing WMF decoder stalls).
-/// Fades smoothly over the underlying static background sprite once the first video frame is ready.
+/// Plays a pre-crossfaded, circularly seamless background VideoClip on a UI RawImage
+/// using native looping without audio-clock stalls or frame-drop jumps.
+/// Defers GPU RenderTexture creation + Prepare() past the initial scene-load spike frames,
+/// keeps the underlying static background sprite visible with zero black flash, and fades
+/// the video in smoothly only once playback has stabilized across several decoded frames.
 /// </summary>
 [DisallowMultipleComponent]
 public class SeamlessVideoBackground : MonoBehaviour
@@ -18,17 +21,39 @@ public class SeamlessVideoBackground : MonoBehaviour
     [SerializeField] private float initialFadeInDuration = 0.25f;
     [SerializeField] private Vector2Int fallbackResolution = new Vector2Int(1280, 720);
 
+    [Header("Startup Hitch Prevention")]
+    [Tooltip("Frames to wait after Start() before creating the RenderTexture and calling Prepare(), avoiding scene-load spikes.")]
+    [SerializeField] private int startupDelayFrames = 3;
+    [Tooltip("Consecutive decoded frames required before starting the smooth fade-in over the static background sprite.")]
+    [SerializeField] private int stableFramesBeforeFade = 4;
+
     private RawImage _rawView;
     private VideoPlayer _videoPlayer;
     private RenderTexture _renderTexture;
+    private Coroutine _startupRoutine;
 
-    private bool _firstFrameReady;
+    private bool _videoReadyToFade;
+    private int _decodedFrameCount;
     private float _fadeInElapsed;
 
     private void Start()
     {
         if (Application.isBatchMode || videoClip == null)
             return;
+
+        // Keep static background sprite underneath visible while we skip initial load spike frames
+        _startupRoutine = StartCoroutine(DeferredInitializeRoutine());
+    }
+
+    private IEnumerator DeferredInitializeRoutine()
+    {
+        int waitFrames = Mathf.Max(1, startupDelayFrames);
+        for (int i = 0; i < waitFrames; i++)
+            yield return null;
+
+        _startupRoutine = null;
+        if (videoClip == null)
+            yield break;
 
         int width = videoClip.width > 0 ? (int)videoClip.width : fallbackResolution.x;
         int height = videoClip.height > 0 ? (int)videoClip.height : fallbackResolution.y;
@@ -68,12 +93,18 @@ public class SeamlessVideoBackground : MonoBehaviour
         _videoPlayer.aspectRatio = VideoAspectRatio.Stretch;
         _videoPlayer.isLooping = true;
         _videoPlayer.waitForFirstFrame = true;
-        _videoPlayer.skipOnDrop = true;
+        _videoPlayer.skipOnDrop = false;
         _videoPlayer.playbackSpeed = 1f;
-        _videoPlayer.audioOutputMode = muteVideoAudio ? VideoAudioOutputMode.None : VideoAudioOutputMode.Direct;
+        _videoPlayer.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
+        // Disable audio track synchronization completely to prevent audio-clock stalls on loop wrap
+        _videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
+
+        _decodedFrameCount = 0;
+        _videoReadyToFade = false;
+        _fadeInElapsed = 0f;
 
         _videoPlayer.sendFrameReadyEvents = true;
-        _videoPlayer.frameReady += OnFirstFrameReady;
+        _videoPlayer.frameReady += OnVideoFrameReady;
         _videoPlayer.prepareCompleted += OnPrepareCompleted;
         _videoPlayer.errorReceived += OnVideoError;
         _videoPlayer.Prepare();
@@ -81,14 +112,21 @@ public class SeamlessVideoBackground : MonoBehaviour
 
     private void OnPrepareCompleted(VideoPlayer source)
     {
-        source.Play();
+        if (source != null)
+            source.Play();
     }
 
-    private void OnFirstFrameReady(VideoPlayer source, long frameIdx)
+    private void OnVideoFrameReady(VideoPlayer source, long frameIdx)
     {
-        source.frameReady -= OnFirstFrameReady;
+        _decodedFrameCount++;
+        int requiredFrames = Mathf.Max(1, stableFramesBeforeFade);
+        if (_decodedFrameCount < requiredFrames)
+            return;
+
+        // Playback has stabilized -> detach per-frame event for zero runtime overhead and reveal smoothly
+        source.frameReady -= OnVideoFrameReady;
         source.sendFrameReadyEvents = false;
-        _firstFrameReady = true;
+        _videoReadyToFade = true;
         _fadeInElapsed = 0f;
     }
 
@@ -99,7 +137,7 @@ public class SeamlessVideoBackground : MonoBehaviour
 
     private void Update()
     {
-        if (!_firstFrameReady || _rawView == null)
+        if (!_videoReadyToFade || _rawView == null)
             return;
 
         if (_fadeInElapsed < initialFadeInDuration)
@@ -122,9 +160,15 @@ public class SeamlessVideoBackground : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (_startupRoutine != null)
+        {
+            StopCoroutine(_startupRoutine);
+            _startupRoutine = null;
+        }
+
         if (_videoPlayer != null)
         {
-            _videoPlayer.frameReady -= OnFirstFrameReady;
+            _videoPlayer.frameReady -= OnVideoFrameReady;
             _videoPlayer.prepareCompleted -= OnPrepareCompleted;
             _videoPlayer.errorReceived -= OnVideoError;
             _videoPlayer.sendFrameReadyEvents = false;

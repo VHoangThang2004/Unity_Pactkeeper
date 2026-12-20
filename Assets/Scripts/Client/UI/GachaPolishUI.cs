@@ -230,8 +230,25 @@ public class GachaPolishUI : MonoBehaviour
                     _rotatingRays.Add(glowRt);
             }
 
-            // Only attach fallback NEW! badge if card is NOT using UnitGachaPrefab (which already has native diagonal Tag_New ribbon)
+            // Only attach fallback pixel rarity frame & NEW! badge if card is NOT using UnitGachaPrefab
+            // (UnitGachaPrefab already carries bespoke framed art + diagonal Tag_New ribbon)
             bool hasNativeBadge = cardGo.GetComponent<UnitGachaPrefab>() != null;
+            if (!hasNativeBadge && cardGo.transform.Find("PixelRarityFrame") == null)
+            {
+                var rFrameObj = new GameObject("PixelRarityFrame", typeof(RectTransform), typeof(Image));
+                rFrameObj.transform.SetParent(cardGo.transform, false);
+                rFrameObj.transform.SetAsLastSibling();
+                var rfRt = rFrameObj.GetComponent<RectTransform>();
+                rfRt.anchorMin = Vector2.zero;
+                rfRt.anchorMax = Vector2.one;
+                rfRt.offsetMin = new Vector2(-4f, -4f);
+                rfRt.offsetMax = new Vector2(4f, 4f);
+                var rfImg = rFrameObj.GetComponent<Image>();
+                rfImg.raycastTarget = false;
+                if (!PactkeeperUISpriteKit.ApplyRarityFrame(rfImg, rarityLevel, 0.45f))
+                    Destroy(rFrameObj);
+            }
+
             bool isNonGem = result.reward != null && !string.Equals(result.reward.type, "Gems", StringComparison.OrdinalIgnoreCase);
             if (!hasNativeBadge && isNonGem && !result.isDuplicate)
                 AttachNewCornerBadge(cardGo.transform);
@@ -351,6 +368,26 @@ public class GachaPolishUI : MonoBehaviour
     {
         if (cardTransform.Find("GachaNewCornerBadge") != null) return;
 
+        var prefab = Resources.Load<GachaBadgeView>(GachaBadgeView.RibbonBadgePrefabPath);
+        if (prefab != null)
+        {
+            var badge = Instantiate(prefab, cardTransform);
+            badge.name = "GachaNewCornerBadge";
+            badge.transform.SetAsLastSibling();
+            var brt = badge.GetComponent<RectTransform>();
+            if (brt != null)
+            {
+                brt.anchorMin = new Vector2(1f, 1f);
+                brt.anchorMax = new Vector2(1f, 1f);
+                brt.pivot     = new Vector2(1f, 1f);
+                brt.anchoredPosition = new Vector2(4f, 4f);
+                brt.sizeDelta = new Vector2(64f, 24f);
+                brt.localScale = Vector3.one;
+            }
+            badge.SetText("NEW!");
+            return;
+        }
+
         var obj = new GameObject("GachaNewCornerBadge", typeof(RectTransform), typeof(Image), typeof(Outline));
         obj.transform.SetParent(cardTransform, false);
         obj.transform.SetAsLastSibling();
@@ -410,6 +447,11 @@ public class GachaPolishUI : MonoBehaviour
 
         var buttons = backTf.GetComponents<Button>();
         for (int i = 1; i < buttons.Length; i++) Destroy(buttons[i]);
+        if (buttons.Length > 0 && buttons[0] != null)
+        {
+            buttons[0].transition = Selectable.Transition.ColorTint;
+            buttons[0].spriteState = default;
+        }
 
         var img = backTf.GetComponent<Image>();
         if (img != null)
@@ -498,7 +540,56 @@ public class GachaPolishUI : MonoBehaviour
         Transform detailsParent = _manager.bannerExpireTimeText.transform.parent;
         if (detailsParent == null) return;
 
-        // Top-right dark ribbon tag for banner timer (generous horizontal padding inside notched ends)
+        var pillPrefab = Resources.Load<GachaBadgeView>(GachaBadgeView.InfoPillPrefabPath);
+        if (pillPrefab != null)
+        {
+            // Top-right dark oak & gold pixel plaque for Banner Timer
+            var timerPill = Instantiate(pillPrefab, detailsParent);
+            timerPill.name = "BannerTimerRibbon";
+            var trtPill = timerPill.GetComponent<RectTransform>();
+            if (trtPill != null)
+            {
+                trtPill.anchorMin = new Vector2(1f, 1f);
+                trtPill.anchorMax = new Vector2(1f, 1f);
+                trtPill.pivot     = new Vector2(1f, 1f);
+                trtPill.anchoredPosition = new Vector2(-18f, -14f);
+                trtPill.sizeDelta = new Vector2(252f, 42f);
+                trtPill.localScale = Vector3.one;
+            }
+            if (timerPill.LabelText != null)
+                timerPill.LabelText.gameObject.SetActive(false);
+
+            _manager.bannerExpireTimeText.transform.SetParent(timerPill.transform, false);
+            var timerTextRt = _manager.bannerExpireTimeText.rectTransform;
+            timerTextRt.anchorMin = Vector2.zero; timerTextRt.anchorMax = Vector2.one;
+            timerTextRt.offsetMin = new Vector2(18f, 2f); timerTextRt.offsetMax = new Vector2(-18f, -2f);
+            _manager.bannerExpireTimeText.font = TMP_Settings.defaultFontAsset;
+            _manager.bannerExpireTimeText.fontSize = 15.5f;
+            _manager.bannerExpireTimeText.fontStyle = FontStyles.Bold;
+            _manager.bannerExpireTimeText.color = WarmCreamColor;
+            _manager.bannerExpireTimeText.alignment = TextAlignmentOptions.Center;
+            _manager.bannerExpireTimeText.textWrappingMode = TextWrappingModes.NoWrap;
+            _manager.bannerExpireTimeText.raycastTarget = false;
+
+            // Pity Counter pixel plaque tucked neatly beside Timer
+            var pityPill = Instantiate(pillPrefab, detailsParent);
+            pityPill.name = "PityCounterPill";
+            var prtPill = pityPill.GetComponent<RectTransform>();
+            if (prtPill != null)
+            {
+                prtPill.anchorMin = new Vector2(1f, 1f);
+                prtPill.anchorMax = new Vector2(1f, 1f);
+                prtPill.pivot     = new Vector2(1f, 1f);
+                prtPill.anchoredPosition = new Vector2(-280f, -14f);
+                prtPill.sizeDelta = new Vector2(316f, 42f);
+                prtPill.localScale = Vector3.one;
+            }
+            _pityCounterText = pityPill.LabelText;
+            pityPill.SetText("Guaranteed Featured: <color=#FFD966>0 / 50</color>");
+            return;
+        }
+
+        // Fallback if prefab is missing
         var ribbon = new GameObject("BannerTimerRibbon", typeof(RectTransform), typeof(Image), typeof(Outline));
         ribbon.transform.SetParent(detailsParent, false);
         var rrt = ribbon.GetComponent<RectTransform>();
@@ -610,7 +701,7 @@ public class GachaPolishUI : MonoBehaviour
 
     private Button FindPreviewButton()
     {
-        var all = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var all = FindObjectsByType<Button>(FindObjectsInactive.Include);
         foreach (var b in all)
             if (b != null && b.name == "PreviewButton") return b;
         return null;
@@ -717,35 +808,55 @@ public class GachaPolishUI : MonoBehaviour
         priceTmp.raycastTarget = false;
         ApplyDarkOutline(priceTmp);
 
-        // "SAVE 100" corner ribbon on Pull 10
+        // "SAVE 100" corner ribbon on Pull 10 (loaded from GachaRibbonBadge.prefab)
         if (addSaveRibbon)
         {
-            var rib = new GameObject("SaveRibbon", typeof(RectTransform), typeof(Image), typeof(Outline));
-            rib.transform.SetParent(btn.transform, false);
-            var rRt = rib.GetComponent<RectTransform>();
-            rRt.anchorMin = new Vector2(1f, 1f); rRt.anchorMax = new Vector2(1f, 1f); rRt.pivot = new Vector2(1f, 1f);
-            rRt.anchoredPosition = new Vector2(8f, 10f);
-            rRt.sizeDelta = new Vector2(96f, 24f);
-            var rBg = rib.GetComponent<Image>();
-            rBg.color = new Color32(0xB8, 0x24, 0x24, 0xFA);
-            rBg.raycastTarget = false;
-            var rOut = rib.GetComponent<Outline>();
-            rOut.effectColor = GoldBrightColor;
-            rOut.effectDistance = new Vector2(1.5f, -1.5f);
+            var ribPrefab = Resources.Load<GachaBadgeView>(GachaBadgeView.RibbonBadgePrefabPath);
+            if (ribPrefab != null)
+            {
+                var ribView = Instantiate(ribPrefab, btn.transform);
+                ribView.name = "SaveRibbon";
+                var rRt = ribView.GetComponent<RectTransform>();
+                if (rRt != null)
+                {
+                    rRt.anchorMin = new Vector2(1f, 1f);
+                    rRt.anchorMax = new Vector2(1f, 1f);
+                    rRt.pivot     = new Vector2(1f, 1f);
+                    rRt.anchoredPosition = new Vector2(8f, 10f);
+                    rRt.sizeDelta = new Vector2(98f, 26f);
+                    rRt.localScale = Vector3.one;
+                }
+                ribView.SetText("SAVE 100");
+            }
+            else
+            {
+                var rib = new GameObject("SaveRibbon", typeof(RectTransform), typeof(Image), typeof(Outline));
+                rib.transform.SetParent(btn.transform, false);
+                var rRt = rib.GetComponent<RectTransform>();
+                rRt.anchorMin = new Vector2(1f, 1f); rRt.anchorMax = new Vector2(1f, 1f); rRt.pivot = new Vector2(1f, 1f);
+                rRt.anchoredPosition = new Vector2(8f, 10f);
+                rRt.sizeDelta = new Vector2(96f, 24f);
+                var rBg = rib.GetComponent<Image>();
+                rBg.color = new Color32(0xB8, 0x24, 0x24, 0xFA);
+                rBg.raycastTarget = false;
+                var rOut = rib.GetComponent<Outline>();
+                rOut.effectColor = GoldBrightColor;
+                rOut.effectDistance = new Vector2(1.5f, -1.5f);
 
-            var rLbl = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-            rLbl.transform.SetParent(rib.transform, false);
-            var rlRt = rLbl.GetComponent<RectTransform>();
-            rlRt.anchorMin = Vector2.zero; rlRt.anchorMax = Vector2.one;
-            rlRt.offsetMin = Vector2.zero; rlRt.offsetMax = Vector2.zero;
-            var rTmp = rLbl.GetComponent<TextMeshProUGUI>();
-            rTmp.font = TMP_Settings.defaultFontAsset;
-            rTmp.text = "SAVE 100";
-            rTmp.fontSize = 13f;
-            rTmp.fontStyle = FontStyles.Bold;
-            rTmp.color = GoldBrightColor;
-            rTmp.alignment = TextAlignmentOptions.Center;
-            rTmp.raycastTarget = false;
+                var rLbl = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+                rLbl.transform.SetParent(rib.transform, false);
+                var rlRt = rLbl.GetComponent<RectTransform>();
+                rlRt.anchorMin = Vector2.zero; rlRt.anchorMax = Vector2.one;
+                rlRt.offsetMin = Vector2.zero; rlRt.offsetMax = Vector2.zero;
+                var rTmp = rLbl.GetComponent<TextMeshProUGUI>();
+                rTmp.font = TMP_Settings.defaultFontAsset;
+                rTmp.text = "SAVE 100";
+                rTmp.fontSize = 13f;
+                rTmp.fontStyle = FontStyles.Bold;
+                rTmp.color = GoldBrightColor;
+                rTmp.alignment = TextAlignmentOptions.Center;
+                rTmp.raycastTarget = false;
+            }
         }
     }
 

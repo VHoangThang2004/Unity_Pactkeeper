@@ -441,7 +441,7 @@ public class UnitContainer : MonoBehaviour
         }
 
         _miniStatStripObj.SetActive(true);
-        _miniStatText.text = $"<color=#FF8888>HP {hp}</color>  |  <color=#FFD275>SPD {speed}</color>";
+        _miniStatText.text = $"<color=#FF8888>HP {hp}</color>  -  <color=#FFD275>SPD {speed}</color>";
     }
 
     private void ConfigureClassBadge(int classId)
@@ -466,12 +466,14 @@ public class UnitContainer : MonoBehaviour
         rt.sizeDelta = new Vector2(88f, 24f);
 
         var bg = _deployedRibbonObj.GetComponent<Image>();
-        bg.color = DeployedBgColor;
         bg.raycastTarget = false;
-
-        var border = _deployedRibbonObj.GetComponent<Outline>();
-        border.effectColor = DeployedBorderColor;
-        border.effectDistance = new Vector2(1.5f, -1.5f);
+        if (!PactkeeperUISpriteKit.ApplyDeployedRibbon(bg, 0.65f))
+        {
+            bg.color = DeployedBgColor;
+            var border = _deployedRibbonObj.GetComponent<Outline>();
+            border.effectColor = DeployedBorderColor;
+            border.effectDistance = new Vector2(1.5f, -1.5f);
+        }
 
         var lblObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
         lblObj.transform.SetParent(_deployedRibbonObj.transform, false);

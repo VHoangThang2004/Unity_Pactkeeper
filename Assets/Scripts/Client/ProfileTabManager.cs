@@ -923,9 +923,13 @@ public class ProfileTabManager : MonoBehaviour
     public static Sprite ResolveAvatar(int avatarId)
     {
         var managers = FindObjectsByType<ProfileTabManager>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        if (managers == null || managers.Length == 0)
-            return null;
-        return managers[0].GetAvatarSprite(avatarId);
+        if (managers != null && managers.Length > 0)
+        {
+            Sprite sceneSprite = managers[0].GetAvatarSprite(avatarId);
+            if (sceneSprite != null)
+                return sceneSprite;
+        }
+        return AvatarSpriteCatalog.ResolveAvatar(avatarId);
     }
 
     void CollectAvatarOptions()

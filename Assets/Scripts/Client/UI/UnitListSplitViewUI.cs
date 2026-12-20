@@ -97,7 +97,6 @@ public class UnitListSplitViewUI : MonoBehaviour
     private GameObject _previewLockOverlay;
     private Button _previewQuickRemoveBtn;
     private TextMeshProUGUI _previewNameText;
-    private Image _previewClassBadgeBg;
     private Outline _previewClassBadgeBorder;
     private TextMeshProUGUI _previewClassBadgeText;
     private TextMeshProUGUI _previewRoleTagText;
@@ -345,6 +344,17 @@ public class UnitListSplitViewUI : MonoBehaviour
         var buttons = backTf.GetComponents<Button>();
         for (int i = 1; i < buttons.Length; i++)
             Destroy(buttons[i]);
+        if (buttons.Length > 0 && buttons[0] != null)
+        {
+            // Clear legacy SpriteSwap transition so hovering/clicking Back never reverts to old oval arrow sprite
+            buttons[0].transition = Selectable.Transition.ColorTint;
+            buttons[0].spriteState = default;
+            var cols = buttons[0].colors;
+            cols.normalColor = Color.white;
+            cols.highlightedColor = new Color(1f, 0.96f, 0.88f, 1f);
+            cols.pressedColor = new Color(0.84f, 0.78f, 0.70f, 1f);
+            buttons[0].colors = cols;
+        }
 
         var img = backTf.GetComponent<Image>();
         if (img != null)
@@ -646,6 +656,56 @@ public class UnitListSplitViewUI : MonoBehaviour
 
     private void BuildRightPreviewPanel(Transform canvasRoot)
     {
+        // Load Inspector-editable pixel-art Prefab first
+        var prefab = Resources.Load<UnitListPreviewPanelView>(UnitListPreviewPanelView.ResourcePrefabPath);
+        if (prefab != null)
+        {
+            var view = Instantiate(prefab, canvasRoot);
+            view.name = "UnitQuickPreviewPanel";
+            var vrt = view.GetComponent<RectTransform>();
+            if (vrt != null)
+                vrt.localScale = Vector3.one;
+
+            _previewRoot = view.gameObject;
+            _previewPortrait = view.PortraitImage;
+            if (_previewPortrait != null)
+                _previewPortrait.enabled = false;
+            _previewLockOverlay = view.LockOverlay;
+            if (view.LockIconImage != null)
+                view.LockIconImage.sprite = UnitContainer.GetOrCreatePixelLockSprite();
+            _previewQuickRemoveBtn = null;
+            _previewClassBadgeBorder = null;
+            _previewClassBadgeText = null;
+            _previewNameText = view.NameText;
+            _previewRoleTagText = view.RoleTagText;
+
+            _hpBar    = new StatBarView { valueText = view.HpValueText };
+            _speedBar = new StatBarView { valueText = view.SpeedValueText };
+            _spBar    = new StatBarView { valueText = view.SpValueText };
+
+            _passiveTitleText = view.PassiveTitleText;
+            _passiveDescText = view.PassiveDescText;
+
+            _deployToggleBtn = view.DeployToggleButton;
+            _deployToggleBg = view.DeployToggleBg;
+            _deployToggleLabel = view.DeployToggleLabel;
+            if (_deployToggleBtn != null)
+                _deployToggleBtn.onClick.AddListener(() => OnDeployOrRemoveClicked?.Invoke());
+
+            _configureBtn = view.ConfigureButton;
+            if (_configureBtn != null)
+                _configureBtn.onClick.AddListener(() => OnConfigureClicked?.Invoke());
+
+            _gachaBtn = view.GachaButton;
+            if (_gachaBtn != null)
+            {
+                _gachaBtn.onClick.AddListener(() => OnObtainInGachaClicked?.Invoke());
+                _gachaBtn.gameObject.SetActive(false);
+            }
+            return;
+        }
+
+        // Fallback if prefab is missing
         _previewRoot = new GameObject("UnitQuickPreviewPanel", typeof(RectTransform), typeof(Image), typeof(Outline));
         _previewRoot.transform.SetParent(canvasRoot, false);
 
@@ -751,7 +811,6 @@ public class UnitListSplitViewUI : MonoBehaviour
         hrt.offsetMax = new Vector2(-36f, -274f);
 
         // Redundant 3-letter class pill intentionally omitted (Role Tag already states class & role clearly).
-        _previewClassBadgeBg = null;
         _previewClassBadgeBorder = null;
         _previewClassBadgeText = null;
 

@@ -106,6 +106,7 @@ public class FriendTabManager : MonoBehaviour
         if (confirmYesButton != null) confirmYesButton.onClick.AddListener(OnConfirmYes);
         if (confirmNoButton  != null) confirmNoButton.onClick.AddListener(OnConfirmNo);
 
+        UpdateTabButtonStates(0);
         HidePanel();
     }
 
@@ -144,8 +145,8 @@ public class FriendTabManager : MonoBehaviour
             var rt = btnObj.GetComponent<RectTransform>();
             if (rt != null)
             {
-                // Place it right next to RequestsButton
-                rt.anchoredPosition = new Vector2(283.92f, rt.anchoredPosition.y);
+                // Place it symmetrically next to RequestsButton
+                rt.anchoredPosition = new Vector2(244f, rt.anchoredPosition.y);
             }
 
             // Remove any request notification badge on the cloned button
@@ -275,8 +276,11 @@ public class FriendTabManager : MonoBehaviour
 
     public void Toggle()
     {
-        if (panel != null)
-            panel.SetActive(!panel.activeSelf);
+        if (panel == null) return;
+        var anim = panel.GetComponent<PanelAnimator>();
+        bool isOpen = anim != null ? anim.IsVisible : panel.activeSelf;
+        if (isOpen) Close();
+        else Open();
     }
 
     private void HidePanel()
@@ -294,6 +298,7 @@ public class FriendTabManager : MonoBehaviour
         if (requestsView != null) requestsView.SetActive(false);
         if (searchView != null) searchView.SetActive(false);
         if (searchInput != null) searchInput.gameObject.SetActive(false);
+        UpdateTabButtonStates(0);
     }
 
     public void SwitchToRequestsTab()
@@ -302,6 +307,7 @@ public class FriendTabManager : MonoBehaviour
         if (requestsView != null) requestsView.SetActive(true);
         if (searchView != null) searchView.SetActive(false);
         if (searchInput != null) searchInput.gameObject.SetActive(false);
+        UpdateTabButtonStates(1);
         StartCoroutine(FetchPendingRequestsList());
     }
 
@@ -311,6 +317,7 @@ public class FriendTabManager : MonoBehaviour
         if (requestsView != null) requestsView.SetActive(false);
         if (searchView != null) searchView.SetActive(true);
         if (searchInput != null) searchInput.gameObject.SetActive(true);
+        UpdateTabButtonStates(2);
 
         if (searchInput != null && !string.IsNullOrWhiteSpace(searchInput.text))
         {
@@ -321,6 +328,25 @@ public class FriendTabManager : MonoBehaviour
             ClearSearchResults();
             SetSearchEmptyState(true, "Type a username or ID to search");
         }
+    }
+
+    private void UpdateTabButtonStates(int activeIndex)
+    {
+        ApplyTabVisual(friendsTabButton, activeIndex == 0);
+        ApplyTabVisual(requestsTabButton, activeIndex == 1);
+        ApplyTabVisual(searchTabButton, activeIndex == 2);
+    }
+
+    private static void ApplyTabVisual(Button btn, bool active)
+    {
+        if (btn == null) return;
+        var img = btn.GetComponent<Image>();
+        if (img != null)
+            img.color = active ? Color.white : new Color(0.76f, 0.70f, 0.64f, 0.92f);
+
+        var label = btn.GetComponentInChildren<TMP_Text>(true);
+        if (label != null)
+            label.color = active ? new Color32(0xFF, 0xF3, 0xD6, 0xFF) : new Color32(0xD8, 0xC8, 0xA8, 0xFF);
     }
 
     private void ApplySearchTabPolish()
@@ -511,6 +537,7 @@ public class FriendTabManager : MonoBehaviour
             foreach (var friend in wrapper.friends)
             {
                 friendsCache[friend.playerId] = friend;
+                AvatarSpriteCatalog.CacheFriendAvatar(friend.playerId, friend.avatarId);
             }
         }
 
@@ -638,6 +665,7 @@ public class FriendTabManager : MonoBehaviour
 
     private void OpenChatWithFriend(FriendProfile friend)
     {
+        AvatarSpriteCatalog.CacheFriendAvatar(friend.playerId, friend.avatarId);
         ChatManager.PendingTargetFriendId = friend.playerId;
         ChatManager.PendingTargetFriendUsername = friend.username;
         string targetScene = sceneConfig != null ? sceneConfig.chatScene : "14_Chat";
@@ -661,11 +689,11 @@ public class FriendTabManager : MonoBehaviour
         if (statusDot != null)
         {
             if (friend.status == "in_match")
-                statusDot.color = Color.yellow;
+                statusDot.color = new Color32(0xE8, 0xC1, 0x5A, 0xFF);
             else if (friend.isOnline)
-                statusDot.color = Color.green;
+                statusDot.color = new Color32(0x58, 0xB8, 0x6B, 0xFF);
             else
-                statusDot.color = Color.gray;
+                statusDot.color = new Color32(0x7A, 0x72, 0x68, 0xFF);
         }
 
         if (statusLabel != null)
@@ -874,11 +902,11 @@ public class FriendTabManager : MonoBehaviour
         if (statusDot != null)
         {
             if (player.status == "in_match")
-                statusDot.color = Color.yellow;
+                statusDot.color = new Color32(0xE8, 0xC1, 0x5A, 0xFF);
             else if (player.isOnline)
-                statusDot.color = Color.green;
+                statusDot.color = new Color32(0x58, 0xB8, 0x6B, 0xFF);
             else
-                statusDot.color = Color.gray;
+                statusDot.color = new Color32(0x7A, 0x72, 0x68, 0xFF);
         }
 
         if (statusLabel != null)
@@ -1247,7 +1275,7 @@ public class FriendTabManager : MonoBehaviour
             if (addFriendStatusText != null)
             {
                 addFriendStatusText.text  = ParseFriendErrorMessage(rawErr);
-                addFriendStatusText.color = Color.red;
+                addFriendStatusText.color = new Color32(0xD9, 0x53, 0x4F, 0xFF);
             }
         }
         else

@@ -795,9 +795,10 @@ public class AmbientBackgroundFXAutoBinder : MonoBehaviour
         var bgAnimator = bgImage.GetComponent<Animator>();
         bool hasAnimatedBg = bgAnimator != null && bgAnimator.enabled && bgAnimator.runtimeAnimatorController != null;
 
-        // If a 2D sprite-sheet Animator already drives candlelight natively on UnitList/UnitConfig,
-        // skip spawning an empty overlay container so there is zero double-flicker.
-        if (hasAnimatedBg && targetMode == AmbientBackgroundMode.CandlelightFlicker)
+        // If a 2D sprite-sheet Animator already drives the background natively (CandlelightFlicker on
+        // UnitList/UnitConfig, or the 8-frame outdoor animated village/castle on 1_Login), skip mounting
+        // an extra procedural indoor sunbeam/candle overlay.
+        if (hasAnimatedBg && (targetMode == AmbientBackgroundMode.CandlelightFlicker || scene.name == "1_Login"))
             yield break;
 
         var fxGo = new GameObject(

@@ -138,7 +138,7 @@ public class UnitConfigPolishUI : MonoBehaviour
         {
             string dmg = FormatStripStat("DMG", current.damageMultiplier, isPreviewing ? preview.damageMultiplier : current.damageMultiplier, "%");
             string def = FormatStripStat("DEF", current.damageReduction, isPreviewing ? preview.damageReduction : current.damageReduction, "%");
-            _stripSecondaryText.text = $"{dmg}   |   {def}";
+            _stripSecondaryText.text = $"{dmg}   -   {def}";
         }
     }
 
@@ -189,6 +189,11 @@ public class UnitConfigPolishUI : MonoBehaviour
         var buttons = btnTf.GetComponents<Button>();
         for (int i = 1; i < buttons.Length; i++)
             Destroy(buttons[i]);
+        if (buttons.Length > 0 && buttons[0] != null)
+        {
+            buttons[0].transition = Selectable.Transition.ColorTint;
+            buttons[0].spriteState = default;
+        }
 
         var img = btnTf.GetComponent<Image>();
         if (img != null)
@@ -287,7 +292,7 @@ public class UnitConfigPolishUI : MonoBehaviour
 
         var bg = _statsStripRoot.GetComponent<Image>();
         bg.raycastTarget = false;
-        if (!PactkeeperUISpriteKit.ApplyModalFrame(bg, 2.8f))
+        if (!PactkeeperUISpriteKit.ApplyInfoPill(bg, 1.45f))
         {
             bg.color = StatsStripBgColor;
             var border = _statsStripRoot.GetComponent<Outline>();
@@ -385,6 +390,35 @@ public class UnitConfigPolishUI : MonoBehaviour
             : null;
         float centerX = unitRt != null ? unitRt.anchoredPosition.x : -595f;
         float headerY = unitRt != null ? unitRt.anchoredPosition.y - 196f : -115f;
+
+        // Load Inspector-editable pixel-art Prefab (with UI_Arrow_Left / UI_Arrow_Right sprites)
+        var prefab = Resources.Load<UnitConfigSwitcherBarView>(UnitConfigSwitcherBarView.ResourcePrefabPath);
+        if (prefab != null)
+        {
+            var view = Instantiate(prefab, hostParent);
+            view.name = "InPlaceUnitSwitcher";
+            view.transform.SetAsLastSibling();
+
+            var vrt = view.GetComponent<RectTransform>();
+            if (vrt != null)
+            {
+                vrt.anchoredPosition = new Vector2(centerX, headerY);
+                vrt.localScale = Vector3.one;
+            }
+
+            _switcherRoot = view.gameObject;
+            _prevUnitBtn = view.PrevButton;
+            _nextUnitBtn = view.NextButton;
+            _unitCounterText = view.CounterText;
+
+            if (_prevUnitBtn != null)
+                _prevUnitBtn.onClick.AddListener(() => OnSwitchUnitDelta?.Invoke(-1));
+            if (_nextUnitBtn != null)
+                _nextUnitBtn.onClick.AddListener(() => OnSwitchUnitDelta?.Invoke(1));
+
+            _switcherRoot.SetActive(false);
+            return;
+        }
 
         _switcherRoot = new GameObject("InPlaceUnitSwitcher", typeof(RectTransform));
         _switcherRoot.transform.SetParent(hostParent, false);

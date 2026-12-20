@@ -1016,7 +1016,8 @@ public class ShopTabManager : MonoBehaviour
         rect.offsetMax = Vector2.zero;
 
         Image image = outsideClick.AddComponent<Image>();
-        image.color = new Color32(0x08, 0x06, 0x05, 0xBA); // Dark translucent scrim behind Shop modal
+        // Transparent click-to-close catcher; PanelAnimator renders the unified smooth-fading dark scrim behind ShopPanel
+        image.color = new Color(0f, 0f, 0f, 0f);
 
         Button button = outsideClick.AddComponent<Button>();
         button.transition = Selectable.Transition.None;

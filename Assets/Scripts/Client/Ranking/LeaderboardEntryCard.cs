@@ -81,9 +81,14 @@ public class LeaderboardEntryCard : MonoBehaviour
         if (rankNameText != null)
             rankNameText.text = entryData.rankName;
 
-        // Score
+        // Score (cohesive warm gold/cream instead of harsh legacy red)
         if (scoreText != null)
+        {
             scoreText.text = entryData.score.ToString();
+            scoreText.color = entryData.position <= 3 || entryData.isCurrentPlayer
+                ? new Color32(0xFF, 0xDF, 0x66, 0xFF)
+                : new Color32(0xFF, 0xF3, 0xD6, 0xFF);
+        }
 
         ApplyPlacementArt(entryData.position, entryData.isCurrentPlayer);
     }

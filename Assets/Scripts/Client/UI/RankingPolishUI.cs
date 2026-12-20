@@ -239,18 +239,40 @@ public class RankingPolishUI : MonoBehaviour
         if (playerDetailPanel == null) return;
 
         Transform parent = playerDetailPanel.transform;
-        if (parent.Find("RankProgressBarWidget") != null) return;
+        if (parent.Find("RankProgressBarWidget") != null || parent.Find("RankingProgressWidget") != null) return;
 
-        // Nudge ScoreText up slightly inside its existing box to give crisp vertical breathing room
-        float targetY = -286f;
+        // Seat ScoreText dead-center inside our ornate gold-riveted Score plaque,
+        // leaving a clean 85px gap below for the Rank Progress Bar (zero overlap on Score or Winrate/Matches)
+        float targetY = -290f;
         if (detailScoreText != null)
         {
             var srt = detailScoreText.rectTransform;
-            srt.anchoredPosition = new Vector2(srt.anchoredPosition.x, srt.anchoredPosition.y + 8f);
-            targetY = srt.anchoredPosition.y - 62f;
+            srt.anchoredPosition = new Vector2(srt.anchoredPosition.x, srt.anchoredPosition.y + 16f);
+            targetY = srt.anchoredPosition.y - 77f;
         }
 
-        // Sleek compact progress strip (clean thin brass border — fits neatly between Score box and Winrate/Matches)
+        // Load Inspector-editable pixel-art Prefab first
+        var prefab = Resources.Load<RankingProgressWidgetView>(RankingProgressWidgetView.ResourcePrefabPath);
+        if (prefab != null)
+        {
+            var view = Instantiate(prefab, parent);
+            view.name = "RankProgressBarWidget";
+            var vrt = view.GetComponent<RectTransform>();
+            if (vrt != null)
+            {
+                vrt.anchoredPosition = new Vector2(0f, targetY);
+                vrt.localScale = Vector3.one;
+            }
+
+            _progressRoot = view.gameObject;
+            _progressLabelText = view.ProgressLabelText;
+            _progressFillImg = view.ProgressFillImage;
+            _nextTierBadgeImg = view.NextTierBadgeImage;
+            _nextTierCaptionText = view.NextTierCaptionText;
+            return;
+        }
+
+        // Fallback if prefab is missing
         _progressRoot = new GameObject("RankProgressBarWidget", typeof(RectTransform), typeof(Image), typeof(Outline));
         _progressRoot.transform.SetParent(parent, false);
         var rt = _progressRoot.GetComponent<RectTransform>();

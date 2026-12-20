@@ -2553,7 +2553,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 901960b92f083bb4d94e0d318dc77441, type: 3}
+  m_Sprite: {fileID: 21300000, guid: c4e8a1b2d3f44567890123456789ab10, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2571,22 +2571,28 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1292849148}
   m_CullTransparentMesh: 1
---- !u!114 &1292849152
-MonoBehaviour:
+--- !u!95 &1292849152
+Animator:
+  serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1292849148}
   m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b8e41c72a9034d568f1e23a45b6c7d89, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Client::SeamlessVideoBackground
-  videoClip: {fileID: 32900000, guid: 5281abcde1dcc3a40868e10cf709db8e, type: 3}
-  muteVideoAudio: 1
-  initialFadeInDuration: 0.25
-  fallbackResolution: {x: 1280, y: 720}
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: c4e8a1b2d3f44567890123456789ab21, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 2
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1501091868
 GameObject:
   m_ObjectHideFlags: 0

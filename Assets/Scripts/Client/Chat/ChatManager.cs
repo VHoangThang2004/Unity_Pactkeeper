@@ -98,6 +98,7 @@ public class ChatManager : MonoBehaviour
         }
 
         StartCoroutine(LoadConversations());
+        StartCoroutine(FetchFriendAvatars());
     }
 
     void OnDestroy()
@@ -200,7 +201,37 @@ public class ChatManager : MonoBehaviour
 
         var capturedConv = conv;
         item.SetupAsFriend(capturedConv, () => SelectConversation(capturedConv));
+        if (AvatarSpriteCatalog.TryGetCachedFriendAvatar(conv.friendPlayerId, out int cachedAvatarId))
+            item.SetAvatar(cachedAvatarId);
         _listItemViews[conv.friendPlayerId] = item;
+    }
+
+    IEnumerator FetchFriendAvatars()
+    {
+        if (config == null || !PlayerSession.IsLoggedIn)
+            yield break;
+
+        using var req = UnityWebRequest.Get($"{config.backendUrl}/api/friends");
+        config.SetHeaders(req, PlayerSession.Token);
+        yield return req.SendWebRequest();
+
+        if (req.result != UnityWebRequest.Result.Success)
+            yield break;
+
+        string json = $"{{\"friends\":{req.downloadHandler.text}}}";
+        var wrapper = JsonUtility.FromJson<FriendAvatarListWrapper>(json);
+        if (wrapper?.friends == null)
+            yield break;
+
+        foreach (var entry in wrapper.friends)
+        {
+            if (entry == null || string.IsNullOrEmpty(entry.playerId))
+                continue;
+
+            AvatarSpriteCatalog.CacheFriendAvatar(entry.playerId, entry.avatarId);
+            if (_listItemViews.TryGetValue(entry.playerId, out var itemView) && itemView != null)
+                itemView.SetAvatar(entry.avatarId);
+        }
     }
 
     void SelectConversation(DirectChatConversationDto conv)
@@ -463,5 +494,18 @@ public class ChatManager : MonoBehaviour
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayUI(UISfxType.Cancel);
         UISceneTransition.LoadScene(sceneConfig.mainMenuScene);
+    }
+
+    [System.Serializable]
+    private class FriendAvatarEntry
+    {
+        public string playerId;
+        public int avatarId;
+    }
+
+    [System.Serializable]
+    private class FriendAvatarListWrapper
+    {
+        public FriendAvatarEntry[] friends;
     }
 }
