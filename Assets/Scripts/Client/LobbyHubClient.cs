@@ -51,6 +51,7 @@ public class LobbyHubClient : MonoBehaviour
     private ClientWebSocket webSocket;
     private CancellationTokenSource cts;
     private readonly ConcurrentQueue<Action> mainThreadQueue = new();
+    private TutorialDialogBoxUI sessionReplacedDialog;
 
     private const char RecordSeparator = '\x1e';
 
@@ -92,6 +93,32 @@ public class LobbyHubClient : MonoBehaviour
         if (PlayerSession.IsLoggedIn && !IsConnected)
         {
             Connect();
+        }
+        if (PlayerSession.IsLoggedIn)
+            StartCoroutine(SessionValidationLoop());
+    }
+
+    private IEnumerator SessionValidationLoop()
+    {
+        var wait = new WaitForSecondsRealtime(10f);
+        while (PlayerSession.IsLoggedIn)
+        {
+            yield return wait;
+            if (!PlayerSession.IsLoggedIn || config == null) yield break;
+
+            using var request = UnityWebRequest.Get($"{config.backendUrl.TrimEnd('/')}/api/auth/session");
+            config.SetHeaders(request, PlayerSession.Token);
+            request.timeout = 5;
+            yield return request.SendWebRequest();
+
+            if (request.responseCode == 401 || request.responseCode == 403)
+            {
+                if ((request.downloadHandler?.text ?? string.Empty).IndexOf("session_replaced", StringComparison.OrdinalIgnoreCase) >= 0)
+                    HandleSessionReplaced();
+                else
+                    HandleSessionExpired();
+                yield break;
+            }
         }
     }
 
@@ -287,6 +314,10 @@ public class LobbyHubClient : MonoBehaviour
                     }
                     break;
 
+                case "SessionReplaced":
+                    mainThreadQueue.Enqueue(HandleSessionReplaced);
+                    break;
+
                 case "OnFriendPresenceChanged":
                     int presIdx = json.IndexOf("\"arguments\":[", StringComparison.Ordinal);
                     if (presIdx >= 0)
@@ -339,6 +370,63 @@ public class LobbyHubClient : MonoBehaviour
         {
             Debug.LogError($"[LobbyHubClient] Failed to parse SignalR frame: {ex.Message}\nRaw: {json}");
         }
+    }
+
+    public void HandleSessionReplaced()
+    {
+        if (!PlayerSession.IsLoggedIn) return;
+        if (PlayerSession.HasSessionReplacementNotice) return;
+
+        Debug.Log($"[LobbyHubClient] {PlayerSession.SessionReplacedMessage}");
+        PlayerSession.MarkSessionReplaced();
+
+        if (sessionReplacedDialog == null)
+        {
+            var prefab = Resources.Load<TutorialDialogBoxUI>("UI/TutorialDialogBox");
+            if (prefab != null)
+            {
+                sessionReplacedDialog = Instantiate(prefab);
+                sessionReplacedDialog.name = "SessionReplacedDialog";
+                sessionReplacedDialog.SetSortingOrder(2000);
+            }
+        }
+
+        if (sessionReplacedDialog == null)
+        {
+            Debug.LogError("[LobbyHubClient] Could not load the session replacement dialog. Keeping the current session open until confirmation UI is available.");
+            return;
+        }
+
+        sessionReplacedDialog.ShowSessionReplacement(
+            "Session Notice",
+            PlayerSession.SessionReplacedMessage,
+            ConfirmSessionReplacement);
+    }
+
+    private void ConfirmSessionReplacement()
+    {
+        if (sessionReplacedDialog != null)
+            sessionReplacedDialog.Hide();
+
+        PlayerSession.Clear();
+        var networkManager = Unity.Netcode.NetworkManager.Singleton;
+        if (networkManager != null && networkManager.IsListening)
+            networkManager.Shutdown();
+
+        UnityEngine.SceneManagement.SceneManager.LoadScene("1_Login");
+    }
+
+    public void HandleSessionExpired()
+    {
+        if (!PlayerSession.IsLoggedIn) return;
+        Debug.LogWarning("[LobbyHubClient] Access token expired or is no longer accepted; returning to Login.");
+        PlayerSession.Clear();
+
+        var networkManager = Unity.Netcode.NetworkManager.Singleton;
+        if (networkManager != null && networkManager.IsListening)
+            networkManager.Shutdown();
+
+        UnityEngine.SceneManagement.SceneManager.LoadScene("1_Login");
     }
 
     private string ExtractFirstJsonObject(string text, int startIndex)

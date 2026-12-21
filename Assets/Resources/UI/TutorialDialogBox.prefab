@@ -122,6 +122,7 @@ MonoBehaviour:
   titleText: {fileID: 8400000203}
   bodyText: {fileID: 8400000303}
   continueHint: {fileID: 8400000401}
+  confirmButtonSprite: {fileID: 7293670705454714393, guid: b9d3df9ddb34cf648b13a33d8d85a9e2, type: 3}
   topPosition: {x: -70, y: 328}
   centerPosition: {x: 0, y: 0}
   bottomPosition: {x: 40, y: -355}

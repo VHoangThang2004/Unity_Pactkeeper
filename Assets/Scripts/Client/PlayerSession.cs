@@ -4,6 +4,9 @@
 /// </summary>
 public static class PlayerSession
 {
+    public const string SessionReplacedMessage = "Your account is logged in somewhere else";
+    public static bool HasSessionReplacementNotice { get; private set; }
+
     public static string Token    { get; set; } = string.Empty;
     public static string Username { get; set; } = string.Empty;
     public static string PlayerId { get; set; } = string.Empty;
@@ -51,6 +54,7 @@ public static class PlayerSession
 
     public static void Clear()
     {
+        HasSessionReplacementNotice = false;
         Token    = string.Empty;
         Username = string.Empty;
         PlayerId = string.Empty;
@@ -66,5 +70,18 @@ public static class PlayerSession
         SelectedStoryChapterId = 0;
         SelectedStorySceneId   = 1;
         OnboardingStage        = "Completed";
+    }
+
+    public static void MarkSessionReplaced()
+    {
+        HasSessionReplacementNotice = true;
+    }
+
+    // The Login scene's notification UI can consume this once after a forced logout.
+    public static string ConsumeSessionReplacementNotice()
+    {
+        if (!HasSessionReplacementNotice) return string.Empty;
+        HasSessionReplacementNotice = false;
+        return SessionReplacedMessage;
     }
 }

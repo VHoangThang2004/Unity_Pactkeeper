@@ -132,6 +132,7 @@ public class SteamLoginManager : MonoBehaviour
 
         // Store JWT
         PlayerSession.Token    = authResponse.token;
+        PlayerSession.ConsumeSessionReplacementNotice();
         PlayerSession.Username = authResponse.username;
         PlayerSession.PlayerId = authResponse.playerId;
         PlayerSession.Role     = authResponse.role;

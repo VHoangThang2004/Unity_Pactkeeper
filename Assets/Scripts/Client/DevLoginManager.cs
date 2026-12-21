@@ -67,6 +67,7 @@ public class DevLoginManager : MonoBehaviour
         }
 
         PlayerSession.Token    = response.token;
+        PlayerSession.ConsumeSessionReplacementNotice();
         PlayerSession.Username = response.username;
         PlayerSession.PlayerId = response.playerId;
         PlayerSession.Role     = response.role;

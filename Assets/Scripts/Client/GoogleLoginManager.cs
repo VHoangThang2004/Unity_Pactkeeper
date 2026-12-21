@@ -201,6 +201,7 @@ public class GoogleLoginManager : MonoBehaviour
 
         // 5. Store session
         PlayerSession.Token = receivedToken;
+        PlayerSession.ConsumeSessionReplacementNotice();
         PlayerSession.Username = receivedUsername;
         PlayerSession.PlayerId = receivedPlayerId;
 
