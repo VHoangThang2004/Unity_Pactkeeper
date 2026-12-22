@@ -515,7 +515,7 @@ public class MetaTutorialDirector : MonoBehaviour
                         RegisterAndSpotlight(
                             firstOpt.gameObject,
                             "unitconfig_option_1",
-                            $"STEP 2/5 — EQUIP {slotLabel.ToUpperInvariant()}",
+                            $"STEP 2/5 - EQUIP {slotLabel.ToUpperInvariant()}",
                             $"Select this {slotLabel.ToLowerInvariant()} to equip it onto your warrior.");
                     }
                 }
@@ -527,7 +527,7 @@ public class MetaTutorialDirector : MonoBehaviour
                         RegisterAndSpotlight(
                             slotBtn.gameObject,
                             "unitconfig_slot_weapon",
-                            $"STEP 1/5 — SELECT {slotLabel.ToUpperInvariant()} SLOT",
+                            $"STEP 1/5 - SELECT {slotLabel.ToUpperInvariant()} SLOT",
                             $"Click the {slotLabel} slot to view compatible armaments in your inventory.");
                     }
                 }
@@ -562,7 +562,7 @@ public class MetaTutorialDirector : MonoBehaviour
                     RegisterAndSpotlight(
                         swapOpt.gameObject,
                         "unitconfig_option_2",
-                        $"STEP 3/5 — SWAP {slotLabel.ToUpperInvariant()}",
+                        $"STEP 3/5 - SWAP {slotLabel.ToUpperInvariant()}",
                         $"Switch to your newly summoned Tier-2 {slotLabel.ToLowerInvariant()} to boost combat stats!");
                 }
             }
@@ -574,7 +574,7 @@ public class MetaTutorialDirector : MonoBehaviour
                     RegisterAndSpotlight(
                         changeBtn.gameObject,
                         "unitconfig_btn_change",
-                        $"STEP 3/5 — SWAP {slotLabel.ToUpperInvariant()}",
+                        $"STEP 3/5 - SWAP {slotLabel.ToUpperInvariant()}",
                         "Press Change to compare options and swap to a stronger armament.");
                 }
             }
@@ -586,7 +586,7 @@ public class MetaTutorialDirector : MonoBehaviour
                     RegisterAndSpotlight(
                         slotBtn.gameObject,
                         "unitconfig_slot_weapon",
-                        $"STEP 3/5 — INSPECT & SWAP",
+                        $"STEP 3/5 - INSPECT & SWAP",
                         $"Click the {slotLabel} slot again to inspect your equipped gear and swap it.");
                 }
             }
@@ -614,7 +614,7 @@ public class MetaTutorialDirector : MonoBehaviour
                     RegisterAndSpotlight(
                         unequipBtn.gameObject,
                         "unitconfig_btn_unequip",
-                        "STEP 4/5 — UNEQUIP GEAR",
+                        "STEP 4/5 - UNEQUIP GEAR",
                         "Need to reassign gear to another warrior? Press Unequip to clear this slot.");
                 }
             }
@@ -627,7 +627,7 @@ public class MetaTutorialDirector : MonoBehaviour
                     RegisterAndSpotlight(
                         unequipOpt.gameObject,
                         "unitconfig_btn_unequip",
-                        "STEP 4/5 — UNEQUIP GEAR",
+                        "STEP 4/5 - UNEQUIP GEAR",
                         "Press Unequip to remove the current selection.");
                 }
             }
@@ -639,7 +639,7 @@ public class MetaTutorialDirector : MonoBehaviour
                     RegisterAndSpotlight(
                         slotBtn.gameObject,
                         "unitconfig_slot_weapon",
-                        "STEP 4/5 — UNEQUIP GEAR",
+                        "STEP 4/5 - UNEQUIP GEAR",
                         $"Open the {slotLabel} slot once more to practice unequipping gear.");
                 }
             }
@@ -669,7 +669,7 @@ public class MetaTutorialDirector : MonoBehaviour
                     RegisterAndSpotlight(
                         bestOpt.gameObject,
                         "unitconfig_option_2",
-                        "STEP 5/5 — READY FOR BATTLE",
+                        "STEP 5/5 - READY FOR BATTLE",
                         $"Equip your Tier-2 {slotLabel.ToLowerInvariant()} back so your warrior enters combat at full strength!");
                 }
             }
@@ -681,7 +681,7 @@ public class MetaTutorialDirector : MonoBehaviour
                     RegisterAndSpotlight(
                         slotBtn.gameObject,
                         "unitconfig_slot_weapon",
-                        "STEP 5/5 — RE-EQUIP & FINISH",
+                        "STEP 5/5 - RE-EQUIP & FINISH",
                         $"Click the {slotLabel} slot to re-equip your weapon before returning to the Sanctum.");
                 }
             }
@@ -705,7 +705,7 @@ public class MetaTutorialDirector : MonoBehaviour
                     returnBtn.gameObject,
                     "unitconfig_btn_save",
                     "ONBOARDING COMPLETE",
-                    "Loadout saved! Return to the Sanctum—Story Chapters 1–4 and PvP Battle are now unlocked!");
+                    "Loadout saved! Return to the Sanctum - Story Chapters 1-4 and PvP Battle are now unlocked!");
 
                 while (SceneManager.GetActiveScene().name == "8_UnitConfig" &&
                        _hudCanvas != null && _hudCanvas.gameObject.activeSelf)

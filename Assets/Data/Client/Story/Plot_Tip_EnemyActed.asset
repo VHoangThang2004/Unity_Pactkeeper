@@ -16,8 +16,7 @@ MonoBehaviour:
   sceneId: 0
   nodes:
   - type: 0
-    text: 'Tactical Tip: The enemy has seized the initiative! Watch their SP and
-      attack range next Instant before positioning your squad.'
+    text: 'Tactical Tip: The enemy has seized the initiative! Watch enemy SP and attack reach before positioning your squad on the next Instant.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 4.5

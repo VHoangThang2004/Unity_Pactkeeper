@@ -41,6 +41,8 @@ public class C0_S0 : MonoBehaviour
     private IntroSlide[] _slides;
     private int _currentSlideIndex = 0;
     private bool _waitingForClick = false;
+    private bool _isTypingSlide = false;
+    private Coroutine _slideTypeRoutine;
     private bool _isSubmitting = false;
     private bool _slidesStarted = false;
     private bool _isFinishing = false;
@@ -99,7 +101,7 @@ public class C0_S0 : MonoBehaviour
             {
                 SlideId = "bg_c0_ambush",
                 Speaker = "THE AMBUSH",
-                Text = "An endless war between two factions has bled the realm dry. Caught in a merciless ambush, over half of Tactician Varek's squad lies fallen—yet he refuses to retreat.",
+                Text = "An endless war between two factions has bled the realm dry. Caught in a merciless ambush, over half of Tactician Varek's squad lies fallen - yet Varek refuses to retreat.",
                 FallbackTint = new Color(0.14f, 0.07f, 0.08f, 1f),
                 OverrideSprite = bg_c0_ambush
             },
@@ -114,7 +116,7 @@ public class C0_S0 : MonoBehaviour
             new IntroSlide
             {
                 SlideId = "bg_c0_pactkeeper_awaken",
-                Speaker = "VAREK — THE PACTKEEPER",
+                Speaker = "VAREK - THE PACTKEEPER",
                 Text = "\"I accept the Pact. If my blade cannot save them, my command will.\" Varek's consciousness rises above the battlefield, seeing every movement frozen in time.",
                 FallbackTint = new Color(0.12f, 0.09f, 0.18f, 1f),
                 OverrideSprite = bg_c0_pactkeeper_awaken
@@ -123,7 +125,7 @@ public class C0_S0 : MonoBehaviour
             {
                 SlideId = "bg_c0_reinhardt_briefing",
                 Speaker = "COMMANDER REINHARDT",
-                Text = "\"Varek! You're still breathing! That golden mark in your eyes... So the legends of the Pactkeeper are true. Enemy scouts are closing in—test your Heavenly Eye and guide my blade!\"",
+                Text = "\"Varek! You're still breathing! That golden mark in your eyes... So the legends of the Pactkeeper are true. Enemy scouts are closing in - test your Heavenly Eye and guide our blades!\"",
                 FallbackTint = new Color(0.10f, 0.14f, 0.12f, 1f),
                 OverrideSprite = bg_c0_reinhardt_briefing
             }
@@ -272,14 +274,79 @@ public class C0_S0 : MonoBehaviour
             _speakerText.text = slide.Speaker;
 
         if (_dialogueText != null)
+        {
             _dialogueText.text = slide.Text;
+            if (_slideTypeRoutine != null)
+                StopCoroutine(_slideTypeRoutine);
+            _slideTypeRoutine = StartCoroutine(PlaySlideTypewriterRoutine(slide.Text, index, total));
+        }
+        else if (_stepCounterText != null)
+        {
+            _stepCounterText.text = $"Click to continue ({index + 1}/{total}) >>";
+        }
+    }
 
+    private IEnumerator PlaySlideTypewriterRoutine(string fullText, int index, int total)
+    {
+        _isTypingSlide = true;
+        _dialogueText.ForceMeshUpdate(true, true);
+        int totalChars = _dialogueText.textInfo != null ? _dialogueText.textInfo.characterCount : fullText.Length;
+        if (totalChars <= 0)
+        {
+            CompleteSlideTypewriter(index, total);
+            yield break;
+        }
+
+        _dialogueText.maxVisibleCharacters = 0;
+        if (_stepCounterText != null)
+            _stepCounterText.text = $"Click to finish text ({index + 1}/{total}) >>";
+
+        float acc = 0f;
+        int revealed = 0;
+        const float cps = 54f;
+        while (revealed < totalChars)
+        {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            acc += dt * cps;
+            int step = Mathf.FloorToInt(acc);
+            if (step > 0)
+            {
+                acc -= step;
+                revealed = Mathf.Min(totalChars, revealed + step);
+                _dialogueText.maxVisibleCharacters = revealed;
+            }
+            yield return null;
+        }
+
+        CompleteSlideTypewriter(index, total);
+    }
+
+    private void CompleteSlideTypewriter(int index, int total)
+    {
+        if (_slideTypeRoutine != null)
+        {
+            StopCoroutine(_slideTypeRoutine);
+            _slideTypeRoutine = null;
+        }
+        _isTypingSlide = false;
+        if (_dialogueText != null)
+            _dialogueText.maxVisibleCharacters = int.MaxValue;
         if (_stepCounterText != null)
             _stepCounterText.text = $"Click to continue ({index + 1}/{total}) >>";
     }
 
     private void OnSlideClickAdvance()
     {
+        if (_isTypingSlide)
+        {
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.ChatPing, 0.45f);
+            CompleteSlideTypewriter(_currentSlideIndex, _slides != null ? _slides.Length : 1);
+            return;
+        }
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.ChatPing, 0.7f);
         _waitingForClick = false;
     }
 

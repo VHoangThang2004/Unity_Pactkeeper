@@ -24,7 +24,13 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Commander Reinhardt here—stay sharp, Varek! Use W, A, S, D and the Mouse Wheel to survey the battlefield. Green bars mark your allies, red bars mark enemies—when HP hits zero, a unit falls.
+    text: 'That golden sigil in your gaze... the Heavenly Eye truly answered our plea! Enemy scouts are closing through the trees, so let us test your newfound command right here in the glade.'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'Commander Reinhardt here - stay sharp, Varek! Use W, A, S, D and the Mouse Wheel to survey this forest clearing. Green bars mark our allies, while crimson marks the hostile scout ahead.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -32,7 +38,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 1
-    text: Select our Assassin on the Ready Bar to link your mind with hers.
+    text: 'Select our Assassin on the Ready Bar to link your command with this vanguard.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0.5
@@ -40,7 +46,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 6
-    text: Left-click her Movement Skill slot on the action bar to display her L-shaped movement range.
+    text: 'Left-click the Movement Skill slot on the action bar to display the Assassin''s L-shaped leap range.'
     tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -48,7 +54,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 3
-    text: Move our Assassin to the highlighted tile to close in on the ambusher while staying out of reach.
+    text: 'Move our Assassin to the highlighted clearing tile to close in on the ambusher while staying outside enemy reach.'
     tutorialTargetId: 
     targetCell: {x: -2, y: 0}
     delay: 0.5
@@ -56,7 +62,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 1
-    text: Confirm her movement command.
+    text: 'Confirm the movement command.'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 1.5
@@ -64,7 +70,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 1
-    text: Movement is Instant, so your turn stays open after stepping once. Press Wait to end your turn and bank SP!
+    text: 'Movement is Instant, so your turn stays open after stepping once. Press Wait to end your turn and bank SP!'
     tutorialTargetId: WaitButton
     targetCell: {x: 0, y: 0}
     delay: 1
@@ -80,7 +86,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Time has frozen again at the next Paused Instant! Notice how our Assassin relocated immediately and banked SP while the ambusher held his ground.
+    text: 'Time has frozen again at the next Paused Instant! Notice how our Assassin relocated immediately and banked SP while the ambusher held ground.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -88,7 +94,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 5
-    text: Well executed, Varek! Your Assassin is in position with SP banked—now let my heavy Paladin join the line for our strike training.
+    text: 'Well executed, Varek! Our Assassin is in position with SP banked - now let our heavy Paladin join the forest trail for strike training.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0

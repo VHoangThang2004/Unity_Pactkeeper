@@ -493,4 +493,47 @@ public class ClientUXAndIntegrityTests
         for (int uId = 1; uId <= 7; uId++)
             Assert.IsFalse(string.IsNullOrEmpty(unitReg.GetName(uId)), $"UnitPrefabRegistry missing name for uId={uId}.");
     }
+
+    [Test]
+    public void FN17_TutorialDialogBoxPrefab_HasReinhardtPortraitAndSpeakingFramesBound()
+    {
+        var prefab = Resources.Load<TutorialDialogBoxUI>("UI/TutorialDialogBox");
+        Assert.IsNotNull(prefab, "Missing Resources/UI/TutorialDialogBox.prefab.");
+        Assert.IsNotNull(prefab.PortraitImage, "TutorialDialogBox must bind Reinhardt portrait Image.");
+        Assert.IsNotNull(prefab.PortraitIdleSprite, "TutorialDialogBox must bind Reinhardt idle portrait sprite.");
+        Assert.IsNotNull(prefab.PortraitTalkSprites, "TutorialDialogBox must bind Reinhardt speaking sprite sheet frames.");
+        Assert.GreaterOrEqual(prefab.PortraitTalkSprites.Length, 2, "Reinhardt speaking animation requires at least 2 frames.");
+    }
+
+    [Test]
+    public void FN17_StoryPlotAssets_ContainZeroEnEmDashesCoordinatesOrGenderedUnitPronouns()
+    {
+        string plotsDir = Path.Combine(Application.dataPath, "Data", "Client", "Story");
+        Assert.IsTrue(Directory.Exists(plotsDir), "Story plots directory must exist.");
+
+        var coordRegex = new Regex(@"\(-?\d+\s*,\s*-?\d+\)", RegexOptions.Compiled);
+        var genderRegex = new Regex(@"\b(he|him|his|himself|she|her|hers|herself)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        var violations = new List<string>();
+
+        foreach (string assetPath in Directory.GetFiles(plotsDir, "Plot_*.asset", SearchOption.TopDirectoryOnly))
+        {
+            string relPath = "Assets" + assetPath.Substring(Application.dataPath.Length).Replace('\\', '/');
+            var plot = UnityEditor.AssetDatabase.LoadAssetAtPath<PlotConfig>(relPath);
+            Assert.IsNotNull(plot, $"Failed to load PlotConfig at {relPath}");
+            if (plot.nodes == null) continue;
+
+            for (int i = 0; i < plot.nodes.Count; i++)
+            {
+                string text = plot.nodes[i].text ?? string.Empty;
+                if (text.Contains('\u2013') || text.Contains('\u2014'))
+                    violations.Add($"{plot.name}[{i}] contains en/em-dash: {text}");
+                if (coordRegex.IsMatch(text))
+                    violations.Add($"{plot.name}[{i}] contains raw grid coordinates: {text}");
+                if (genderRegex.IsMatch(text))
+                    violations.Add($"{plot.name}[{i}] contains gendered hero pronoun: {text}");
+            }
+        }
+
+        Assert.IsEmpty(violations, "Story Plot copy audit failed:\n" + string.Join("\n", violations));
+    }
 }

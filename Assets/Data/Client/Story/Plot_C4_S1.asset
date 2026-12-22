@@ -22,19 +22,25 @@ MonoBehaviour:
     delay: 1
     targetWaitTimeout: 10
   - type: 0
-    text: 'Chapter 4 - Throne of the Eclipse: The Slayer Sovereign stands flanked by
-      his Royal Guard Paladin and Shadow Flanker Assassin. His passive — The Berserker
-      — grants 1-Instant Hot Blooded lifesteal whenever he takes damage, and converts
-      every 2 Anger stacks into x2 Fury!'
+    text: 'Chapter 4 - Throne of the Eclipse: We have reached the obsidian cathedral, Varek. Beyond these shattered pillars awaits the Slayer Sovereign - the warlord whose endless campaign bled the realm dry.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: 'Tactical Counter: Snipe from range or use Warrior''s Push! so his 1-Instant
-      Hot Blooded expires without hitting anyone, use Paladin''s Iron Body to cap
-      his Fury cleave to 1 damage, and build Momentum into Charging Strike alongside
-      Piercing Shot and Triage! to burst him down!'
+    text: 'Beside the Sovereign stand a Royal Guard Paladin and a Shadow Flanker Assassin. Beware the Slayer''s Unique Passive, The Berserker: taking damage ignites Hot Blooded lifesteal for 1 Instant, and every 2 Anger stacks awaken x2 Fury!'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'Use the cathedral pillars to control the lanes. Snipe from range or shove the Sovereign back with Warrior''s Push! so Hot Blooded expires harmlessly, let Paladin''s Iron Body cap heavy cleaves to 1 damage, and sustain the line with Physician''s Heal! and Triage!'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'Every lesson since our first forest ambush leads to this final clash. Keep your vanguard standing, shatter the Eclipse throne, and end this war, Pactkeeper!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0

@@ -22,158 +22,157 @@ MonoBehaviour:
     delay: 1.5
     targetWaitTimeout: 10
   - type: 0
-    text: An Iron Warlord anchors the center at (0, 0) with 6 HP. Right now, neither
-      your Archer at (1, -2) nor your Tank at (1, 1) can reach him.
+    text: 'The ramparts are ours, Varek! Only one obstacle blocks the road beyond the Borderland Keep - an Iron Warlord anchoring the heart of this fortified bastion.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: If you cannot bring your squad to the enemy, drive the enemy into your
-      squad's kill zone!
+    text: 'Right now, neither your southern Archer nor your northern Tank can strike the Warlord from their current posts.'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'If you cannot bring your squad to the enemy, drive the enemy straight into your squad''s kill zone!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Warrior at (-1, 0).
+    text: 'Select your Warrior beside the Warlord.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 15
   - type: 2
-    text: Right-click the Warrior's Class Skill (Push!) to inspect it.
+    text: 'Right-click the Warrior''s Class Skill (Push!) to inspect it.'
     tutorialTargetId: CSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: Push! is an Instant skill - for 1 SP, it shoves an adjacent unit 1 tile
-      away, straight into your allies' sights!
+    text: 'Push! is an Instant skill - for 1 SP, it shoves an adjacent unit 1 tile away, straight into your allies'' sights!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Push! to arm it.
+    text: 'Left-click Push! to arm it.'
     tutorialTargetId: CSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the Warlord at (0, 0) to drive him east onto (1, 0).
+    text: 'Target the Iron Warlord to shove the target one tile east into the kill zone.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm Push!
+    text: 'Confirm Push!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: The Warlord stumbles onto (1, 0)! Select your Warrior again to press the
-      assault.
+    text: 'The Warlord stumbles straight between your Archer and Tank! Select your Warrior again to press the assault.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click his Movement Skill slot to advance into the vacated tile.
+    text: 'Left-click the Movement Skill slot to advance into the vacated center tile.'
     tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Advance onto (0, 0) to close in and build 1 stack of Momentum!
+    text: 'Advance onto the highlighted center tile to close in and build 1 stack of Momentum!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm your Warrior's advance.
+    text: 'Confirm your Warrior''s advance.'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Warrior at (0, 0) to queue a horizontal Axe cleave.
+    text: 'Select your Warrior in the center to queue a horizontal Axe cleave.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Axe Swing.
+    text: 'Left-click Axe Swing.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the Warlord at (1, 0) for 1 damage.
+    text: 'Target the staggered Warlord for 1 damage.'
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm to queue your Warrior's strike.
+    text: 'Confirm to queue your Warrior''s strike.'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 1.5
     targetWaitTimeout: 10
   - type: 1
-    text: Now select your Archer - she has a clean 2-tile vertical shot from (1,
-      -2) to (1, 0)!
+    text: 'Now select your Archer - there is now a clean 2-tile vertical shot straight north!'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Bow.
+    text: 'Left-click Bow.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the Warlord at (1, 0).
+    text: 'Target the Iron Warlord.'
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm to queue your Archer's arrow.
+    text: 'Confirm to queue your Archer''s arrow.'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 1.5
     targetWaitTimeout: 10
   - type: 1
-    text: Finally, select your Tank at (1, 1) to strike straight south with Sword
-      & Shield!
+    text: 'Finally, select your Tank on the northern post to strike straight south with Sword & Shield!'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Sword & Shield.
+    text: 'Left-click Sword & Shield.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the Warlord at (1, 0).
+    text: 'Target the Iron Warlord directly below.'
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm! Watch all three blades and arrows converge in a single Instant!
+    text: 'Confirm! Watch all three blades and arrows converge in a single Instant!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3
     targetWaitTimeout: 10
   - type: 0
-    text: The Iron Warlord still stands and gains Iron Body whenever he acts! Take
-      full command and defeat him within 150 Instants while losing at most 1 ally.
+    text: 'The Iron Warlord still stands and raises Iron Body whenever acting! Take full command and break the Warlord before our squad loses more than 1 ally.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0

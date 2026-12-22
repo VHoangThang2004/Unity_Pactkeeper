@@ -16,8 +16,7 @@ MonoBehaviour:
   sceneId: 0
   nodes:
   - type: 0
-    text: 'Tactical Warning: An ally has fallen! Focus down the enemy''s damaged
-      units and protect your remaining squad to stay within the casualty limit.'
+    text: 'Tactical Warning: An ally has fallen! Focus down damaged foes and shield your remaining squad to stay within the stage clear limit.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 4.5

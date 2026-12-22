@@ -22,131 +22,127 @@ MonoBehaviour:
     delay: 1.5
     targetWaitTimeout: 10
   - type: 0
-    text: Two raiders flank the glade - one west at (-2, 0) and a marksman far east
-      at (3, 0). A Druid commands the battlefield itself to crush scattered foes
-      at once!
+    text: 'Chapter 3 - The Twilight Labyrinth: Beyond the ravine, the deep canopy twists into a maze of ancient oaks and boulders. Two Iron Pact scouts have cornered our lone Druid!'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'One raider stalks from the west and a marksman aims from the far eastern lane. A Druid commands the battlefield itself - reshaping distances with living vines!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Druid at (0, -1).
+    text: 'Select your Druid along the lower thicket.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 15
   - type: 2
-    text: Right-click the Druid's Unique Passive (Nature's Force).
+    text: 'Right-click the Druid''s Unique Passive (Nature''s Force).'
     tutorialTargetId: PSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: After using her Class Skill (Pull!), Nature's Force grants 1 stack of Catastrophe
-      naturelle! - causing her next Thorns Attack! to target all enemies within reach!
+    text: 'After casting the Class Skill (Pull!), Nature''s Force grants 1 stack of Catastrophe naturelle! - empowering the next Thorns Attack! to lash EVERY enemy in reach at once!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click her Movement Skill slot to view her vertical step pattern.
+    text: 'Left-click the Movement Skill slot to inspect the Druid''s vertical step pattern.'
     tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Druids step exclusively onto upper or lower rows - never straight sideways.
-      Move north onto (0, 0) between both foes!
+    text: 'Druids step exclusively onto upper or lower rows - never straight sideways. Move north onto the center lane between both foes!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm your Druid's step.
+    text: 'Confirm your Druid''s step.'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Druid at (0, 0).
+    text: 'Select your Druid in the center lane.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 2
-    text: Right-click her Class Skill (Pull!) to inspect its vines.
+    text: 'Right-click the Class Skill (Pull!) to inspect its vines.'
     tutorialTargetId: CSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: Pull! is an Instant skill - for 1 SP, it immediately drags a distant
-      foe 2 or 3 tiles away right beside your Druid and grants Catastrophe naturelle!
-      while keeping her turn open!
+    text: 'Pull! is an Instant skill - for 1 SP, it drags a distant foe 2 or 3 tiles away straight beside your Druid and awakens Catastrophe naturelle!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Pull! to snare the distant marksman.
+    text: 'Left-click Pull! to snare the distant eastern marksman.'
     tutorialTargetId: CSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the far-right marksman 3 tiles away at (3, 0).
+    text: 'Target the far-right marksman down the center corridor.'
     tutorialTargetId: 
     targetCell: {x: 3, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm Pull! Watch the vines drag him onto (1, 0) immediately!
+    text: 'Confirm Pull! Watch the living vines yank the marksman right beside your Druid!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3
     targetWaitTimeout: 10
   - type: 1
-    text: Both foes now stand inside your horizontal thorn span - at (-2, 0) and
-      (1, 0) - with Catastrophe naturelle! active! Select your Druid.
+    text: 'Both foes now stand inside your horizontal thorn span with Catastrophe naturelle! active! Select your Druid to inspect the buff.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 25
   - type: 1
-    text: Click the Catastrophe naturelle! status effect icon on your Druid to inspect
-      the buff awakened by Nature's Force!
+    text: 'Click the Catastrophe naturelle! status effect icon on your Druid to inspect the buff awakened by Nature''s Force!'
     tutorialTargetId: StatusEffect_20017
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: Nature's Force granted 1 stack of Catastrophe naturelle! - letting Thorns
-      Attack! strike every enemy within reach at once.
+    text: 'Nature''s Force granted 1 stack of Catastrophe naturelle! - letting Thorns Attack! strike every enemy within reach simultaneously.'
     tutorialTargetId: InspectPanel
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Thorns Attack! to unleash the sweeping brambles.
+    text: 'Left-click Thorns Attack! to unleash the sweeping brambles.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target (1, 0) - Catastrophe naturelle! will lash all enemies within reach simultaneously!
+    text: 'Target the snared marksman - Catastrophe naturelle! will lash both flanks at once!'
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm and sweep both flanks at once!
+    text: 'Confirm and sweep both ambushers together!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3
     targetWaitTimeout: 10
   - type: 0
-    text: Both ambushers survived your opening Thorns! Command the Druid freely to
-      outmaneuver and defeat them both.
+    text: 'Both scouts survived the opening Thorns! Command your Druid freely through the thicket and defeat them both.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0

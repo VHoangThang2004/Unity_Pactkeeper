@@ -363,4 +363,73 @@ public class SessionStatsAndStoryTests
             Assert.IsNotNull(mapAsset, $"Story stage C{ch}_S{sc} references mapId '{cfg.mapId}' missing from MapRegistry.");
         }
     }
+
+    [Test]
+    public void FN12_StoryMaps_AllElevenHaveDistinctObstaclesWalkableSpawnsAndConnectedPaths()
+    {
+        var encReg = PactkeeperTestFixture.LoadAsset<StoryEncounterRegistry>(PactkeeperTestFixture.StoryEncounterRegistryPath);
+        var mapReg = PactkeeperTestFixture.LoadAsset<MapRegistry>(PactkeeperTestFixture.MapRegistryPath);
+        encReg.Init();
+        mapReg.Init();
+
+        var stages = new (int ch, int sc)[]
+        {
+            (0, 1), (0, 2), (0, 3),
+            (1, 1), (1, 2), (1, 3),
+            (2, 1), (2, 2),
+            (3, 1), (3, 2),
+            (4, 1)
+        };
+
+        foreach (var (ch, sc) in stages)
+        {
+            var cfg = encReg.Get(ch, sc);
+            var mapAsset = mapReg.Get(cfg.mapId);
+            Assert.IsNotNull(mapAsset);
+            Assert.IsNotNull(mapAsset.tilemapPrefab, $"C{ch}_S{sc} missing tilemapPrefab.");
+            Assert.AreNotEqual("DefaultMap", mapAsset.tilemapPrefab.name, $"C{ch}_S{sc} should use its dedicated non-chessboard Story Map prefab.");
+
+            int blocked = mapAsset.walkable.Count(w => !w);
+            Assert.Greater(blocked, 0, $"C{ch}_S{sc} should have non-walkable obstacle cells.");
+
+            var grid = new GridMap();
+            grid.Init(mapAsset);
+
+            var allSpawns = new List<Vector2Int>();
+            if (mapAsset.teamSpawns != null)
+            {
+                foreach (var ts in mapAsset.teamSpawns)
+                {
+                    if (ts?.positions == null) continue;
+                    foreach (var pos in ts.positions)
+                    {
+                        Assert.IsTrue(grid.IsWalkable(pos.x, pos.y), $"C{ch}_S{sc} spawn {pos} must be walkable!");
+                        allSpawns.Add(pos);
+                    }
+                }
+            }
+
+            Assert.GreaterOrEqual(allSpawns.Count, 2, $"C{ch}_S{sc} must define spawns for both teams.");
+            var visited = new HashSet<Vector2Int> { allSpawns[0] };
+            var queue = new Queue<Vector2Int>();
+            queue.Enqueue(allSpawns[0]);
+            var dirs = new[] { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
+            while (queue.Count > 0)
+            {
+                var cur = queue.Dequeue();
+                foreach (var d in dirs)
+                {
+                    var nb = cur + d;
+                    if (!visited.Contains(nb) && grid.IsWalkable(nb.x, nb.y))
+                    {
+                        visited.Add(nb);
+                        queue.Enqueue(nb);
+                    }
+                }
+            }
+
+            foreach (var sp in allSpawns)
+                Assert.IsTrue(visited.Contains(sp), $"C{ch}_S{sc} spawn {sp} must be reachable from {allSpawns[0]}!");
+        }
+    }
 }

@@ -211,7 +211,7 @@ public class PlotSequencer : MonoBehaviour
         return textBoxPanel != null && textBoxPanel.activeSelf;
     }
 
-    private void ShowDialog(string body, DialogPosition position = DialogPosition.Bottom, bool showContinueHint = false, string title = "Tutorial")
+    private void ShowDialog(string body, DialogPosition position = DialogPosition.Bottom, bool showContinueHint = false, string title = "Commander Reinhardt")
     {
         EnsureDialogBox();
 
@@ -1088,7 +1088,9 @@ public class PlotSequencer : MonoBehaviour
         if (node.isNonBlockingTip)
         {
             if (!string.IsNullOrEmpty(node.text))
-                ShowDialog(node.text, ResolveDefaultDialogPosition(), showContinueHint: false);
+                ShowDialog(node.text, ResolveDefaultDialogPosition(), showContinueHint: false, title: "Commander Reinhardt");
+            while (_dialogBox != null && _dialogBox.IsTyping)
+                yield return null;
             float tipDuration = node.delay > 0f ? node.delay : 4f;
             yield return new WaitForSeconds(tipDuration);
             HideAll();
@@ -1140,7 +1142,12 @@ public class PlotSequencer : MonoBehaviour
                 nbCg.blocksRaycasts = true;
             }
             nextButton.onClick.RemoveAllListeners();
-            nextButton.onClick.AddListener(() => _waitingForInput = false);
+            nextButton.onClick.AddListener(() =>
+            {
+                if (_dialogBox != null && _dialogBox.TryFastForwardTypewriter())
+                    return;
+                _waitingForInput = false;
+            });
         }
 
         BindDialogPanelClick(() => _waitingForInput = false);
@@ -1913,6 +1920,8 @@ public class PlotSequencer : MonoBehaviour
                 UnityEngine.Events.UnityAction completeAction = () =>
                 {
                     if (!_waitingForInput) return;
+                    if (_dialogBox != null && _dialogBox.TryFastForwardTypewriter())
+                        return;
                     HideAll();
                     _waitingForInput = false;
                     _onComplete?.Invoke();

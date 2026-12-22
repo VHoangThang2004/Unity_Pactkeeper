@@ -22,180 +22,175 @@ MonoBehaviour:
     delay: 1.5
     targetWaitTimeout: 10
   - type: 0
-    text: A commander who masters only Instant and Non-Instant steel knows half the
-      art of war. Watch how a Physician bends the Timeline with Half-Instant arts!
+    text: 'Chapter 2 - Shadows of the Whispering Woods: With the Borderland Keep reclaimed, our trail leads deep into the forest. Enemy executioners ambushed our vanguard along this winding path!'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'A commander who masters only Instant and Non-Instant steel knows half the art of war. Watch how a Physician bends the Timeline itself!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Physician at (0, -1).
+    text: 'Select your Physician along the southern bend.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 15
   - type: 2
-    text: Right-click the Physician's Unique Passive (The Physician).
+    text: 'Right-click the Physician''s Unique Passive (The Physician).'
     tutorialTargetId: PSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: Whenever your Physician restores missing HP to a wounded ally, she immediately
-      recovers 1 SP!
+    text: 'Whenever your Physician restores missing HP to a wounded ally, the Physician immediately recovers 1 SP!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 2
-    text: Right-click her Tome (Heal!) to inspect its execution timing.
+    text: 'Right-click the Tome (Heal!) to inspect its execution timing.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: Heal! is a Half-Instant skill - unlike delayed weapon strikes, it resolves
-      right now during the Paused Instant while concluding the Physician's turn!
+    text: 'Heal! is a Half-Instant skill - unlike delayed weapon strikes, it resolves right now during the Paused Instant while concluding that unit''s turn.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Heal! to mend your wounded Warrior.
+    text: 'Left-click Heal! to mend your wounded Warrior.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target your bleeding Warrior at (-1, 0) to restore 1 HP and trigger +1
-      SP!
+    text: 'Target your bleeding Warrior to restore 1 HP and trigger +1 SP!'
     tutorialTargetId: 
     targetCell: {x: -1, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm Heal!
+    text: 'Confirm Heal!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3
     targetWaitTimeout: 10
   - type: 1
-    text: Wounds mended, and your Physician now holds a full 3 SP! Select your Warrior
-      - now at the front of the Ready Bar.
+    text: 'Wounds mended, and your Physician now holds a full 3 SP! Select your Warrior - now at the front of the Ready Bar.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click his Movement Skill slot to prepare his stride forward.
+    text: 'Left-click the Movement Skill slot to prepare a stride forward.'
     tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Step forward onto (0, 0) to build 1 stack of Momentum!
+    text: 'Step onto the highlighted center tile to build 1 stack of Momentum!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm your Warrior's stride.
+    text: 'Confirm your Warrior''s stride.'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Warrior at (0, 0) to strike the executioner.
+    text: 'Select your Warrior to strike the executioner.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Axe Swing.
+    text: 'Left-click Axe Swing.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the enemy executioner at (1, 0) for 1 damage.
+    text: 'Target the enemy executioner for 1 damage.'
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm! Watch how your swifter Physician recovers ahead of your exhausted
-      Warrior!
+    text: 'Confirm! Watch how your swifter Physician recovers ahead of your exhausted Warrior!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3.5
     targetWaitTimeout: 10
   - type: 1
-    text: Your Physician is ready again with 3 SP, while your Warrior is still recovering
-      steps! Select your Physician.
+    text: 'Your Physician is ready again with 3 SP, while your Warrior is still recovering steps! Select your Physician.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 25
   - type: 2
-    text: Right-click her Class Skill (Triage!) to behold her ultimate support art.
+    text: 'Right-click the Class Skill (Triage!) to behold the ultimate support art.'
     tutorialTargetId: CSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: For 3 SP, Triage! is a Half-Instant miracle - it transfers an adjacent
-      ally's remaining cooldown steps onto the Physician, waking that ally to act
-      immediately!
+    text: 'For 3 SP, Triage! is a Half-Instant miracle - it transfers an adjacent ally''s remaining cooldown steps onto the Physician, waking that ally to act again immediately!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Triage! to awaken your Warrior.
+    text: 'Left-click Triage! to awaken your Warrior.'
     tutorialTargetId: CSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target your recovering Warrior at (0, 0).
+    text: 'Target your recovering Warrior on the highlighted tile.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm Triage!
+    text: 'Confirm Triage!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3
     targetWaitTimeout: 10
   - type: 1
-    text: Your Warrior surges straight onto the Ready Bar! Select him now to finish
-      the executioner!
+    text: 'Your Warrior surges straight back onto the Ready Bar! Select your Warrior now to press the executioner!'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Axe Swing.
+    text: 'Left-click Axe Swing.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the enemy at (1, 0).
+    text: 'Target the enemy executioner.'
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm the final cleave!
+    text: 'Confirm the rapid follow-up cleave!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3
     targetWaitTimeout: 10
   - type: 0
-    text: Now lead the squad yourself! Keep your Physician safe, sustain your Warrior,
-      and eliminate the enemy.
+    text: 'Now lead the squad yourself! Keep your Physician safe, sustain your Warrior, and clear the winding forest path.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0

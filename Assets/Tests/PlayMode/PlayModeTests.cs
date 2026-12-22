@@ -94,6 +94,47 @@ public class PlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator FN18_TutorialDialogBox_TypewriterFastForward_NeverSkipsGuidedStepAndAdvancesOnSecondClick()
+    {
+        var prefab = Resources.Load<TutorialDialogBoxUI>("UI/TutorialDialogBox");
+        Assert.IsNotNull(prefab, "Missing TutorialDialogBox.prefab.");
+
+        _dialog = Object.Instantiate(prefab);
+        yield return null;
+
+        // 1. Guided step mode: advance callback is null -> clicking fast-forwards typewriter ONLY
+        _dialog.SetOnPanelClick(null);
+        _dialog.Show("Commander Reinhardt", "Move our Assassin to the highlighted clearing tile.", DialogPosition.Bottom, showContinueHint: false);
+        yield return null;
+
+        Assert.IsTrue(_dialog.IsTyping, "Dialogue should stream via typewriter initially.");
+        _dialog.HandleDialogPanelClicked();
+        Assert.IsFalse(_dialog.IsTyping, "Clicking dialog box while typing must immediately reveal full line.");
+        Assert.AreEqual(int.MaxValue, _dialog.BodyText.maxVisibleCharacters);
+
+        // Clicking again when no advance callback is bound stays visible and does not skip
+        _dialog.HandleDialogPanelClicked();
+        Assert.IsTrue(_dialog.IsVisible, "Guided dialog must remain visible until real target is clicked.");
+
+        // 2. Pure TextBox dialogue mode: 1st click fast-forwards text, 2nd click invokes advance callback
+        int advanceCount = 0;
+        _dialog.SetOnPanelClick(() => advanceCount++);
+        _dialog.Show("Commander Reinhardt", "Hold the line, Varek! Both flanks are closing in.", DialogPosition.Bottom, showContinueHint: true);
+        yield return null;
+
+        Assert.IsTrue(_dialog.IsTyping);
+        _dialog.HandleDialogPanelClicked();
+        Assert.IsFalse(_dialog.IsTyping, "First click on TextBox while typing must finish typewriter first.");
+        Assert.AreEqual(0, advanceCount, "First click while typing must NOT skip straight to the next dialogue node.");
+
+        _dialog.HandleDialogPanelClicked();
+        Assert.AreEqual(1, advanceCount, "Second click after text finishes must advance cleanly.");
+
+        _dialog.Hide();
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly()
     {
         _canvasGo = new GameObject("TestLoadingCanvas", typeof(RectTransform), typeof(Canvas));

@@ -22,170 +22,169 @@ MonoBehaviour:
     delay: 1.5
     targetWaitTimeout: 10
   - type: 0
-    text: This is your final Chapter 3 trial, Pactkeeper. The Corrupt Tactician cowers
-      on the far eastern edge at (3, 0) with 5 HP.
+    text: 'The woods give way to corrupted amethyst ruins, Varek. Ahead inside that eastern crystal alcove lurks the Corrupt Tactician who orchestrated the ambush that nearly ended our squad!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 0
-    text: Unite every discipline you have forged - Instant Pull! (awakening Catastrophe
-      naturelle!), high-ground Ambush, Trinket reach, and Momentum - to shatter half
-      his health in a single Instant!
+    text: 'This is your final Chapter 3 trial, Pactkeeper. Tear the Corrupt Tactician out of that crystal sanctuary before the gates of the Eclipse Citadel close!'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'Unite every discipline you have forged - Instant Pull! (awakening Catastrophe naturelle!), High-Ground Ambush, and a Turbo! Warrior pincer - all within a single Paused Instant!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Druid at (0, 0) to open the combo.
+    text: 'Select your Druid in the center to open the combo.'
     tutorialTargetId: Unit1
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 15
   - type: 6
-    text: Left-click Pull! to rip the Tactician out of his sanctuary.
+    text: 'Left-click Pull! to rip the Tactician out of that crystal sanctuary.'
     tutorialTargetId: CSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the Corrupt Tactician at (3, 0) to drag him onto (1, 0)!
+    text: 'Target the Corrupt Tactician on the eastern ridge to drag the target into the open!'
     tutorialTargetId: 
     targetCell: {x: 3, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm Pull!
+    text: 'Confirm Pull!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3
     targetWaitTimeout: 10
   - type: 1
-    text: He is snared at (1, 0)! Because Pull! is Instant, your Druid stays ready
-      on the bar — select your Assassin at (-1, 0) next to open the high-ground Ambush.
+    text: 'The Tactician is snared in the open! Because Pull! is Instant, your Druid stays ready on the bar - select your Assassin next to seize the high ground!'
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click her Movement Skill slot to prepare her L-step bound.
+    text: 'Left-click the Movement Skill slot to prepare an L-step bound.'
     tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Vault in an L-step onto the high ground at (1, 1), directly above the Tactician!
+    text: 'Vault in an L-step onto the highlighted high-ground tile directly above the Tactician!'
     tutorialTargetId: 
     targetCell: {x: 1, y: 1}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm your Assassin's bound.
+    text: 'Confirm your Assassin''s bound.'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Assassin at (1, 1) to prime a Critical Ambush.
+    text: 'Select your Assassin on the high ground to prime a Critical Ambush.'
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Dagger Thrust.
+    text: 'Left-click Dagger Thrust.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Strike downward onto (1, 0) for 2 Ambush damage!
+    text: 'Strike downward onto the Tactician for 2 Ambush damage!'
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm to queue your Assassin's blade.
+    text: 'Confirm to queue your Assassin''s blade.'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 1.5
     targetWaitTimeout: 10
   - type: 1
-    text: Now select your Warrior at (0, -1) to close the eastern pincer!
+    text: 'Now select your Warrior below to close the eastern pincer!'
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Turbo! (1 SP Trinket) to extend your Warrior's horizontal stride.
+    text: 'Left-click Turbo! (1 SP Trinket) to extend your Warrior''s horizontal stride.'
     tutorialTargetId: TSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target your Warrior at (0, -1).
+    text: 'Target your Warrior on the highlighted tile.'
     tutorialTargetId: 
     targetCell: {x: 0, y: -1}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm Turbo!
+    text: 'Confirm Turbo!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Warrior again to charge behind the Tactician.
+    text: 'Select your Warrior again to charge behind the Tactician.'
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click his Movement Skill slot to preview his Turbo-boosted reach.
+    text: 'Left-click the Movement Skill slot to preview the Turbo-boosted reach.'
     tutorialTargetId: MSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Surge 2 columns east onto (2, 0) - directly behind the Tactician - to build
-      1 stack of Momentum!
+    text: 'Surge 2 columns east directly behind the Tactician to lock the pincer and build 1 stack of Momentum!'
     tutorialTargetId: 
     targetCell: {x: 2, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm your Warrior's charge!
+    text: 'Confirm your Warrior''s charge!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 2.5
     targetWaitTimeout: 10
   - type: 1
-    text: Select your Warrior at (2, 0) to deliver the Pact's judgment!
+    text: 'Select your Warrior behind the enemy to deliver the Pact''s judgment!'
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 6
-    text: Left-click Axe Swing.
+    text: 'Left-click Axe Swing.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 3
-    text: Target the Corrupt Tactician horizontally at (1, 0) for 1 damage!
+    text: 'Target the Corrupt Tactician horizontally for 1 damage!'
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
     targetWaitTimeout: 10
   - type: 1
-    text: Confirm to queue your Warrior's cleave!
+    text: 'Confirm to queue your Warrior''s cleave!'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 3
     targetWaitTimeout: 10
   - type: 0
-    text: Blade and axe are queued, and your Druid still stands ready with Catastrophe
-      naturelle! Unleash Thorns Attack! (or Wait) to close the Instant — defeat the
-      Corrupt Tactician within 150 Instants with at most 1 ally lost.
+    text: 'Blade and axe are queued, and your Druid still stands ready with Catastrophe naturelle! Unleash Thorns Attack! now to seal a devastating combo finish!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0

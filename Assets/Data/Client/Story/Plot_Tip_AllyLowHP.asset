@@ -16,8 +16,7 @@ MonoBehaviour:
   sceneId: 0
   nodes:
   - type: 0
-    text: 'Tactical Tip: An ally is critically wounded! Consider pulling back to
-      high-cover or spending SP on a defensive/healing skill.'
+    text: 'Tactical Tip: An ally is critically wounded! Pull back behind cover or spend SP on a defensive or healing skill before closing the Eye.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 4.5

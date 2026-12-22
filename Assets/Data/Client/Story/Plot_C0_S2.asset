@@ -24,7 +24,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Our heavy Paladin has flanked into axe range beside the ambusher! Let us practice queuing a Weapon Attack while time is frozen.
+    text: 'Our heavy Paladin has flanked right beside the ambusher along the forest pass! Let us practice queuing a Weapon Attack while time is frozen.'
     tutorialTargetId: OwnedReadyBar
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -32,7 +32,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 1
-    text: Select your Paladin on the Ready Bar to lead the strike.
+    text: 'Select your Paladin on the Ready Bar to lead the strike.'
     tutorialTargetId: Unit2
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -40,7 +40,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 6
-    text: Left-click his Weapon Skill (Axe Swing) to ready a heavy cleave.
+    text: 'Left-click the Weapon Skill (Axe Swing) to ready a heavy horizontal cleave.'
     tutorialTargetId: WSKILL
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -48,7 +48,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 3
-    text: Lock onto the highlighted ambusher inside our kill zone.
+    text: 'Lock onto the highlighted ambusher inside our kill zone.'
     tutorialTargetId: 
     targetCell: {x: 1, y: 0}
     delay: 0
@@ -56,7 +56,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 1
-    text: Confirm the strike command.
+    text: 'Confirm the strike command.'
     tutorialTargetId: ConfirmButton
     targetCell: {x: 0, y: 0}
     delay: 1.5
@@ -64,7 +64,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: See that glowing aura around the Paladin? Weapon attacks are Non-Instant (Delayed)—the strike is locked in, yet it will NOT unleash until both Eyes close!
+    text: 'See that glowing aura around the Paladin? Weapon attacks are Non-Instant (Delayed) - the strike is locked in, yet it will NOT unleash until both commanders close their Eyes.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -72,7 +72,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 1
-    text: Press Wait so both sides finish their commands—closing both Eyes and triggering all queued attacks simultaneously!
+    text: 'Press Wait so both sides finish their commands - closing both Eyes and triggering all queued attacks simultaneously!'
     tutorialTargetId: WaitButton
     targetCell: {x: 0, y: 0}
     delay: 1
@@ -88,7 +88,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Both Eyes closed and the Paladin's queued Axe Swing crashed down—dropping the ambusher from 4 HP to 3 HP!
+    text: 'Both Eyes closed and the Paladin''s queued Axe Swing crashed down - dropping the ambusher from 4 HP to 3 HP!'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
@@ -96,7 +96,7 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 5
-    text: You have mastered Instant Movement and Delayed Attacks, Varek! Proceed when ready to continue your training.
+    text: 'You have mastered Instant Movement and Delayed Attacks, Varek! Proceed when ready to finish the ambusher on the ridge ahead.'
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
     delay: 0
