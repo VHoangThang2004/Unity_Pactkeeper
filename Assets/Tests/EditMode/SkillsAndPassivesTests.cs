@@ -423,6 +423,24 @@ public class SkillsAndPassivesTests
     }
 
     [Test]
+    public void FN10_DruidPassive_NaturesForce_NonClassSlotCommand_DoesNotGrantCatastrophe()
+    {
+        var druid = PactkeeperTestFixture.CreateUnit(1, 6, Vector3Int.zero, moveSkillId: 1006, weaponSkillId: 2006, classSkillId: 3006, passiveSkillId: 5006);
+        var session = PactkeeperTestFixture.CreateHeadlessServerSession(out _sessionGo, out _mapAsset, new List<UnitData> { druid }, new List<int> { 1 }, new List<int>());
+        session.ApplyUniquePassive(druid);
+
+        PassiveHooks.Command(session, druid, new CommandContext
+        {
+            Skill = session.skillLibrary.Get(2006),
+            Slot = SkillSlot.Weapon,
+            IsAttack = true
+        });
+        PactkeeperTestFixture.DrainPendingTriggers(session);
+
+        Assert.IsNull(session.GetUnitActiveEffects(druid.Id).Find(e => e.effect.effectId == 20017), "Weapon attack must NOT trigger Druid's Class-skill passive Catastrophe Naturelle!");
+    }
+
+    [Test]
     public void FN10_SlayerPassive_TheBerserker_TakingDamageGrantsHotBloodedAndAnger_TwoAngerGrantsFury()
     {
         var slayer = PactkeeperTestFixture.CreateUnit(1, 7, Vector3Int.zero, hp: 5, moveSkillId: 1003, weaponSkillId: 2003, classSkillId: 3003, passiveSkillId: 5007);

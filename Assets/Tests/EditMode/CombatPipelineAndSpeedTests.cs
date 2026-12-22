@@ -206,6 +206,23 @@ public class CombatPipelineAndSpeedTests
         Assert.AreEqual(4, ally.CurrentHP);
     }
 
+    [Test]
+    public void FN06_DamagePipeline_Compute_InvalidNegativeBaseOrReduction_ClampsSafely()
+    {
+        var attacker = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        var target = PactkeeperTestFixture.CreateUnit(2, 2, new Vector3Int(1, 0, 0), hp: 5);
+        target.DamageReduction = -50; // Abnormal negative reduction must clamp to 0%, never inflate damage
+        var session = PactkeeperTestFixture.CreateHeadlessServerSession(out _sessionGo, out _mapAsset, new List<UnitData> { attacker, target }, new List<int> { 1 }, new List<int> { 2 });
+
+        var ctxNegBase = DamagePipeline.Compute(session, attacker, target, baseValue: -5);
+        Assert.AreEqual(0, ctxNegBase.ReductionPercent, "Negative DamageReduction must clamp to 0%.");
+        Assert.AreEqual(1, ctxNegBase.Final, "Negative base damage must clamp safely to minimum 1 DMG.");
+
+        var ctxPosBase = DamagePipeline.Compute(session, attacker, target, baseValue: 2);
+        Assert.AreEqual(0, ctxPosBase.ReductionPercent);
+        Assert.AreEqual(2, ctxPosBase.Final, "Negative reduction must not amplify damage beyond base value.");
+    }
+
     // -------------------------------------------------------
     // FN-07: UnitRecalculator & All 5 Pattern Reach Buffs
     // -------------------------------------------------------
@@ -338,5 +355,17 @@ public class CombatPipelineAndSpeedTests
         session.RemoveEffect(tank.Id, inst);
         UnitRecalculator.RecalculateAll(session);
         Assert.AreEqual(6, GetPatternCoords(tank, 1002).Count);
+    }
+
+    [Test]
+    public void FN07_UnitRecalculator_InvalidNegativeOrUnknownSkillId_SkipsGracefullyWithoutCrash()
+    {
+        var unit = PactkeeperTestFixture.CreateUnit(1, 2, Vector3Int.zero, moveSkillId: 1002, weaponSkillId: 2002, classSkillId: 99999, trinketSkillId: -1);
+        var session = PactkeeperTestFixture.CreateHeadlessServerSession(out _sessionGo, out _mapAsset, new List<UnitData> { unit }, new List<int> { 1 }, new List<int>());
+
+        Assert.DoesNotThrow(() => UnitRecalculator.RecalculateAll(session));
+        Assert.AreEqual(2, unit.SkillPatterns.Length, "Only valid movement and weapon skills should produce patterns; -1 and unknown 99999 must be skipped.");
+        Assert.IsFalse(unit.SkillPatterns.Any(p => p.SkillId == 99999));
+        Assert.IsFalse(unit.SkillPatterns.Any(p => p.SkillId == -1));
     }
 }

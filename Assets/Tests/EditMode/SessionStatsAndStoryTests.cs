@@ -246,6 +246,32 @@ public class SessionStatsAndStoryTests
         Assert.AreEqual(3, enemyReport.killedByUId);
     }
 
+    [Test]
+    public void FN11_CanUseSkill_AndIsValidSkillTarget_RejectUnknownUnitAndInvalidTarget()
+    {
+        var unit = PactkeeperTestFixture.CreateUnit(1, 3, new Vector3Int(0, 0, 0), sp: 2, weaponSkillId: 2001);
+        _session = PactkeeperTestFixture.CreateHeadlessServerSession(
+            out _hostGo, out _mapAsset, new List<UnitData> { unit }, new List<int> { 1 }, new List<int>());
+        UnitRecalculator.RecalculateAll(_session);
+
+        var skill = ScriptableObject.CreateInstance<SkillDefinition>();
+        skill.skillId = 2001;
+        skill.skillPointCost = 1;
+        skill.useLimitPerInstant = 1;
+        skill.useLimitTotal = -1;
+
+        try
+        {
+            Assert.IsFalse(_session.CanUseSkill(9999, 2001, skill), "Unknown unitId must be rejected by CanUseSkill.");
+            Assert.IsFalse(_session.IsValidSkillTarget(unit, 9999, new Vector3Int(1, 0, 0)), "Skill not in unit's active slots must be rejected.");
+            Assert.IsFalse(_session.IsValidSkillTarget(unit, 2001, new Vector3Int(9, 9, 0)), "Out-of-pattern target cell must be rejected.");
+        }
+        finally
+        {
+            Object.DestroyImmediate(skill);
+        }
+    }
+
     // ---------------------------------------------------------
     // FN-12: StoryEncounterRegistry & StoryEncounterConfig
     // ---------------------------------------------------------
