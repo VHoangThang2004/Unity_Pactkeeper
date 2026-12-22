@@ -61,35 +61,8 @@ public class OwnedTrinketDto
 // -------------------------------------------------------
 
 [System.Serializable]
-public class UnitConfigDto
-{
-    public string ownedUnitId;
-    public int uId;
-    public int grade;
-    public int passiveSkillId;
-    public int equippedMovementSkillId;
-    public int equippedClassSkillId;
-    public UnitGradeStatsDto gradeStats;
-    public EquippedEquipmentDataDto equippedWeapon;
-    public EquippedEquipmentDataDto equippedTrinket;
-}
-
-[System.Serializable]
 public class UnitGradeStatsDto
 {
-    public int maxHP;
-    public int maxSkillPoint;
-    public int speed;
-    public int damageMultiplier;
-    public int damageReduction;
-}
-
-[System.Serializable]
-public class EquippedEquipmentDataDto
-{
-    public string ownedItemId;  //stupid backend, doesnt pass this, so we're gonna use elsewhere to get this data
-    public int definitionId;
-    public int skillId;
     public int maxHP;
     public int maxSkillPoint;
     public int speed;
@@ -134,32 +107,9 @@ public class EquipmentStatModifiersDto
 // Skill & Class
 // -------------------------------------------------------
 
-[System.Serializable]
-public class ClassSkillResultDto
-{
-    public int classId;
-    public int skillId;
-}
-
 // -------------------------------------------------------
 // Owned Equipment Results
 // -------------------------------------------------------
-
-[System.Serializable]
-public class OwnedWeaponResultDto
-{
-    public string ownedWeaponId;
-    public int weaponDefinitionId;
-    public bool isEquipped;
-}
-
-[System.Serializable]
-public class OwnedTrinketResultDto
-{
-    public string ownedTrinketId;
-    public int trinketDefinitionId;
-    public bool isEquipped;
-}
 
 // -------------------------------------------------------
 // Gacha Summons

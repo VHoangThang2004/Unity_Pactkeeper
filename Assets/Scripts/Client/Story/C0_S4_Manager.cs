@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Chapter 0 Scene 4 - Unit config tutorial.
 /// Fetches the first unit in the player's team loadout, sets it in PlayerSession,
-/// then loads 8_UnitConfig additively so the tutorial can guide the player.
+/// then loads 8_UnitConfigNew additively so the tutorial can guide the player.
 /// </summary>
 public class C0_S4_Manager : MonoBehaviour
 {
@@ -21,7 +21,7 @@ public class C0_S4_Manager : MonoBehaviour
     IEnumerator Run()
     {
         TutorialContext.IsActive = true;
-        UnitConfigManager.IsOverlay = false;
+        UnitConfigScreen.IsOverlay = false;
 
         var replayUI = GetComponent<TutorialReplayUIController>() ?? FindAnyObjectByType<TutorialReplayUIController>();
         if (replayUI == null)
@@ -35,52 +35,13 @@ public class C0_S4_Manager : MonoBehaviour
             if (!string.IsNullOrEmpty(unitId))
                 PlayerSession.SelectedOwnedUnitId = unitId;
             else if (string.IsNullOrEmpty(PlayerSession.SelectedOwnedUnitId))
-                Debug.LogWarning("[C0_S4] No unit found in team loadout - UnitConfigManager will fallback to first owned unit.");
+                Debug.LogWarning("[C0_S4] No unit found in team loadout - the config screen falls back to first owned unit.");
         }));
 
-        yield return SceneManager.LoadSceneAsync("8_UnitConfig", LoadSceneMode.Additive);
-        yield return null;
-        yield return null;
+        yield return SceneManager.LoadSceneAsync("8_UnitConfigNew", LoadSceneMode.Additive);
 
-        // Wait for UnitConfigManager to finish loading unit & equipment data
-        UnitConfigManager ucm = null;
-        float wait = 0f;
-        while (wait < 12f)
-        {
-            if (ucm == null)
-                ucm = FindAnyObjectByType<UnitConfigManager>();
-            if (ucm != null && !ucm.IsBusy && ucm.CurrentUnit != null)
-                break;
-            wait += Time.deltaTime;
-            yield return null;
-        }
-
-        // Ensure the primary tutorial slot starts empty so Node 3 (UC_SLOT) always opens SelectOptionsPanel first,
-        // while also ensuring MovementSkill & ClassSkill are equipped so the unit is combat-ready.
-        if (ucm != null && ucm.CurrentUnit != null)
-        {
-            if (ucm.CurrentUnit.equippedMovementSkillId == -1 &&
-                ucm.AvailableMovementSkills != null && ucm.AvailableMovementSkills.Count > 0)
-            {
-                yield return StartCoroutine(ucm.PatchMovementSkill(ucm.AvailableMovementSkills[0].skillId));
-            }
-
-            if (ucm.CurrentUnit.equippedClassSkillId == -1 &&
-                ucm.AvailableClassSkills != null && ucm.AvailableClassSkills.Count > 0)
-            {
-                yield return StartCoroutine(ucm.PatchClassSkill(ucm.AvailableClassSkills[0].skillId));
-            }
-
-            SlotConfig tutorialSlot = ucm.GetPrimaryTutorialSlot();
-            if (tutorialSlot != null && tutorialSlot.HasEquippedItem())
-            {
-                if (tutorialSlot.Type == SlotConfig.SlotType.Weapon)
-                    yield return StartCoroutine(ucm.PatchWeapon(string.Empty));
-                else if (tutorialSlot.Type == SlotConfig.SlotType.Trinket)
-                    yield return StartCoroutine(ucm.PatchTrinket(string.Empty));
-            }
-            ucm.BindTutorialTargetsForC0S6();
-        }
+        var screen = FindAnyObjectByType<UnitConfigScreen>();
+        if (screen != null) yield return screen.PrepareTutorial();
 
         SceneTransitionOverlay.Hide();
         replayUI.NotifySceneReady();

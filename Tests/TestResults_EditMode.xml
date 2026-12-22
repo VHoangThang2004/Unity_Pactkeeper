@@ -1,0 +1,1145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="135" result="Passed" total="135" passed="135" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:59Z" duration="0.5767561">
+  <test-suite type="TestSuite" id="1000" name="PACTKEEPER" fullname="PACTKEEPER" runstate="Runnable" testcasecount="135" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:59Z" duration="0.576756" total="135" passed="135" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1145" name="EditMode.dll" fullname="D:/SRPG-SRPG/Library/ScriptAssemblies/EditMode.dll" runstate="Runnable" testcasecount="134" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:59Z" duration="0.569344" total="134" passed="134" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="38836" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1001" name="ClientUXAndIntegrityTests" fullname="ClientUXAndIntegrityTests" classname="ClientUXAndIntegrityTests" runstate="Runnable" testcasecount="28" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:59Z" duration="0.384095" total="28" passed="28" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1005" name="FN13_Evaluate_EnemyUnit_ReturnsEnemyUnitPreviewOnly" fullname="ClientUXAndIntegrityTests.FN13_Evaluate_EnemyUnit_ReturnsEnemyUnitPreviewOnly" methodname="FN13_Evaluate_EnemyUnit_ReturnsEnemyUnitPreviewOnly" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="212345933" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.054820" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1003" name="FN13_Evaluate_NonPositiveSkillId_ReturnsEmptySlot" fullname="ClientUXAndIntegrityTests.FN13_Evaluate_NonPositiveSkillId_ReturnsEmptySlot" methodname="FN13_Evaluate_NonPositiveSkillId_ReturnsEmptySlot" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="76939703" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.001817" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1009" name="FN13_Evaluate_NoSelectableTarget_ReturnsNoValidTarget" fullname="ClientUXAndIntegrityTests.FN13_Evaluate_NoSelectableTarget_ReturnsNoValidTarget" methodname="FN13_Evaluate_NoSelectableTarget_ReturnsNoValidTarget" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="982182468" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.002052" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1008" name="FN13_Evaluate_NotEnoughSP_ReturnsNotEnoughSP" fullname="ClientUXAndIntegrityTests.FN13_Evaluate_NotEnoughSP_ReturnsNotEnoughSP" methodname="FN13_Evaluate_NotEnoughSP_ReturnsNotEnoughSP" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1474569482" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.002029" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1006" name="FN13_Evaluate_NotYourTurn_ReturnsNotYourTurn" fullname="ClientUXAndIntegrityTests.FN13_Evaluate_NotYourTurn_ReturnsNotYourTurn" methodname="FN13_Evaluate_NotYourTurn_ReturnsNotYourTurn" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1002198852" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.001548" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1002" name="FN13_Evaluate_NullSessionOrUnit_ReturnsEmptySlot" fullname="ClientUXAndIntegrityTests.FN13_Evaluate_NullSessionOrUnit_ReturnsEmptySlot" methodname="FN13_Evaluate_NullSessionOrUnit_ReturnsEmptySlot" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1264072466" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.000339" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1004" name="FN13_Evaluate_PassiveSkill_ReturnsPassiveOnlyAndCanInspect" fullname="ClientUXAndIntegrityTests.FN13_Evaluate_PassiveSkill_ReturnsPassiveOnlyAndCanInspect" methodname="FN13_Evaluate_PassiveSkill_ReturnsPassiveOnlyAndCanInspect" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1539950706" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.001641" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1007" name="FN13_Evaluate_UnitNotReady_ReturnsUnitNotReadyWithStepCount" fullname="ClientUXAndIntegrityTests.FN13_Evaluate_UnitNotReady_ReturnsUnitNotReadyWithStepCount" methodname="FN13_Evaluate_UnitNotReady_ReturnsUnitNotReadyWithStepCount" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="462412434" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.001885" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1010" name="FN13_Evaluate_ValidReadySkillWithTarget_ReturnsCanUseTrue" fullname="ClientUXAndIntegrityTests.FN13_Evaluate_ValidReadySkillWithTarget_ReturnsCanUseTrue" methodname="FN13_Evaluate_ValidReadySkillWithTarget_ReturnsCanUseTrue" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1896355179" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.001574" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1017" name="FN14_BuildGridUnitTooltip_EnemyUnitHoveredWithArmedSkill_EmbedsForecast" fullname="ClientUXAndIntegrityTests.FN14_BuildGridUnitTooltip_EnemyUnitHoveredWithArmedSkill_EmbedsForecast" methodname="FN14_BuildGridUnitTooltip_EnemyUnitHoveredWithArmedSkill_EmbedsForecast" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1030821610" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.005455" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1012" name="FN14_BuildSkillSlotTooltip_ActiveSkill_PopulatesCostAndTimingBadge" fullname="ClientUXAndIntegrityTests.FN14_BuildSkillSlotTooltip_ActiveSkill_PopulatesCostAndTimingBadge" methodname="FN14_BuildSkillSlotTooltip_ActiveSkill_PopulatesCostAndTimingBadge" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="342235648" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.004336" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1011" name="FN14_BuildSkillSlotTooltip_EmptySlot_ReturnsEmptyBadge" fullname="ClientUXAndIntegrityTests.FN14_BuildSkillSlotTooltip_EmptySlot_ReturnsEmptyBadge" methodname="FN14_BuildSkillSlotTooltip_EmptySlot_ReturnsEmptyBadge" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="545878094" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.001723" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1013" name="FN14_BuildWaitButtonTooltip_CountsRemainingReadyAllies" fullname="ClientUXAndIntegrityTests.FN14_BuildWaitButtonTooltip_CountsRemainingReadyAllies" methodname="FN14_BuildWaitButtonTooltip_CountsRemainingReadyAllies" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1914674" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.001886" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1014" name="FN14_ComputeActionForecast_AssassinAmbushFromAbove_ShowsX2AndKO" fullname="ClientUXAndIntegrityTests.FN14_ComputeActionForecast_AssassinAmbushFromAbove_ShowsX2AndKO" methodname="FN14_ComputeActionForecast_AssassinAmbushFromAbove_ShowsX2AndKO" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1631509884" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.003247" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1015" name="FN14_ComputeActionForecast_IronBodyTarget_CapsDamageAtOne" fullname="ClientUXAndIntegrityTests.FN14_ComputeActionForecast_IronBodyTarget_CapsDamageAtOne" methodname="FN14_ComputeActionForecast_IronBodyTarget_CapsDamageAtOne" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="767136378" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.005001" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1016" name="FN14_ComputeActionForecast_PhysicianHealInjuredAlly_IncludesPlusOneSP" fullname="ClientUXAndIntegrityTests.FN14_ComputeActionForecast_PhysicianHealInjuredAlly_IncludesPlusOneSP" methodname="FN14_ComputeActionForecast_PhysicianHealInjuredAlly_IncludesPlusOneSP" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1138850437" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.002096" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+[UnitPrefabRegistry] Loaded 7 prefab entries.
+]]></output>
+        </test-case>
+        <test-case id="1018" name="FN15_BuildEquippedSlotTooltip_EmptyWeapon_ReturnsEmptyBadge" fullname="ClientUXAndIntegrityTests.FN15_BuildEquippedSlotTooltip_EmptyWeapon_ReturnsEmptyBadge" methodname="FN15_BuildEquippedSlotTooltip_EmptyWeapon_ReturnsEmptyBadge" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="772523455" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.002475" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1020" name="FN15_BuildTrinketOptionTooltip_EquippedByOther_ShowsTransferHighlight" fullname="ClientUXAndIntegrityTests.FN15_BuildTrinketOptionTooltip_EquippedByOther_ShowsTransferHighlight" methodname="FN15_BuildTrinketOptionTooltip_EquippedByOther_ShowsTransferHighlight" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1112529965" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.002286" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1021" name="FN15_BuildUnequipOptionTooltip_ShowsNegativeStatLossDelta" fullname="ClientUXAndIntegrityTests.FN15_BuildUnequipOptionTooltip_ShowsNegativeStatLossDelta" methodname="FN15_BuildUnequipOptionTooltip_ShowsNegativeStatLossDelta" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="320223996" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.001399" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1019" name="FN15_BuildWeaponOptionTooltip_ComputesGreenAndRedStatDeltas" fullname="ClientUXAndIntegrityTests.FN15_BuildWeaponOptionTooltip_ComputesGreenAndRedStatDeltas" methodname="FN15_BuildWeaponOptionTooltip_ComputesGreenAndRedStatDeltas" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="674936116" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.001814" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ClientEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1024" name="FN16_AvatarSpriteCatalog_FriendAvatarCacheStoresAndGuardsInvalidInput" fullname="ClientUXAndIntegrityTests.FN16_AvatarSpriteCatalog_FriendAvatarCacheStoresAndGuardsInvalidInput" methodname="FN16_AvatarSpriteCatalog_FriendAvatarCacheStoresAndGuardsInvalidInput" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="471750987" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.000895" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1023" name="FN16_AvatarSpriteCatalog_InvalidAvatarIdsReturnNull" fullname="ClientUXAndIntegrityTests.FN16_AvatarSpriteCatalog_InvalidAvatarIdsReturnNull" methodname="FN16_AvatarSpriteCatalog_InvalidAvatarIdsReturnNull" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="890306765" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.011775" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1022" name="FN16_AvatarSpriteCatalog_ResolvesAllTenAvatarsFromResources" fullname="ClientUXAndIntegrityTests.FN16_AvatarSpriteCatalog_ResolvesAllTenAvatarsFromResources" methodname="FN16_AvatarSpriteCatalog_ResolvesAllTenAvatarsFromResources" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="525366231" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.000876" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1025" name="FN17_ClientScripts_ContainZeroLegacyUnityEngineInputCalls" fullname="ClientUXAndIntegrityTests.FN17_ClientScripts_ContainZeroLegacyUnityEngineInputCalls" methodname="FN17_ClientScripts_ContainZeroLegacyUnityEngineInputCalls" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="32332851" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.199774" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1027" name="FN17_CoreClientRegistries_LoadCleanlyWithNonEmptyData" fullname="ClientUXAndIntegrityTests.FN17_CoreClientRegistries_LoadCleanlyWithNonEmptyData" methodname="FN17_CoreClientRegistries_LoadCleanlyWithNonEmptyData" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1329373909" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:58Z" duration="0.006859" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[UnitPrefabRegistry] Loaded 7 prefab entries.
+[WeaponDefinitionRegistry] Loaded 12 entries.
+[TrinketDefinitionRegistry] Loaded 8 entries.
+]]></output>
+        </test-case>
+        <test-case id="1026" name="FN17_CoreUIResourcesPrefabs_ExistAndHaveExpectedComponents" fullname="ClientUXAndIntegrityTests.FN17_CoreUIResourcesPrefabs_ExistAndHaveExpectedComponents" methodname="FN17_CoreUIResourcesPrefabs_ExistAndHaveExpectedComponents" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="1177477945" result="Passed" start-time="2026-12-21 04:49:58Z" end-time="2026-12-21 04:49:59Z" duration="0.042741" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1029" name="FN17_StoryPlotAssets_ContainZeroEnEmDashesCoordinatesOrGenderedUnitPronouns" fullname="ClientUXAndIntegrityTests.FN17_StoryPlotAssets_ContainZeroEnEmDashesCoordinatesOrGenderedUnitPronouns" methodname="FN17_StoryPlotAssets_ContainZeroEnEmDashesCoordinatesOrGenderedUnitPronouns" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="218507224" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.005408" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1028" name="FN17_TutorialDialogBoxPrefab_HasReinhardtPortraitAndSpeakingFramesBound" fullname="ClientUXAndIntegrityTests.FN17_TutorialDialogBoxPrefab_HasReinhardtPortraitAndSpeakingFramesBound" methodname="FN17_TutorialDialogBoxPrefab_HasReinhardtPortraitAndSpeakingFramesBound" classname="ClientUXAndIntegrityTests" runstate="Runnable" seed="43149989" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.002251" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1030" name="CombatPipelineAndSpeedTests" fullname="CombatPipelineAndSpeedTests" classname="CombatPipelineAndSpeedTests" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.052291" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1039" name="FN05_SpeedConfig_EmptyTiers_ReturnsSafeFallback" fullname="CombatPipelineAndSpeedTests.FN05_SpeedConfig_EmptyTiers_ReturnsSafeFallback" methodname="FN05_SpeedConfig_EmptyTiers_ReturnsSafeFallback" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="1706272486" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.002494" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SpeedConfig] No tiers defined!
+]]></output>
+        </test-case>
+        <test-case id="1037" name="FN05_SpeedConfig_GetNextStep_AlternatesBetweenLowAndHighStep" fullname="CombatPipelineAndSpeedTests.FN05_SpeedConfig_GetNextStep_AlternatesBetweenLowAndHighStep" methodname="FN05_SpeedConfig_GetNextStep_AlternatesBetweenLowAndHighStep" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="1544537824" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000544" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-suite type="ParameterizedMethod" id="1036" name="FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets" fullname="CombatPipelineAndSpeedTests.FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets" classname="CombatPipelineAndSpeedTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001305" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1032" name="FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets(100,10,10)" fullname="CombatPipelineAndSpeedTests.FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets(100,10,10)" methodname="FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="190141760" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000428" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1033" name="FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets(115,9,10)" fullname="CombatPipelineAndSpeedTests.FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets(115,9,10)" methodname="FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="1865193923" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000094" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1034" name="FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets(125,9,9)" fullname="CombatPipelineAndSpeedTests.FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets(125,9,9)" methodname="FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="1471963807" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000077" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1035" name="FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets(155,7,8)" fullname="CombatPipelineAndSpeedTests.FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets(155,7,8)" methodname="FN05_SpeedConfig_GetStepRange_MapsStandardSpeedBrackets" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="636189151" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000072" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1038" name="FN05_SpeedConfig_OutOfBoundsSpeed_ClampsToLowestOrHighestTier" fullname="CombatPipelineAndSpeedTests.FN05_SpeedConfig_OutOfBoundsSpeed_ClampsToLowestOrHighestTier" methodname="FN05_SpeedConfig_OutOfBoundsSpeed_ClampsToLowestOrHighestTier" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="32197154" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001032" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SpeedConfig] Speed 10 below all tiers — using lowest tier.
+[SpeedConfig] Speed 999 above all tiers — using highest tier.
+]]></output>
+        </test-case>
+        <test-case id="1031" name="FN05_SpeedConfig_ProductionAsset_LoadsValidNonOverlappingTiers" fullname="CombatPipelineAndSpeedTests.FN05_SpeedConfig_ProductionAsset_LoadsValidNonOverlappingTiers" methodname="FN05_SpeedConfig_ProductionAsset_LoadsValidNonOverlappingTiers" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="1448584770" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000748" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1044" name="FN06_DamagePipeline_Apply_LethalHitKillsTargetAndRecordsStats" fullname="CombatPipelineAndSpeedTests.FN06_DamagePipeline_Apply_LethalHitKillsTargetAndRecordsStats" methodname="FN06_DamagePipeline_Apply_LethalHitKillsTargetAndRecordsStats" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="801258387" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.015388" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+[Session] Unit 2 removed — dead.
+[Timeline] Unit 2 killed.
+]]></output>
+        </test-case>
+        <test-case id="1040" name="FN06_DamagePipeline_BaselineAttack_DealsExactBaseDamage" fullname="CombatPipelineAndSpeedTests.FN06_DamagePipeline_BaselineAttack_DealsExactBaseDamage" methodname="FN06_DamagePipeline_BaselineAttack_DealsExactBaseDamage" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="445617210" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001401" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1047" name="FN06_DamagePipeline_Compute_InvalidNegativeBaseOrReduction_ClampsSafely" fullname="CombatPipelineAndSpeedTests.FN06_DamagePipeline_Compute_InvalidNegativeBaseOrReduction_ClampsSafely" methodname="FN06_DamagePipeline_Compute_InvalidNegativeBaseOrReduction_ClampsSafely" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="387569379" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001262" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1043" name="FN06_DamagePipeline_IronBodyCap_OverridesMultipliedDamageToOne" fullname="CombatPipelineAndSpeedTests.FN06_DamagePipeline_IronBodyCap_OverridesMultipliedDamageToOne" methodname="FN06_DamagePipeline_IronBodyCap_OverridesMultipliedDamageToOne" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="319511732" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001764" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1041" name="FN06_DamagePipeline_MultiplicativeBuffStacking_X2ThenX2EqualsX4" fullname="CombatPipelineAndSpeedTests.FN06_DamagePipeline_MultiplicativeBuffStacking_X2ThenX2EqualsX4" methodname="FN06_DamagePipeline_MultiplicativeBuffStacking_X2ThenX2EqualsX4" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="438248733" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001225" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1042" name="FN06_DamagePipeline_ReductionClampedAt90Percent_AndMinDamageIsOne" fullname="CombatPipelineAndSpeedTests.FN06_DamagePipeline_ReductionClampedAt90Percent_AndMinDamageIsOne" methodname="FN06_DamagePipeline_ReductionClampedAt90Percent_AndMinDamageIsOne" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="981878310" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001212" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1045" name="FN06_HealPipeline_Apply_ClampsAtMaxHPAndReturnsActualRestored" fullname="CombatPipelineAndSpeedTests.FN06_HealPipeline_Apply_ClampsAtMaxHPAndReturnsActualRestored" methodname="FN06_HealPipeline_Apply_ClampsAtMaxHPAndReturnsActualRestored" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="923881880" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001392" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1046" name="FN06_HealPipeline_Apply_FullHPTarget_RestoresZero" fullname="CombatPipelineAndSpeedTests.FN06_HealPipeline_Apply_FullHPTarget_RestoresZero" methodname="FN06_HealPipeline_Apply_FullHPTarget_RestoresZero" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="1731673295" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001253" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1050" name="FN07_FocusedAimBuff_ExtendsBowOnBothAxesSimultaneously" fullname="CombatPipelineAndSpeedTests.FN07_FocusedAimBuff_ExtendsBowOnBothAxesSimultaneously" methodname="FN07_FocusedAimBuff_ExtendsBowOnBothAxesSimultaneously" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="528014370" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.004866" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1048" name="FN07_HorizontalReachBuff_FarSight_ExtendsBowHorizontallyOnly" fullname="CombatPipelineAndSpeedTests.FN07_HorizontalReachBuff_FarSight_ExtendsBowHorizontallyOnly" methodname="FN07_HorizontalReachBuff_FarSight_ExtendsBowHorizontallyOnly" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="1444140342" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001694" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1052" name="FN07_MovementHorizontalReachBuff_Turbo_ExtendsArcherMoveFrom8To12Cells" fullname="CombatPipelineAndSpeedTests.FN07_MovementHorizontalReachBuff_Turbo_ExtendsArcherMoveFrom8To12Cells" methodname="FN07_MovementHorizontalReachBuff_Turbo_ExtendsArcherMoveFrom8To12Cells" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="6794123" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001551" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1051" name="FN07_MovementHorizontalReachBuff_Turbo_ExtendsTankMoveHorizontallyOnly" fullname="CombatPipelineAndSpeedTests.FN07_MovementHorizontalReachBuff_Turbo_ExtendsTankMoveHorizontallyOnly" methodname="FN07_MovementHorizontalReachBuff_Turbo_ExtendsTankMoveHorizontallyOnly" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="851315859" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001240" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1053" name="FN07_MovementVerticalReachBuff_Strut_ExtendsTankMoveVerticallyOnly" fullname="CombatPipelineAndSpeedTests.FN07_MovementVerticalReachBuff_Strut_ExtendsTankMoveVerticallyOnly" methodname="FN07_MovementVerticalReachBuff_Strut_ExtendsTankMoveVerticallyOnly" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="959025582" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001579" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1054" name="FN07_ReachBuffs_DoNotMutateFixedPatternSkills_LikeWarriorPush" fullname="CombatPipelineAndSpeedTests.FN07_ReachBuffs_DoNotMutateFixedPatternSkills_LikeWarriorPush" methodname="FN07_ReachBuffs_DoNotMutateFixedPatternSkills_LikeWarriorPush" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="1139722971" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001524" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1056" name="FN07_UnitRecalculator_InvalidNegativeOrUnknownSkillId_SkipsGracefullyWithoutCrash" fullname="CombatPipelineAndSpeedTests.FN07_UnitRecalculator_InvalidNegativeOrUnknownSkillId_SkipsGracefullyWithoutCrash" methodname="FN07_UnitRecalculator_InvalidNegativeOrUnknownSkillId_SkipsGracefullyWithoutCrash" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="1118993258" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.002371" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+[SkillLibrary] No definition found for skillId 99999
+]]></output>
+        </test-case>
+        <test-case id="1055" name="FN07_UnitRecalculator_RemovesBuffCleanly_RestoringBasePattern" fullname="CombatPipelineAndSpeedTests.FN07_UnitRecalculator_RemovesBuffCleanly_RestoringBasePattern" methodname="FN07_UnitRecalculator_RemovesBuffCleanly_RestoringBasePattern" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="1567344276" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001303" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1049" name="FN07_VerticalReachBuff_SharpSight_ExtendsStaffVertically_From4To12Cells" fullname="CombatPipelineAndSpeedTests.FN07_VerticalReachBuff_SharpSight_ExtendsStaffVertically_From4To12Cells" methodname="FN07_VerticalReachBuff_SharpSight_ExtendsStaffVertically_From4To12Cells" classname="CombatPipelineAndSpeedTests" runstate="Runnable" seed="235805794" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001540" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1057" name="EditModeTests" fullname="EditModeTests" classname="EditModeTests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.027360" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1069" name="DamageContext_Multiply_ReducesFractionCorrectly" fullname="EditModeTests.DamageContext_Multiply_ReducesFractionCorrectly" methodname="DamageContext_Multiply_ReducesFractionCorrectly" classname="EditModeTests" runstate="Runnable" seed="928976395" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001007" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-suite type="ParameterizedMethod" id="1064" name="GridMap_IsWalkable_ChecksBoundsCorrectly" fullname="EditModeTests.GridMap_IsWalkable_ChecksBoundsCorrectly" classname="EditModeTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001460" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1058" name="GridMap_IsWalkable_ChecksBoundsCorrectly(0,0,True)" fullname="EditModeTests.GridMap_IsWalkable_ChecksBoundsCorrectly(0,0,True)" methodname="GridMap_IsWalkable_ChecksBoundsCorrectly" classname="EditModeTests" runstate="Runnable" seed="336846331" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000397" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1059" name="GridMap_IsWalkable_ChecksBoundsCorrectly(2,2,True)" fullname="EditModeTests.GridMap_IsWalkable_ChecksBoundsCorrectly(2,2,True)" methodname="GridMap_IsWalkable_ChecksBoundsCorrectly" classname="EditModeTests" runstate="Runnable" seed="1766653463" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000129" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1060" name="GridMap_IsWalkable_ChecksBoundsCorrectly(-1,0,False)" fullname="EditModeTests.GridMap_IsWalkable_ChecksBoundsCorrectly(-1,0,False)" methodname="GridMap_IsWalkable_ChecksBoundsCorrectly" classname="EditModeTests" runstate="Runnable" seed="1749146912" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000104" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1061" name="GridMap_IsWalkable_ChecksBoundsCorrectly(0,-1,False)" fullname="EditModeTests.GridMap_IsWalkable_ChecksBoundsCorrectly(0,-1,False)" methodname="GridMap_IsWalkable_ChecksBoundsCorrectly" classname="EditModeTests" runstate="Runnable" seed="927908580" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000095" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1062" name="GridMap_IsWalkable_ChecksBoundsCorrectly(3,1,False)" fullname="EditModeTests.GridMap_IsWalkable_ChecksBoundsCorrectly(3,1,False)" methodname="GridMap_IsWalkable_ChecksBoundsCorrectly" classname="EditModeTests" runstate="Runnable" seed="1535332251" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000094" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1063" name="GridMap_IsWalkable_ChecksBoundsCorrectly(1,3,False)" fullname="EditModeTests.GridMap_IsWalkable_ChecksBoundsCorrectly(1,3,False)" methodname="GridMap_IsWalkable_ChecksBoundsCorrectly" classname="EditModeTests" runstate="Runnable" seed="584982756" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000091" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1065" name="GridMap_SetWalkable_UpdatesOnlyTargetCell" fullname="EditModeTests.GridMap_SetWalkable_UpdatesOnlyTargetCell" methodname="GridMap_SetWalkable_UpdatesOnlyTargetCell" classname="EditModeTests" runstate="Runnable" seed="1486378495" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000234" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1066" name="GridMap_TranslatePos_WithNonZeroOrigin_OffsetsCoordinates" fullname="EditModeTests.GridMap_TranslatePos_WithNonZeroOrigin_OffsetsCoordinates" methodname="GridMap_TranslatePos_WithNonZeroOrigin_OffsetsCoordinates" classname="EditModeTests" runstate="Runnable" seed="427169344" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000216" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-suite type="ParameterizedMethod" id="1073" name="HealPipeline_Compute_ScalesWithDamageMultiplier" fullname="EditModeTests.HealPipeline_Compute_ScalesWithDamageMultiplier" classname="EditModeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000744" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1070" name="HealPipeline_Compute_ScalesWithDamageMultiplier(100,2,2)" fullname="EditModeTests.HealPipeline_Compute_ScalesWithDamageMultiplier(100,2,2)" methodname="HealPipeline_Compute_ScalesWithDamageMultiplier" classname="EditModeTests" runstate="Runnable" seed="2013695929" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000221" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1071" name="HealPipeline_Compute_ScalesWithDamageMultiplier(150,2,3)" fullname="EditModeTests.HealPipeline_Compute_ScalesWithDamageMultiplier(150,2,3)" methodname="HealPipeline_Compute_ScalesWithDamageMultiplier" classname="EditModeTests" runstate="Runnable" seed="185982544" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000103" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1072" name="HealPipeline_Compute_ScalesWithDamageMultiplier(50,4,2)" fullname="EditModeTests.HealPipeline_Compute_ScalesWithDamageMultiplier(50,4,2)" methodname="HealPipeline_Compute_ScalesWithDamageMultiplier" classname="EditModeTests" runstate="Runnable" seed="1697466573" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000090" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1076" name="PixelUIPrefabs_AllSixLoadCleanlyWithValidBindings" fullname="EditModeTests.PixelUIPrefabs_AllSixLoadCleanlyWithValidBindings" methodname="PixelUIPrefabs_AllSixLoadCleanlyWithValidBindings" classname="EditModeTests" runstate="Runnable" seed="1933638372" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.008766" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1075" name="TutorialDialogBoxPrefab_LoadsCleanly" fullname="EditModeTests.TutorialDialogBoxPrefab_LoadsCleanly" methodname="TutorialDialogBoxPrefab_LoadsCleanly" classname="EditModeTests" runstate="Runnable" seed="1947219853" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000270" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1074" name="TutorialSpotlightPrefab_LoadsCleanly_AndNeverBlocksRaycasts" fullname="EditModeTests.TutorialSpotlightPrefab_LoadsCleanly_AndNeverBlocksRaycasts" methodname="TutorialSpotlightPrefab_LoadsCleanly_AndNeverBlocksRaycasts" classname="EditModeTests" runstate="Runnable" seed="161799630" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.011406" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1068" name="UnitData_Clone_CopiesValuesIndependently" fullname="EditModeTests.UnitData_Clone_CopiesValuesIndependently" methodname="UnitData_Clone_CopiesValuesIndependently" classname="EditModeTests" runstate="Runnable" seed="1846566550" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001212" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1067" name="UnitData_GetSlot_ResolvesEveryEquippedSlot" fullname="EditModeTests.UnitData_GetSlot_ResolvesEveryEquippedSlot" methodname="UnitData_GetSlot_ResolvesEveryEquippedSlot" classname="EditModeTests" runstate="Runnable" seed="1879028036" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000372" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1077" name="SessionStatsAndStoryTests" fullname="SessionStatsAndStoryTests" classname="SessionStatsAndStoryTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.042758" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1078" name="FN11_AddEffect_ReAddingCapsStacksAndRefreshesDuration" fullname="SessionStatsAndStoryTests.FN11_AddEffect_ReAddingCapsStacksAndRefreshesDuration" methodname="FN11_AddEffect_ReAddingCapsStacksAndRefreshesDuration" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="1120713067" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001803" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1085" name="FN11_CanUseSkill_AndIsValidSkillTarget_RejectUnknownUnitAndInvalidTarget" fullname="SessionStatsAndStoryTests.FN11_CanUseSkill_AndIsValidSkillTarget_RejectUnknownUnitAndInvalidTarget" methodname="FN11_CanUseSkill_AndIsValidSkillTarget_RejectUnknownUnitAndInvalidTarget" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="1331509636" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001511" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1082" name="FN11_CanUseSkill_AndRecordSkillUsage_RespectsSPAndInstantLimits" fullname="SessionStatsAndStoryTests.FN11_CanUseSkill_AndRecordSkillUsage_RespectsSPAndInstantLimits" methodname="FN11_CanUseSkill_AndRecordSkillUsage_RespectsSPAndInstantLimits" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="1602056273" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.002033" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1084" name="FN11_MatchStats_AggregatesDamageHealKillsTimeoutsAndFillReport" fullname="SessionStatsAndStoryTests.FN11_MatchStats_AggregatesDamageHealKillsTimeoutsAndFillReport" methodname="FN11_MatchStats_AggregatesDamageHealKillsTimeoutsAndFillReport" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="1244288400" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.004348" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1083" name="FN11_ReloadInstant_MarksTeamEndedWhenNoUnitsReady" fullname="SessionStatsAndStoryTests.FN11_ReloadInstant_MarksTeamEndedWhenNoUnitsReady" methodname="FN11_ReloadInstant_MarksTeamEndedWhenNoUnitsReady" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="948924590" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001648" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1080" name="FN11_RemoveEffect_RemovesInstanceCleanly" fullname="SessionStatsAndStoryTests.FN11_RemoveEffect_RemovesInstanceCleanly" methodname="FN11_RemoveEffect_RemovesInstanceCleanly" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="878322081" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001339" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1081" name="FN11_SecretData_IsolatedPerTeamAndSafeOutOfBounds" fullname="SessionStatsAndStoryTests.FN11_SecretData_IsolatedPerTeamAndSafeOutOfBounds" methodname="FN11_SecretData_IsolatedPerTeamAndSafeOutOfBounds" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="43893383" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001291" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1079" name="FN11_SyncEffectViews_ComputesExpiryInstantAndPermanentMinusOne" fullname="SessionStatsAndStoryTests.FN11_SyncEffectViews_ComputesExpiryInstantAndPermanentMinusOne" methodname="FN11_SyncEffectViews_ComputesExpiryInstantAndPermanentMinusOne" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="248774704" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.002115" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1090" name="FN12_StoryEncounterConfig_ChallengeRulesAndLoadoutConversionValid" fullname="SessionStatsAndStoryTests.FN12_StoryEncounterConfig_ChallengeRulesAndLoadoutConversionValid" methodname="FN12_StoryEncounterConfig_ChallengeRulesAndLoadoutConversionValid" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="1205898653" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.005039" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StoryEncounterRegistry] Loaded 11 encounter configs.
+]]></output>
+        </test-case>
+        <test-case id="1089" name="FN12_StoryEncounterConfig_Chapter4BossSlayerMetadataValid" fullname="SessionStatsAndStoryTests.FN12_StoryEncounterConfig_Chapter4BossSlayerMetadataValid" methodname="FN12_StoryEncounterConfig_Chapter4BossSlayerMetadataValid" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="995559790" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000876" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StoryEncounterRegistry] Loaded 11 encounter configs.
+]]></output>
+        </test-case>
+        <test-case id="1088" name="FN12_StoryEncounterConfig_EffectiveAIModeProgressionAcrossChapters" fullname="SessionStatsAndStoryTests.FN12_StoryEncounterConfig_EffectiveAIModeProgressionAcrossChapters" methodname="FN12_StoryEncounterConfig_EffectiveAIModeProgressionAcrossChapters" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="1841782294" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000662" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StoryEncounterRegistry] Loaded 11 encounter configs.
+]]></output>
+        </test-case>
+        <test-case id="1091" name="FN12_StoryEncounterMaps_AllReferencedMapIdsExistInMapRegistry" fullname="SessionStatsAndStoryTests.FN12_StoryEncounterMaps_AllReferencedMapIdsExistInMapRegistry" methodname="FN12_StoryEncounterMaps_AllReferencedMapIdsExistInMapRegistry" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="297420972" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.010455" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StoryEncounterRegistry] Loaded 11 encounter configs.
+[MapRegistry] Loaded 12 map entries.
+]]></output>
+        </test-case>
+        <test-case id="1086" name="FN12_StoryEncounterRegistry_AllElevenCampaignStagesExist" fullname="SessionStatsAndStoryTests.FN12_StoryEncounterRegistry_AllElevenCampaignStagesExist" methodname="FN12_StoryEncounterRegistry_AllElevenCampaignStagesExist" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="735649191" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001146" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StoryEncounterRegistry] Loaded 11 encounter configs.
+]]></output>
+        </test-case>
+        <test-case id="1087" name="FN12_StoryEncounterRegistry_MissingStageLogsErrorAndReturnsNull" fullname="SessionStatsAndStoryTests.FN12_StoryEncounterRegistry_MissingStageLogsErrorAndReturnsNull" methodname="FN12_StoryEncounterRegistry_MissingStageLogsErrorAndReturnsNull" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="264454773" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001121" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StoryEncounterRegistry] Loaded 11 encounter configs.
+[StoryEncounterRegistry] No encounter found for chapter=99 scene=99
+]]></output>
+        </test-case>
+        <test-case id="1092" name="FN12_StoryMaps_AllElevenHaveDistinctObstaclesWalkableSpawnsAndConnectedPaths" fullname="SessionStatsAndStoryTests.FN12_StoryMaps_AllElevenHaveDistinctObstaclesWalkableSpawnsAndConnectedPaths" methodname="FN12_StoryMaps_AllElevenHaveDistinctObstaclesWalkableSpawnsAndConnectedPaths" classname="SessionStatsAndStoryTests" runstate="Runnable" seed="277311135" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.003847" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[StoryEncounterRegistry] Loaded 11 encounter configs.
+[MapRegistry] Loaded 12 map entries.
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1093" name="SharedCoreAndRegistryTests" fullname="SharedCoreAndRegistryTests" classname="SharedCoreAndRegistryTests" runstate="Runnable" testcasecount="23" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.013775" total="23" passed="23" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1094" name="FN01_GridMap_InBounds_RejectsNegativeAndExceedingCoords" fullname="SharedCoreAndRegistryTests.FN01_GridMap_InBounds_RejectsNegativeAndExceedingCoords" methodname="FN01_GridMap_InBounds_RejectsNegativeAndExceedingCoords" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1086608044" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000426" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1095" name="FN01_GridMap_SetWalkable_OutOfBounds_IsSafeNoOp" fullname="SharedCoreAndRegistryTests.FN01_GridMap_SetWalkable_OutOfBounds_IsSafeNoOp" methodname="FN01_GridMap_SetWalkable_OutOfBounds_IsSafeNoOp" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1911089519" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000271" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1106" name="FN02_PatternResolver_RotateOffset_CardinalDirectionsRotateCleanly" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_RotateOffset_CardinalDirectionsRotateCleanly" methodname="FN02_PatternResolver_RotateOffset_CardinalDirectionsRotateCleanly" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="956106444" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000399" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-suite type="ParameterizedMethod" id="1105" name="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal" classname="SharedCoreAndRegistryTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001525" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1098" name="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(0,0,0,1)" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(0,0,0,1)" methodname="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="484475047" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000413" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1099" name="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(3,1,1,0)" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(3,1,1,0)" methodname="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="2136846366" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000082" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1100" name="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(-3,1,-1,0)" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(-3,1,-1,0)" methodname="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1838198328" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000064" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1101" name="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(1,4,0,1)" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(1,4,0,1)" methodname="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="560266356" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000098" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1102" name="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(0,-2,0,-1)" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(0,-2,0,-1)" methodname="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1532197999" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000068" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1103" name="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(2,2,1,1)" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(2,2,1,1)" methodname="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="808639460" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000073" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1104" name="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(-2,-2,-1,-1)" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal(-2,-2,-1,-1)" methodname="FN02_PatternResolver_SnapTo8Dir_MapsVectorsToCardinalOrDiagonal" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1766251305" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000072" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1107" name="FN02_PatternResolver_TranslateAoEPattern_NullPattern_ReturnsEmptyList" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_TranslateAoEPattern_NullPattern_ReturnsEmptyList" methodname="FN02_PatternResolver_TranslateAoEPattern_NullPattern_ReturnsEmptyList" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1023732103" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000408" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1108" name="FN02_PatternResolver_TranslateAoEPattern_SingleTarget_ReturnsTargetCell" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_TranslateAoEPattern_SingleTarget_ReturnsTargetCell" methodname="FN02_PatternResolver_TranslateAoEPattern_SingleTarget_ReturnsTargetCell" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="207195929" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000462" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1097" name="FN02_PatternResolver_TranslateTargetPattern_NullPattern_ReturnsEmptyList" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_TranslateTargetPattern_NullPattern_ReturnsEmptyList" methodname="FN02_PatternResolver_TranslateTargetPattern_NullPattern_ReturnsEmptyList" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="863349397" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000424" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1096" name="FN02_PatternResolver_TranslateTargetPattern_OffsetsFromCasterCell" fullname="SharedCoreAndRegistryTests.FN02_PatternResolver_TranslateTargetPattern_OffsetsFromCasterCell" methodname="FN02_PatternResolver_TranslateTargetPattern_OffsetsFromCasterCell" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1587309956" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000909" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1111" name="FN03_UnitData_BaseStatsInitialization_PreservesAllCombatFields" fullname="SharedCoreAndRegistryTests.FN03_UnitData_BaseStatsInitialization_PreservesAllCombatFields" methodname="FN03_UnitData_BaseStatsInitialization_PreservesAllCombatFields" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="2124023784" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000176" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1109" name="FN03_UnitData_Clone_DeepCopiesSkillUsagesAndActiveEffects" fullname="SharedCoreAndRegistryTests.FN03_UnitData_Clone_DeepCopiesSkillUsagesAndActiveEffects" methodname="FN03_UnitData_Clone_DeepCopiesSkillUsagesAndActiveEffects" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1467489327" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000311" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1110" name="FN03_UnitData_GetSlot_ZeroOrUnknownSkillId_ReturnsNone" fullname="SharedCoreAndRegistryTests.FN03_UnitData_GetSlot_ZeroOrUnknownSkillId_ReturnsNone" methodname="FN03_UnitData_GetSlot_ZeroOrUnknownSkillId_ReturnsNone" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1381211485" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000155" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1116" name="FN04_Loc_ResolvesKnownKeysFormatsArgsAndFallsBackSafely" fullname="SharedCoreAndRegistryTests.FN04_Loc_ResolvesKnownKeysFormatsArgsAndFallsBackSafely" methodname="FN04_Loc_ResolvesKnownKeysFormatsArgsAndFallsBackSafely" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1781060858" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001428" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1112" name="FN04_MapRegistry_ContainsDefaultPvpAndAllStoryMapsC0ToC4" fullname="SharedCoreAndRegistryTests.FN04_MapRegistry_ContainsDefaultPvpAndAllStoryMapsC0ToC4" methodname="FN04_MapRegistry_ContainsDefaultPvpAndAllStoryMapsC0ToC4" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="104340340" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000898" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[MapRegistry] Loaded 12 map entries.
+]]></output>
+        </test-case>
+        <test-case id="1113" name="FN04_MapRegistry_UnknownMapId_ReturnsFalseForExists" fullname="SharedCoreAndRegistryTests.FN04_MapRegistry_UnknownMapId_ReturnsFalseForExists" methodname="FN04_MapRegistry_UnknownMapId_ReturnsFalseForExists" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="569400482" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000533" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[MapRegistry] Loaded 12 map entries.
+]]></output>
+        </test-case>
+        <test-case id="1117" name="FN04_ServerAndClientEffectRegistries_InitializeCleanlyWithCoreIds" fullname="SharedCoreAndRegistryTests.FN04_ServerAndClientEffectRegistries_InitializeCleanlyWithCoreIds" methodname="FN04_ServerAndClientEffectRegistries_InitializeCleanlyWithCoreIds" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1256163372" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001424" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[ServerEffectRegistry] Loaded 37 effects.
+[ClientEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1114" name="FN04_SkillLibrary_ResolvesAll29CoreSkills_MoveWeaponClassTrinketPassive" fullname="SharedCoreAndRegistryTests.FN04_SkillLibrary_ResolvesAll29CoreSkills_MoveWeaponClassTrinketPassive" methodname="FN04_SkillLibrary_ResolvesAll29CoreSkills_MoveWeaponClassTrinketPassive" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1991664818" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000891" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+]]></output>
+        </test-case>
+        <test-case id="1115" name="FN04_WeaponTargetPatterns_MatchActualUnityDefinitions_SwordShieldVerticalAndAxeHorizontal" fullname="SharedCoreAndRegistryTests.FN04_WeaponTargetPatterns_MatchActualUnityDefinitions_SwordShieldVerticalAndAxeHorizontal" methodname="FN04_WeaponTargetPatterns_MatchActualUnityDefinitions_SwordShieldVerticalAndAxeHorizontal" classname="SharedCoreAndRegistryTests" runstate="Runnable" seed="1616787621" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000885" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1118" name="SkillsAndPassivesTests" fullname="SkillsAndPassivesTests" classname="SkillsAndPassivesTests" runstate="Runnable" testcasecount="26" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.046571" total="26" passed="26" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1120" name="FN08_MoveEffect_OccupiedOrUnwalkableCell_FizzlesWithoutMoving" fullname="SkillsAndPassivesTests.FN08_MoveEffect_OccupiedOrUnwalkableCell_FizzlesWithoutMoving" methodname="FN08_MoveEffect_OccupiedOrUnwalkableCell_FizzlesWithoutMoving" classname="SkillsAndPassivesTests" runstate="Runnable" seed="785556966" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.002725" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+[MoveEffect] Target (1, 0, 0) occupied!
+[MoveEffect] Target (-1, 0, 0) not walkable!
+]]></output>
+        </test-case>
+        <test-case id="1119" name="FN08_MoveEffect_ValidEmptyWalkableCell_UpdatesUnitPosition" fullname="SkillsAndPassivesTests.FN08_MoveEffect_ValidEmptyWalkableCell_UpdatesUnitPosition" methodname="FN08_MoveEffect_ValidEmptyWalkableCell_UpdatesUnitPosition" classname="SkillsAndPassivesTests" runstate="Runnable" seed="2072136296" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001769" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1121" name="FN08_NormalAttackEffect_DealsDamageToEnemyAtTargetCell" fullname="SkillsAndPassivesTests.FN08_NormalAttackEffect_DealsDamageToEnemyAtTargetCell" methodname="FN08_NormalAttackEffect_DealsDamageToEnemyAtTargetCell" classname="SkillsAndPassivesTests" runstate="Runnable" seed="1884699010" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001968" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1122" name="FN08_NormalAttackEffect_EmptyCell_ResolvesCleanlyWithNoCrash" fullname="SkillsAndPassivesTests.FN08_NormalAttackEffect_EmptyCell_ResolvesCleanlyWithNoCrash" methodname="FN08_NormalAttackEffect_EmptyCell_ResolvesCleanlyWithNoCrash" classname="SkillsAndPassivesTests" runstate="Runnable" seed="1296515868" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001384" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+Missing target!
+]]></output>
+        </test-case>
+        <test-case id="1123" name="FN08_NormalHealEffect_HealsWoundedAllyAndRejectsEnemy" fullname="SkillsAndPassivesTests.FN08_NormalHealEffect_HealsWoundedAllyAndRejectsEnemy" methodname="FN08_NormalHealEffect_HealsWoundedAllyAndRejectsEnemy" classname="SkillsAndPassivesTests" runstate="Runnable" seed="2108231854" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.002398" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+Cannot heal enemy !
+]]></output>
+        </test-case>
+        <test-case id="1124" name="FN08_NormalHealEffect_TimingIsHalfInstant" fullname="SkillsAndPassivesTests.FN08_NormalHealEffect_TimingIsHalfInstant" methodname="FN08_NormalHealEffect_TimingIsHalfInstant" classname="SkillsAndPassivesTests" runstate="Runnable" seed="653593009" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000595" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1130" name="FN09_FocusedAim_CS3004_Applies10InstantDualAxisBuffToArcher" fullname="SkillsAndPassivesTests.FN09_FocusedAim_CS3004_Applies10InstantDualAxisBuffToArcher" methodname="FN09_FocusedAim_CS3004_Applies10InstantDualAxisBuffToArcher" classname="SkillsAndPassivesTests" runstate="Runnable" seed="1740547149" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001707" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1127" name="FN09_Guard_CS3002_RejectsEnemyTarget" fullname="SkillsAndPassivesTests.FN09_Guard_CS3002_RejectsEnemyTarget" methodname="FN09_Guard_CS3002_RejectsEnemyTarget" classname="SkillsAndPassivesTests" runstate="Runnable" seed="461200160" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001950" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+Cannot guard enemy !
+]]></output>
+        </test-case>
+        <test-case id="1126" name="FN09_Guard_CS3002_SwapsPositionsWithAlly" fullname="SkillsAndPassivesTests.FN09_Guard_CS3002_SwapsPositionsWithAlly" methodname="FN09_Guard_CS3002_SwapsPositionsWithAlly" classname="SkillsAndPassivesTests" runstate="Runnable" seed="1566791405" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001308" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1125" name="FN09_LimitBreak_CS3001_ResetsAssassinMovementUsageCounterToZero" fullname="SkillsAndPassivesTests.FN09_LimitBreak_CS3001_ResetsAssassinMovementUsageCounterToZero" methodname="FN09_LimitBreak_CS3001_ResetsAssassinMovementUsageCounterToZero" classname="SkillsAndPassivesTests" runstate="Runnable" seed="1558764237" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001536" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1133" name="FN09_Pull_CS3006_DragsDistantTargetAdjacentToDruid_AndIsInstant" fullname="SkillsAndPassivesTests.FN09_Pull_CS3006_DragsDistantTargetAdjacentToDruid_AndIsInstant" methodname="FN09_Pull_CS3006_DragsDistantTargetAdjacentToDruid_AndIsInstant" classname="SkillsAndPassivesTests" runstate="Runnable" seed="1912387445" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.003167" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1128" name="FN09_Push_CS3003_ShovesAdjacentTargetExactlyOneTileAway" fullname="SkillsAndPassivesTests.FN09_Push_CS3003_ShovesAdjacentTargetExactlyOneTileAway" methodname="FN09_Push_CS3003_ShovesAdjacentTargetExactlyOneTileAway" classname="SkillsAndPassivesTests" runstate="Runnable" seed="959135765" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001564" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1129" name="FN09_Push_CS3003_WhenDestinationBlocked_ResolvesWithoutMovingTarget" fullname="SkillsAndPassivesTests.FN09_Push_CS3003_WhenDestinationBlocked_ResolvesWithoutMovingTarget" methodname="FN09_Push_CS3003_WhenDestinationBlocked_ResolvesWithoutMovingTarget" classname="SkillsAndPassivesTests" runstate="Runnable" seed="1259388742" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001202" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1132" name="FN09_Triage_CS3005_RejectsEnemyTarget" fullname="SkillsAndPassivesTests.FN09_Triage_CS3005_RejectsEnemyTarget" methodname="FN09_Triage_CS3005_RejectsEnemyTarget" classname="SkillsAndPassivesTests" runstate="Runnable" seed="1575466940" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.002416" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+Cannot apply Triage! to the target !
+]]></output>
+        </test-case>
+        <test-case id="1131" name="FN09_Triage_CS3005_TransfersAllyStepCooldownOntoDocAndWakesAlly" fullname="SkillsAndPassivesTests.FN09_Triage_CS3005_TransfersAllyStepCooldownOntoDocAndWakesAlly" methodname="FN09_Triage_CS3005_TransfersAllyStepCooldownOntoDocAndWakesAlly" classname="SkillsAndPassivesTests" runstate="Runnable" seed="397150006" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001318" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1139" name="FN10_ArcherPassive_SteadyAim_EveryTwoAttacksGrantsPiercingShotX2" fullname="SkillsAndPassivesTests.FN10_ArcherPassive_SteadyAim_EveryTwoAttacksGrantsPiercingShotX2" methodname="FN10_ArcherPassive_SteadyAim_EveryTwoAttacksGrantsPiercingShotX2" classname="SkillsAndPassivesTests" runstate="Runnable" seed="237839709" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001824" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1135" name="FN10_AssassinPassive_Ambush_DoesNotTriggerOnHorizontalStrike" fullname="SkillsAndPassivesTests.FN10_AssassinPassive_Ambush_DoesNotTriggerOnHorizontalStrike" methodname="FN10_AssassinPassive_Ambush_DoesNotTriggerOnHorizontalStrike" classname="SkillsAndPassivesTests" runstate="Runnable" seed="318937059" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001392" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1134" name="FN10_AssassinPassive_Ambush_TriggersX2CritWhenAttackingRowBelow" fullname="SkillsAndPassivesTests.FN10_AssassinPassive_Ambush_TriggersX2CritWhenAttackingRowBelow" methodname="FN10_AssassinPassive_Ambush_TriggersX2CritWhenAttackingRowBelow" classname="SkillsAndPassivesTests" runstate="Runnable" seed="724063349" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001207" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1141" name="FN10_DruidPassive_NaturesForce_ClassSkillGrantsCatastropheNaturelle" fullname="SkillsAndPassivesTests.FN10_DruidPassive_NaturesForce_ClassSkillGrantsCatastropheNaturelle" methodname="FN10_DruidPassive_NaturesForce_ClassSkillGrantsCatastropheNaturelle" classname="SkillsAndPassivesTests" runstate="Runnable" seed="2065195444" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001349" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1142" name="FN10_DruidPassive_NaturesForce_NonClassSlotCommand_DoesNotGrantCatastrophe" fullname="SkillsAndPassivesTests.FN10_DruidPassive_NaturesForce_NonClassSlotCommand_DoesNotGrantCatastrophe" methodname="FN10_DruidPassive_NaturesForce_NonClassSlotCommand_DoesNotGrantCatastrophe" classname="SkillsAndPassivesTests" runstate="Runnable" seed="892565717" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001256" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1140" name="FN10_PhysicianPassive_ThePhysician_RefundsOneSPOnWoundedHeal_ZeroOnFullHP" fullname="SkillsAndPassivesTests.FN10_PhysicianPassive_ThePhysician_RefundsOneSPOnWoundedHeal_ZeroOnFullHP" methodname="FN10_PhysicianPassive_ThePhysician_RefundsOneSPOnWoundedHeal_ZeroOnFullHP" classname="SkillsAndPassivesTests" runstate="Runnable" seed="1548325837" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001390" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1144" name="FN10_SlayerHotBlooded_LifestealOverhealPermanentlyRaisesMaxHP" fullname="SkillsAndPassivesTests.FN10_SlayerHotBlooded_LifestealOverhealPermanentlyRaisesMaxHP" methodname="FN10_SlayerHotBlooded_LifestealOverhealPermanentlyRaisesMaxHP" classname="SkillsAndPassivesTests" runstate="Runnable" seed="82662602" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001988" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1143" name="FN10_SlayerPassive_TheBerserker_TakingDamageGrantsHotBloodedAndAnger_TwoAngerGrantsFury" fullname="SkillsAndPassivesTests.FN10_SlayerPassive_TheBerserker_TakingDamageGrantsHotBloodedAndAnger_TwoAngerGrantsFury" methodname="FN10_SlayerPassive_TheBerserker_TakingDamageGrantsHotBloodedAndAnger_TwoAngerGrantsFury" classname="SkillsAndPassivesTests" runstate="Runnable" seed="364102530" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001750" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1136" name="FN10_TankerPassive_TheGuardian_GrantsIronBodyAtInstantEndAfterCommand" fullname="SkillsAndPassivesTests.FN10_TankerPassive_TheGuardian_GrantsIronBodyAtInstantEndAfterCommand" methodname="FN10_TankerPassive_TheGuardian_GrantsIronBodyAtInstantEndAfterCommand" classname="SkillsAndPassivesTests" runstate="Runnable" seed="289250625" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001400" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1137" name="FN10_WarriorPassive_Assault_ThreeMovesConvertMomentumIntoChargingStrikeX2" fullname="SkillsAndPassivesTests.FN10_WarriorPassive_Assault_ThreeMovesConvertMomentumIntoChargingStrikeX2" methodname="FN10_WarriorPassive_Assault_ThreeMovesConvertMomentumIntoChargingStrikeX2" classname="SkillsAndPassivesTests" runstate="Runnable" seed="182370720" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001464" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+        <test-case id="1138" name="FN10_WarriorPassive_Assault_TwoMovesOnly_DoesNotYetGrantChargingStrike" fullname="SkillsAndPassivesTests.FN10_WarriorPassive_Assault_TwoMovesOnly_DoesNotYetGrantChargingStrike" methodname="FN10_WarriorPassive_Assault_TwoMovesOnly_DoesNotYetGrantChargingStrike" classname="SkillsAndPassivesTests" runstate="Runnable" seed="102276815" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001390" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[SkillLibrary] Loaded 29 skill definitions.
+[ServerEffectRegistry] Loaded 37 effects.
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+    <test-suite type="Assembly" id="1149" name="Unity.Addressables.DocExampleCode.Editor.Tests.dll" fullname="D:/SRPG-SRPG/Library/ScriptAssemblies/Unity.Addressables.DocExampleCode.Editor.Tests.dll" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.001439" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="38836" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestSuite" id="1150" name="AddressableAssets" fullname="AddressableAssets" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000769" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1151" name="DocExampleCode" fullname="AddressableAssets.DocExampleCode" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000627" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1147" name="TestStub" fullname="AddressableAssets.DocExampleCode.TestStub" classname="AddressableAssets.DocExampleCode.TestStub" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000510" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1148" name="RequiredTest" fullname="AddressableAssets.DocExampleCode.TestStub.RequiredTest" methodname="RequiredTest" classname="AddressableAssets.DocExampleCode.TestStub" runstate="Runnable" seed="1694151946" result="Passed" start-time="2026-12-21 04:49:59Z" end-time="2026-12-21 04:49:59Z" duration="0.000090" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Saving results to: C:/Users/LOQ/AppData/LocalLow/Lomzom/PACTKEEPER\TestResults.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

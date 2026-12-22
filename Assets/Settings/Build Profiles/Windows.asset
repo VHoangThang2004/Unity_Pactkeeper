@@ -42,9 +42,6 @@ MonoBehaviour:
     m_path: Assets/Scenes/7_UnitList.unity
     m_guid: 20ed26eeab327254ca006c9f88eeaea1
   - m_enabled: 1
-    m_path: Assets/Scenes/8_UnitConfig.unity
-    m_guid: bb5cfb2a9eef90f42845edc07ac4b347
-  - m_enabled: 1
     m_path: Assets/Scenes/9_Gacha.unity
     m_guid: e60011e8254d2f047b3f33615485e34b
   - m_enabled: 1
@@ -110,6 +107,9 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/Scenes/15_Event.unity
     m_guid: 445d0e0c3d310fe42a0bd4f5e07bca9b
+  - m_enabled: 1
+    m_path: Assets/Scenes/8_UnitConfigNew.unity
+    m_guid: 3424b8180d8fd8f022692aaee130708b
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

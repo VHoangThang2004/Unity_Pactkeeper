@@ -76,13 +76,13 @@ public class ClientUIAudioAutoBinder : MonoBehaviour
             var btn = buttons[i];
             if (btn == null) continue;
 
-            // Skip full-screen backdrop click-catchers (e.g. BackGround Button in 8_UnitConfig),
+            // Skip full-screen backdrop click-catchers,
             // invisible hit-catchers, TutorialDialogBox, and ReplayBar for BOTH audio and visual hooks.
             if (!UIButtonVisualFeedback.IsEligible(btn))
                 continue;
 
             // Attach fallback audio hook if no manual UIButtonSound exists.
-            // Disable Hover SFX on OptionItem / ScrollRect list rows so scrolling or sweeping
+            // Disable Hover SFX on ScrollRect list rows so scrolling or sweeping
             // across dense item lists never spams hover audio or interferes with BGM.
             if (btn.GetComponent<UIButtonSound>() == null
                 && btn.GetComponent<AutoUIButtonAudioHook>() == null)
@@ -104,8 +104,7 @@ public class ClientUIAudioAutoBinder : MonoBehaviour
     public static bool ShouldPlayHoverSfx(Button btn)
     {
         if (btn == null) return false;
-        // Mute Hover SFX on UnitConfig equipment/skill option rows and any ScrollRect list items
-        if (btn.GetComponentInParent<OptionItem>(true) != null) return false;
+        // Mute Hover SFX on ScrollRect list items
         if (btn.GetComponentInParent<ScrollRect>(true) != null) return false;
         return true;
     }
@@ -121,6 +120,7 @@ public class AutoUIButtonAudioHook : MonoBehaviour, IPointerEnterHandler
     {
         button = target;
         allowHoverSfx = allowHover;
+        lastSelfHoverTime = Time.unscaledTime; // a button made under a resting mouse stays silent
         if (button != null)
             button.onClick.AddListener(OnClicked);
     }

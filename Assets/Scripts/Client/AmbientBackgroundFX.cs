@@ -184,7 +184,7 @@ public class AmbientBackgroundFX : MonoBehaviour
     }
 
     // -------------------------------------------------------
-    // Mode B — Candlelight Flicker (7_UnitList, 8_UnitConfig, 4_Lobby over GenericBg)
+    // Mode B — Candlelight Flicker (7_UnitList, 4_Lobby over GenericBg)
     // -------------------------------------------------------
 
     private void BuildCandlelightFlicker()
@@ -412,7 +412,6 @@ public class AmbientBackgroundFX : MonoBehaviour
                 return AmbientBackgroundMode.SunbeamAndDust;
 
             case "7_UnitList":
-            case "8_UnitConfig":
             case "4_Lobby":
                 return AmbientBackgroundMode.CandlelightFlicker;
 
@@ -720,7 +719,7 @@ public class AmbientBackgroundFX : MonoBehaviour
 
 /// <summary>
 /// Automatically mounts AmbientBackgroundFX behind foreground UI panels on supported scenes
-/// (1_Login, 3_MainMenu, 4_Lobby, 7_UnitList, 8_UnitConfig, 9_Gacha), right above the background sprite.
+/// (1_Login, 3_MainMenu, 4_Lobby, 7_UnitList, 9_Gacha), right above the background sprite.
 /// </summary>
 public class AmbientBackgroundFXAutoBinder : MonoBehaviour
 {
@@ -863,7 +862,7 @@ public class AmbientBackgroundFXAutoBinder : MonoBehaviour
                         n.Equals("Background1", System.StringComparison.OrdinalIgnoreCase) ||
                         n.Equals("Background", System.StringComparison.OrdinalIgnoreCase);
 
-                    // Skip regular clickable buttons unless it is the full-screen background itself (e.g. click-to-dismiss in 8_UnitConfig)
+                    // Skip regular clickable buttons unless it is the full-screen background itself
                     if (img.GetComponent<Button>() != null && !isNamedBg) continue;
 
                     Rect rect = img.rectTransform.rect;

@@ -10,9 +10,21 @@ public class ClassDefinitionRegistry : ScriptableObject
         public int classId;
         public Sprite fullFrameIcon;
         public Sprite haflFrameIcon;
+        public Sprite card; // class card, the back of the unit card
+        public Sprite sign; // small round class sign on the unit card; empty = none
+    }
+
+    [System.Serializable]
+    public struct MixedCard
+    {
+        public int classA;
+        public int classB;
+        public Sprite card;
     }
 
     [SerializeField] private Entry[] entries;
+    [Tooltip("Cards for a unit with both classes unlocked. The order of A and B does not matter.")]
+    [SerializeField] private MixedCard[] mixedCards = new MixedCard[0];
     private Dictionary<int, Sprite> _lookupFullFrames;
     private Dictionary<int, Sprite> _lookupHalfFrames;
 
@@ -32,6 +44,30 @@ public class ClassDefinitionRegistry : ScriptableObject
             _lookupHalfFrames[e.classId] = e.haflFrameIcon;
         }
     }
+
+    /// <summary>
+    /// The class card for what a unit has unlocked: the mixed card once both of its classes are unlocked (in any order),
+    /// otherwise the card of the first class that has one. Null = no card.
+    /// </summary>
+    public Sprite GetCard(int[] unlockedClassIds)
+    {
+        if (unlockedClassIds == null) return null;
+
+        foreach (var m in mixedCards)
+            if (m.card != null && System.Array.IndexOf(unlockedClassIds, m.classA) >= 0 && System.Array.IndexOf(unlockedClassIds, m.classB) >= 0)
+                return m.card;
+
+        foreach (int id in unlockedClassIds)
+            foreach (var e in entries)
+                if (e.classId == id && e.card != null)
+                    return e.card;
+
+        return null;
+    }
+
+    /// <summary>The class sign, only for a unit with one unlocked class.</summary>
+    public Sprite GetSign(int[] unlockedClassIds) =>
+        unlockedClassIds != null && unlockedClassIds.Length == 1 ? System.Array.Find(entries, e => e.classId == unlockedClassIds[0]).sign : null;
 
     public Sprite GetFullFrame(int classId)
     {

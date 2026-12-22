@@ -10,7 +10,7 @@ public class SceneConfig : ScriptableObject
     public string clientMatch = "5_ClientMatch";
     public string matchResultScene = "6_MatchResult";
     public string unitListScene = "7_UnitList";
-    public string unitConfigScene = "8_UnitConfig";
+    public string unitConfigScene = "8_UnitConfigNew";
     public string gachaScene = "9_Gacha";
     public string storyScene = "5_ClientStory";
     public string storyProgressScene = "10_StoryProgress";

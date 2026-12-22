@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="7" result="Passed" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.2626935">
+  <test-suite type="TestSuite" id="1013" name="PACTKEEPER" fullname="PACTKEEPER" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.262694" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1009" name="PlayMode.dll" fullname="D:/SRPG-SRPG/Library/ScriptAssemblies/PlayMode.dll" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.255993" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35472" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestFixture" id="1001" name="PlayModeTests" fullname="PlayModeTests" classname="PlayModeTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.254790" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1007" name="FN18_CombatActionNoticeUI_ShowInternalAndHide_TransitionsCleanly" fullname="PlayModeTests.FN18_CombatActionNoticeUI_ShowInternalAndHide_TransitionsCleanly" methodname="FN18_CombatActionNoticeUI_ShowInternalAndHide_TransitionsCleanly" classname="PlayModeTests" runstate="Runnable" seed="2132043184" result="Passed" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.162105" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1005" name="FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly" fullname="PlayModeTests.FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly" methodname="FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly" classname="PlayModeTests" runstate="Runnable" seed="1929860909" result="Passed" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.012932" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1006" name="FN18_HoverTooltipUI_PrefabLifecycle_NonBlockingRaycastsAndOwnerHide" fullname="PlayModeTests.FN18_HoverTooltipUI_PrefabLifecycle_NonBlockingRaycastsAndOwnerHide" methodname="FN18_HoverTooltipUI_PrefabLifecycle_NonBlockingRaycastsAndOwnerHide" classname="PlayModeTests" runstate="Runnable" seed="381055392" result="Passed" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.016086" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1008" name="FN18_QuestRewardToastUI_ShowInternalAndHide_TransitionsCleanly" fullname="PlayModeTests.FN18_QuestRewardToastUI_ShowInternalAndHide_TransitionsCleanly" methodname="FN18_QuestRewardToastUI_ShowInternalAndHide_TransitionsCleanly" classname="PlayModeTests" runstate="Runnable" seed="204767089" result="Passed" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.006426" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1003" name="FN18_TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly" fullname="PlayModeTests.FN18_TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly" methodname="FN18_TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly" classname="PlayModeTests" runstate="Runnable" seed="38129493" result="Passed" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.029807" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1004" name="FN18_TutorialDialogBox_TypewriterFastForward_NeverSkipsGuidedStepAndAdvancesOnSecondClick" fullname="PlayModeTests.FN18_TutorialDialogBox_TypewriterFastForward_NeverSkipsGuidedStepAndAdvancesOnSecondClick" methodname="FN18_TutorialDialogBox_TypewriterFastForward_NeverSkipsGuidedStepAndAdvancesOnSecondClick" classname="PlayModeTests" runstate="Runnable" seed="1024595116" result="Passed" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.007826" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1002" name="FN18_TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly" fullname="PlayModeTests.FN18_TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly" methodname="FN18_TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly" classname="PlayModeTests" runstate="Runnable" seed="1483011816" result="Passed" start-time="2026-12-21 04:50:24Z" end-time="2026-12-21 04:50:24Z" duration="0.008012" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/LOQ/AppData/LocalLow/Lomzom/PACTKEEPER\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

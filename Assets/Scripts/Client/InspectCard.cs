@@ -54,6 +54,21 @@ public class InspectCard : MonoBehaviour
 
     public TextMeshProUGUI Kind => kind;
 
+    // The unit config screen shows this card without a match
+    private ClientEffectRegistry outsideEffects;
+    private Func<UnitData> outsideUnit;
+    private bool InMatch => outsideUnit == null;
+    private ClientEffectRegistry Effects => InMatch ? scene.effectRegistry : outsideEffects;
+    private UnitData Unit => InMatch ? session.GetUnitDataById(session.selectedUnitId) : outsideUnit();
+
+    /// <summary>Call once after creating the card where no match is running. It then stays open: no close button.</summary>
+    public void UseOutsideMatch(ClientEffectRegistry effects, Func<UnitData> unit)
+    {
+        outsideEffects = effects;
+        outsideUnit = unit;
+        close.gameObject.SetActive(false);
+    }
+
     private void Awake()
     {
         back.onClick.AddListener(() => Draw(history.Pop()));
@@ -88,8 +103,8 @@ public class InspectCard : MonoBehaviour
 
     private void DrawEffect(int effectId)
     {
-        ClientActiveEffectBase effect = scene.effectRegistry.Get(effectId);
-        UnitData unit = session.GetUnitDataById(session.selectedUnitId);
+        ClientActiveEffectBase effect = Effects.Get(effectId);
+        UnitData unit = Unit;
         var active = unit?.ActiveEffects ?? Array.Empty<ActiveEffectView>();
         int at = Array.FindIndex(active, e => e.EffectId == effectId);
         bool has = at >= 0; // false: opened from another card, to read about it
@@ -114,8 +129,8 @@ public class InspectCard : MonoBehaviour
 
     private void DrawSkill(SkillDefinition skill)
     {
-        ClientActiveEffectBase effect = scene.effectRegistry.Get(skill.effectIds[0]); // active skills have one effect
-        UnitData unit = session.GetUnitDataById(session.selectedUnitId);
+        ClientActiveEffectBase effect = Effects.Get(skill.effectIds[0]); // active skills have one effect
+        UnitData unit = Unit;
         if (unit == null) { Close(); return; }
 
         string type = (skill.skillId / 1000) switch { 1 => "Movement", 2 => "Weapon", 3 => "Class skill", 4 => "Trinket", _ => "Skill" };
@@ -124,14 +139,15 @@ public class InspectCard : MonoBehaviour
         ShowCost(true);
         spCost.SetActive(skill.skillPointCost > 0);
         spText.text = $"{skill.skillPointCost} <size=14>SP</size>";
-        stepText.text = $"+{skill.stepCostMultiplier * unit.CurrentStepBase:0.##} <size=14>STEPS</size>";
+        // The real number of steps is only known in a match
+        stepText.text = $"{(InMatch ? "+" : "x")}{skill.stepCostMultiplier * (InMatch ? unit.CurrentStepBase : 1):0.##} <size=14>STEPS</size>";
         Fill(stackBoxes, 0, 0);
         Fill(timeBar, 0, 0);
 
         var usages = unit.SkillUsages ?? Array.Empty<SkillUsageData>();
         int used = Array.FindIndex(usages, u => u.SkillId == skill.skillId);
-        string limits = skill.useLimitPerInstant < 0 ? "" : $"{(used < 0 ? 0 : usages[used].UsageThisInstant)} / {skill.useLimitPerInstant} USED THIS INSTANT";
-        if (skill.useLimitTotal > 0) limits += $"\n{(used < 0 ? 0 : usages[used].UsageTotal)} / {skill.useLimitTotal} USED THIS MATCH";
+        string limits = skill.useLimitPerInstant < 0 ? "" : InMatch ? $"{(used < 0 ? 0 : usages[used].UsageThisInstant)} / {skill.useLimitPerInstant} USED THIS INSTANT" : $"{skill.useLimitPerInstant} PER INSTANT";
+        if (skill.useLimitTotal > 0) limits += InMatch ? $"\n{(used < 0 ? 0 : usages[used].UsageTotal)} / {skill.useLimitTotal} USED THIS MATCH" : $"\n{skill.useLimitTotal} PER MATCH";
         SetText(stackText, "");
         SetText(timeText, limits == "" ? "NO USE LIMIT" : limits.Trim());
 
@@ -139,12 +155,7 @@ public class InspectCard : MonoBehaviour
         lines.Add(new RuleLine
         {
             kind = RuleKind.Timing,
-            text = effect.InstantType switch
-            {
-                InstantType.Instant => "Happens right away. The unit can still act",
-                InstantType.HalfInstant => "Happens right away, then the unit is done",
-                _ => "Lands at the end of the instant, after attacks confirmed earlier"
-            }
+            text = TimingText(effect)
         });
         DrawRules(effect, unit, 0, lines);
     }
@@ -161,10 +172,7 @@ public class InspectCard : MonoBehaviour
     private void DrawRules(ClientActiveEffectBase effect, UnitData unit, int stacks, IReadOnlyList<RuleLine> lines)
     {
         // First line: the effect. What follows is a smaller note
-        string[] parts = (string.IsNullOrEmpty(effect.summary) ? effect.GetDescription(unit, scene.effectRegistry) : effect.summary)
-            .Replace("{power}", (1 << Mathf.Max(1, stacks)).ToString())
-            .Replace("{damage}", Mathf.RoundToInt(effect.baseValue * (unit?.DamageMultiplier ?? 100) / 100f).ToString())
-            .Replace("{baseValue}", effect.baseValue.ToString())
+        string[] parts = SummaryText(effect, unit, stacks, Effects)
             .Replace("<b>", "<b><color=#A3202C>").Replace("</b>", "</color></b>")
             .Split('\n', 2);
         summary.text = parts.Length == 1 ? parts[0] : $"{parts[0]}\n<size=17><color=#6B4A2C>{parts[1]}</color></size>";
@@ -180,25 +188,44 @@ public class InspectCard : MonoBehaviour
             rules[i].text.text = lines[i].text;
         }
 
-        int[] next = effect is ApplyBuffEffectVisual buff ? buff.buffEffectIds : effect.relatedEffectIds;
+        int[] next = LinkedEffects(effect);
         for (int i = 0; i < links.Length; i++)
         {
-            bool on = i < next.Length && scene.effectRegistry.Exists(next[i]);
+            bool on = i < next.Length && Effects.Exists(next[i]);
             links[i].root.SetActive(on);
             if (!on) continue;
             int id = next[i];
-            ClientActiveEffectBase target = scene.effectRegistry.Get(id);
+            ClientActiveEffectBase target = Effects.Get(id);
             links[i].icon.sprite = target.statusIcon;
             links[i].text.text = target.statusName + "  ›";
             links[i].button.onClick.RemoveAllListeners();
             links[i].button.onClick.AddListener(() =>
             {
                 history.Push(shown);
+                if (!InMatch && AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.PageTurn);
                 Draw(() => DrawEffect(id));
             });
         }
         links[0].root.transform.parent.gameObject.SetActive(next.Length > 0);
     }
+
+    /// <summary>What the effect does, with its numbers filled in.</summary>
+    public static string SummaryText(ClientActiveEffectBase effect, UnitData unit, int stacks, ClientEffectRegistry registry) =>
+        (string.IsNullOrEmpty(effect.summary) ? effect.GetDescription(unit, registry) : effect.summary)
+            .Replace("{power}", (1 << Mathf.Max(1, stacks)).ToString())
+            .Replace("{damage}", Mathf.RoundToInt(effect.baseValue * (unit?.DamageMultiplier ?? 100) / 100f).ToString())
+            .Replace("{baseValue}", effect.baseValue.ToString());
+
+    private static string TimingText(ClientActiveEffectBase effect) => effect.InstantType switch
+    {
+        InstantType.Instant => "Happens right away. The unit can still act",
+        InstantType.HalfInstant => "Happens right away, then the unit is done",
+        _ => "Lands at the end of the instant, after attacks confirmed earlier"
+    };
+
+    /// <summary>The statuses this effect gives or uses.</summary>
+    private static int[] LinkedEffects(ClientActiveEffectBase effect) =>
+        effect is ApplyBuffEffectVisual buff ? buff.buffEffectIds : effect.relatedEffectIds;
 
     private void ShowCost(bool on)
     {

@@ -655,8 +655,8 @@ public class PlotSequencer : MonoBehaviour
         if (ulm != null && ulm.IsBusy)
             return false;
 
-        var ucm = FindAnyObjectByType<UnitConfigManager>();
-        if (ucm != null && ucm.IsBusy)
+        var configScreen = FindAnyObjectByType<UnitConfigScreen>();
+        if (configScreen != null && configScreen.IsBusy)
             return false;
 
         var gm = FindAnyObjectByType<GachaManager>();

@@ -35,7 +35,7 @@ public static class FormationPrepSetup
             return;
         }
 
-        // Canvas (above the battle UI, below the 8_UnitConfig overlay — give that canvas a higher sort order)
+        // Canvas (above the battle UI, below the unit config overlay, which has sort order 30)
         var canvasGo = new GameObject("FormationPrepCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         SceneManagerMoveTo(canvasGo, controller.gameObject);
         Undo.RegisterCreatedObjectUndo(canvasGo, "Formation Prep Setup");

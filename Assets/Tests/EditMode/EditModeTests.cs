@@ -161,17 +161,12 @@ public class EditModeTests
     }
 
     [Test]
-    public void PixelUIPrefabs_AllSixLoadCleanlyWithValidBindings()
+    public void PixelUIPrefabs_LoadCleanlyWithValidBindings()
     {
         var rankWidget = Resources.Load<RankingProgressWidgetView>(RankingProgressWidgetView.ResourcePrefabPath);
         Assert.IsNotNull(rankWidget, "Missing RankingProgressWidget.prefab");
         Assert.IsNotNull(rankWidget.ProgressFillImage);
         Assert.IsNotNull(rankWidget.NextTierBadgeImage);
-
-        var switcher = Resources.Load<UnitConfigSwitcherBarView>(UnitConfigSwitcherBarView.ResourcePrefabPath);
-        Assert.IsNotNull(switcher, "Missing UnitConfigSwitcherBar.prefab");
-        Assert.IsNotNull(switcher.PrevButton);
-        Assert.IsNotNull(switcher.NextButton);
 
         var infoPill = Resources.Load<GachaBadgeView>(GachaBadgeView.InfoPillPrefabPath);
         Assert.IsNotNull(infoPill, "Missing GachaInfoPill.prefab");

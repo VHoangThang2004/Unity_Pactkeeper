@@ -16,7 +16,11 @@ public enum UISfxType
     Equip,
     RewardClaim,
     MatchFound,
-    ChatPing
+    ChatPing,
+    CardFlip,
+    CardSlide,
+    Unequip,
+    PageTurn
 }
 
 public enum CombatSfxType
@@ -63,6 +67,10 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip uiRewardClaimSfx;
     [SerializeField] private AudioClip uiMatchFoundSfx;
     [SerializeField] private AudioClip uiChatPingSfx;
+    [SerializeField] private AudioClip uiCardFlipSfx;
+    [SerializeField] private AudioClip uiCardSlideSfx;
+    [SerializeField] private AudioClip uiUnequipSfx;
+    [SerializeField] private AudioClip uiPageTurnSfx;
 
     [Header("Combat SFX Library")]
     [SerializeField] private AudioClip combatUnitKoSfx;
@@ -216,7 +224,7 @@ public class AudioManager : MonoBehaviour
     {
         if (Application.isBatchMode) return;
 
-        // Never override BGM when an additive overlay (e.g. 8_UnitConfig inside Formation Prep) opens.
+        // Never override BGM when an additive overlay (e.g. the unit config inside Formation Prep) opens.
         if (mode == LoadSceneMode.Additive) return;
 
         // Always restore BGM ducking when transitioning cleanly into a new scene.
@@ -254,7 +262,7 @@ public class AudioManager : MonoBehaviour
 
             case "3_MainMenu":
             case "7_UnitList":
-            case "8_UnitConfig":
+            case "8_UnitConfigNew":
             case "10_StoryProgress":
             case "11_Ranking":
             case "12_Inventory":
@@ -615,6 +623,22 @@ public class AudioManager : MonoBehaviour
             case UISfxType.ChatPing:
                 clip = uiChatPingSfx;
                 defaultScale = 0.8f;
+                break;
+
+            case UISfxType.CardFlip:
+                clip = uiCardFlipSfx;
+                break;
+
+            case UISfxType.CardSlide:
+                clip = uiCardSlideSfx;
+                break;
+
+            case UISfxType.Unequip:
+                clip = uiUnequipSfx;
+                break;
+
+            case UISfxType.PageTurn:
+                clip = uiPageTurnSfx;
                 break;
         }
 

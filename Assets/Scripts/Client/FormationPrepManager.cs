@@ -12,7 +12,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Pre-battle formation step (PvP / free-loadout story). Server drives it via PrepInfo/PrepEnded RPCs.
 /// Player drags owned units from the list onto their team's spawn points, clicks a placed unit to edit it
-/// in the 8_UnitConfig overlay, then presses Ready. Formation is saved with the same API as 7_UnitList;
+/// in the 8_UnitConfigNew overlay, then presses Ready. Formation is saved with the same API as 7_UnitList;
 /// spawn positions go to the server via SubmitPrepServerRpc.
 /// </summary>
 public class FormationPrepManager : MonoBehaviour
@@ -128,7 +128,7 @@ public class FormationPrepManager : MonoBehaviour
 
         var overlay = SceneManager.GetSceneByName(sceneConfig.unitConfigScene);
         if (overlay.isLoaded) SceneManager.UnloadSceneAsync(overlay);
-        UnitConfigManager.IsOverlay = false;
+        UnitConfigScreen.IsOverlay = false;
 
         foreach (var g in ghosts.Values) Destroy(g);
         if (scene.rangeTilemap != null) scene.rangeTilemap.ClearAllTiles();
@@ -266,7 +266,7 @@ public class FormationPrepManager : MonoBehaviour
         if (SceneManager.GetSceneByName(sceneConfig.unitConfigScene).isLoaded) return;
 
         PlayerSession.SelectedOwnedUnitId = unit.ownedUnitId;
-        UnitConfigManager.IsOverlay = true;
+        UnitConfigScreen.IsOverlay = true;
         SceneManager.LoadSceneAsync(sceneConfig.unitConfigScene, LoadSceneMode.Additive);
     }
 

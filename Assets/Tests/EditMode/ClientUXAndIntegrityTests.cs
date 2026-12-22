@@ -10,7 +10,6 @@ using UnityEngine;
 /// <summary>
 /// FN-13: SkillAvailabilityChecker (Unit Slot Availability & Guardrail Reasons)
 /// FN-14: CombatTooltipBuilder (Skill Tooltips, Grid Unit Tooltips & Live Tactical Forecast)
-/// FN-15: EquipmentTooltipBuilder (Equipped Slots, Live Stat Delta Comparisons & Unequip)
 /// FN-16: AvatarSpriteCatalog (Resource Lookup & Cross-Scene Friend Avatar Cache)
 /// FN-17: Client InputSystem Compliance & Production UI Asset Integrity Audit
 /// </summary>
@@ -86,21 +85,6 @@ public class ClientUXAndIntegrityTests
         });
 
         return (session, scene);
-    }
-
-    private UnitConfigManager CreateUnitConfigHarness(UnitConfigDto currentUnit)
-    {
-        var go = new GameObject("TestUnitConfigManager");
-        _createdObjects.Add(go);
-        var mgr = go.AddComponent<UnitConfigManager>();
-        mgr.skillLibrary = PactkeeperTestFixture.LoadAsset<SkillLibrary>(PactkeeperTestFixture.SkillLibraryPath);
-        mgr.skillLibrary.Init();
-        mgr.effectRegistry = PactkeeperTestFixture.LoadAsset<ClientEffectRegistry>(PactkeeperTestFixture.ClientEffectRegistryPath);
-        mgr.effectRegistry.Init();
-
-        var curProp = typeof(UnitConfigManager).GetProperty("CurrentUnit", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-        curProp?.SetValue(mgr, currentUnit);
-        return mgr;
     }
 
     // ---------------------------------------------------------
@@ -327,82 +311,6 @@ public class ClientUXAndIntegrityTests
     }
 
     // ---------------------------------------------------------
-    // FN-15: EquipmentTooltipBuilder
-    // ---------------------------------------------------------
-
-    [Test]
-    public void FN15_BuildEquippedSlotTooltip_EmptyWeapon_ReturnsEmptyBadge()
-    {
-        var unitDto = new UnitConfigDto { uId = 1, equippedWeapon = null };
-        var mgr = CreateUnitConfigHarness(unitDto);
-
-        var tip = EquipmentTooltipBuilder.BuildEquippedSlotTooltip(mgr, SlotConfig.SlotType.Weapon, null);
-        Assert.AreEqual("Weapon Slot", tip.Title);
-        Assert.AreEqual("EMPTY", tip.BadgeText);
-    }
-
-    [Test]
-    public void FN15_BuildWeaponOptionTooltip_ComputesGreenAndRedStatDeltas()
-    {
-        var unitDto = new UnitConfigDto
-        {
-            uId = 3,
-            equippedWeapon = new EquippedEquipmentDataDto { definitionId = 10, maxHP = 1, speed = 10, maxSkillPoint = 0 }
-        };
-        var mgr = CreateUnitConfigHarness(unitDto);
-
-        var candidate = new WeaponDefinitionDto
-        {
-            weaponId = 11,
-            name = "Heavy Greataxe",
-            classId = 3,
-            skillId = 2003,
-            statModifiers = new EquipmentStatModifiersDto { maxHP = 2, speed = 0, maxSkillPoint = 0 }
-        };
-
-        var tip = EquipmentTooltipBuilder.BuildWeaponOptionTooltip(mgr, candidate, isThisUnit: false, equippedByOther: false);
-        Assert.AreEqual("Heavy Greataxe", tip.Title);
-        StringAssert.Contains("vs Equipped:", tip.BodyText);
-        StringAssert.Contains("+1 HP", tip.BodyText);
-        StringAssert.Contains("-10 SPD", tip.BodyText);
-    }
-
-    [Test]
-    public void FN15_BuildTrinketOptionTooltip_EquippedByOther_ShowsTransferHighlight()
-    {
-        var unitDto = new UnitConfigDto { uId = 2, equippedTrinket = null };
-        var mgr = CreateUnitConfigHarness(unitDto);
-
-        var candidate = new TrinketDefinitionDto
-        {
-            trinketId = 5,
-            name = "Feather Charm",
-            skillId = 4001,
-            statModifiers = new EquipmentStatModifiersDto { speed = 5 }
-        };
-
-        var tip = EquipmentTooltipBuilder.BuildTrinketOptionTooltip(mgr, candidate, isThisUnit: false, equippedByOther: true);
-        Assert.AreEqual("TRINKET", tip.BadgeText);
-        StringAssert.Contains("transfers it here", tip.HighlightLine);
-    }
-
-    [Test]
-    public void FN15_BuildUnequipOptionTooltip_ShowsNegativeStatLossDelta()
-    {
-        var unitDto = new UnitConfigDto
-        {
-            uId = 2,
-            equippedTrinket = new EquippedEquipmentDataDto { definitionId = 5, maxHP = 1, speed = 5 }
-        };
-        var mgr = CreateUnitConfigHarness(unitDto);
-
-        var tip = EquipmentTooltipBuilder.BuildUnequipOptionTooltip(mgr, SlotConfig.SlotType.Trinket);
-        Assert.AreEqual("REMOVE", tip.BadgeText);
-        StringAssert.Contains("-1 HP", tip.BodyText);
-        StringAssert.Contains("-5 SPD", tip.BodyText);
-    }
-
-    // ---------------------------------------------------------
     // FN-16: AvatarSpriteCatalog
     // ---------------------------------------------------------
 
@@ -492,6 +400,26 @@ public class ClientUXAndIntegrityTests
 
         for (int uId = 1; uId <= 7; uId++)
             Assert.IsFalse(string.IsNullOrEmpty(unitReg.GetName(uId)), $"UnitPrefabRegistry missing name for uId={uId}.");
+    }
+
+    [Test]
+    public void FN17_ClassCards_FollowUnlockedClasses()
+    {
+        var classes = PactkeeperTestFixture.LoadAsset<ClassDefinitionRegistry>("Assets/Data/Client/ClassDefinitionRegistry.asset");
+        for (int id = 1; id <= 6; id++)
+            Assert.IsNotNull(classes.GetCard(new[] { id }), $"Class {id} has no card.");
+
+        Sprite tank = classes.GetCard(new[] { 2 }), warrior = classes.GetCard(new[] { 3 }), both = classes.GetCard(new[] { 2, 3 });
+        Assert.AreNotSame(tank, warrior);
+        Assert.AreNotSame(tank, both, "Both classes unlocked must show the mixed card.");
+        Assert.AreSame(both, classes.GetCard(new[] { 3, 2 }), "The unlock order must not matter.");
+        Assert.AreSame(classes.GetCard(new[] { 1 }), classes.GetCard(new[] { 1, 4 }), "A pair without a mixed card shows the first class.");
+        Assert.IsNull(classes.GetCard(null));
+
+        var units = PactkeeperTestFixture.LoadAsset<UnitPrefabRegistry>(PactkeeperTestFixture.UnitPrefabRegistryPath);
+        units.Init();
+        for (int uId = 1; uId <= 5; uId++)
+            Assert.IsNotNull(units.GetArt(uId), $"Unit {uId} has no character picture.");
     }
 
     [Test]

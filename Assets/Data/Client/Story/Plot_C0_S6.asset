@@ -34,49 +34,31 @@ MonoBehaviour:
     delay: 0.4
     targetWaitTimeout: 10
   - type: 1
-    text: 'Select this weapon from the list to equip it.'
+    text: 'Select this weapon from the row to equip it.'
+    tutorialTargetId: UC_OPT_AVAILABLE
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'This board shows where the equipped armament can aim. Point at a cell later to see what gets hit from there.'
+    tutorialTargetId: UC_BOARD
+    targetCell: {x: 0, y: 0}
+    delay: 0.4
+    targetWaitTimeout: 10
+  - type: 1
+    text: 'You can switch at any time. Select this second weapon to swap armaments!'
     tutorialTargetId: UC_OPT_AVAILABLE
     targetCell: {x: 0, y: 0}
     delay: 0.5
     targetWaitTimeout: 10
   - type: 1
-    text: 'Click the weapon slot again to inspect the equipped armament and its attack pattern.'
-    tutorialTargetId: UC_SLOT
-    targetCell: {x: 0, y: 0}
-    delay: 0.4
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Press Change to compare options and switch to an upgraded weapon!'
-    tutorialTargetId: UC_BTN_CHANGE
-    targetCell: {x: 0, y: 0}
-    delay: 0.4
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Select this second weapon to swap armaments and boost combat stats!'
-    tutorialTargetId: UC_OPT_AVAILABLE
-    targetCell: {x: 0, y: 0}
-    delay: 0.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Open the weapon slot once more to learn how to unequip an armament.'
-    tutorialTargetId: UC_SLOT
-    targetCell: {x: 0, y: 0}
-    delay: 0.4
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Press Unequip to remove the current weapon and free it up for other allies.'
+    text: 'Press Take off to remove the current weapon and free it up for other allies.'
     tutorialTargetId: UC_BTN_UNEQUIP
     targetCell: {x: 0, y: 0}
     delay: 0.5
     targetWaitTimeout: 10
   - type: 1
-    text: 'Never march into battle unarmed! Click the weapon slot to re-equip your armament.'
-    tutorialTargetId: UC_SLOT
-    targetCell: {x: 0, y: 0}
-    delay: 0.4
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Equip your weapon back so your unit enters battle at full strength!'
+    text: 'Never march into battle unarmed! Equip a weapon again so your unit is ready to fight.'
     tutorialTargetId: UC_OPT_AVAILABLE
     targetCell: {x: 0, y: 0}
     delay: 0.5

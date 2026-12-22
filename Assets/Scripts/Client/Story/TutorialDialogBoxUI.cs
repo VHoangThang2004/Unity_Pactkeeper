@@ -13,8 +13,8 @@ public enum DialogPosition
 }
 
 /// <summary>
-/// Shared, Inspector-editable tutorial dialog box view used across Battle Tutorials,
-/// Dialogue Tutorials (PlotSequencer), and Meta Onboarding (MetaTutorialDirector).
+/// Shared, Inspector-editable tutorial dialog box view used across Battle Tutorials
+/// and Dialogue Tutorials (PlotSequencer).
 /// Features Commander Reinhardt's animated pixel-art speaking portrait, typewriter
 /// text streaming, and click-to-fast-forward without ever skipping guided actions.
 /// Backing prefab: Assets/Resources/UI/TutorialDialogBox.prefab.
