@@ -15,183 +15,37 @@ MonoBehaviour:
   chapterId: 2
   sceneId: 2
   nodes:
-  - type: 4
-    text: 
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 1.5
-    targetWaitTimeout: 10
   - type: 0
-    text: 'The forest trail narrows into the Boulder Ravine, Varek. An armored sentinel guards the eastern crossing while jagged stone walls hem in both flanks.'
+    text: 'Chapter 2-2: Narrow Pass. Defeat both enemy units.'
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 0
-    text: 'The sentinel stands 3 tiles away across the ravine. Your Archer lacks the 2 SP required for Focused Aim, and your Warrior starts too far west to close in one stride.'
+    text: Use Far Sight (Archer) to extend Bow range horizontally and Turbo (Warrior)
+      to extend Movement range.
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
-  - type: 0
-    text: 'When 2 SP Class Skills are out of reach, 1 SP Trinket Skills turn the tide - reshaping your reach on a tight SP budget!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Select your Archer on the western ridge.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 15
-  - type: 2
-    text: 'Right-click the Trinket Skill slot (Far Sight!) to inspect this relic.'
-    tutorialTargetId: TSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Far Sight! is an Instant Trinket costing 1 SP - extending horizontal weapon reach by +1 tile for 10 Instants!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click Far Sight! to arm it.'
-    tutorialTargetId: TSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Target your Archer on the highlighted tile.'
-    tutorialTargetId: 
-    targetCell: {x: -2, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm Far Sight!'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 2.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Select your Archer again - the Bow now reaches 3 tiles across the ravine!'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click Bow.'
-    tutorialTargetId: WSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Target the armored sentinel 3 tiles east.'
-    tutorialTargetId: 
-    targetCell: {x: 1, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm to queue your Archer''s opening shot.'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 1.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Now select your Warrior below the ridge.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 2
-    text: 'Right-click the Warrior''s Trinket Skill (Turbo!) to inspect this relic.'
-    tutorialTargetId: TSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Turbo! costs 1 SP and expands outer horizontal movement reach by +1 column - letting a heavy Warrior surge 2 columns across the ravine in one stride!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click Turbo! to ignite it.'
-    tutorialTargetId: TSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Target your Warrior on the highlighted tile.'
-    tutorialTargetId: 
-    targetCell: {x: -2, y: -1}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm Turbo!'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 2.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Select your Warrior again to test the expanded stride.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click the Movement Skill slot to preview the Turbo-boosted reach.'
-    tutorialTargetId: MSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Surge across 2 columns onto the highlighted crossing tile to close the gap and build 1 stack of Momentum!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm your Turbo-charged leap!'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 2.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Select your Warrior beside the sentinel to lock in a follow-up cleave.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click Axe Swing.'
-    tutorialTargetId: WSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Target the sentinel for 1 damage!'
-    tutorialTargetId: 
-    targetCell: {x: 1, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm! Arrow and axe fall together!'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 3
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'The Sentinel rallies! Use your relics and terrain freely to finish the duel and break out of the Whispering Woods.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 10
     text: 
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}

@@ -45,6 +45,8 @@ public class ClientSpawner : MonoBehaviour
 
         foreach (var unitData in sessionUnits)
         {
+            if (unitData.IsGhost) continue; // Server-only pause marker — never spawned on client board
+
             ClientUnit existing = scene.GetSceneUnitById(unitData.Id);
             if (existing != null)
             {

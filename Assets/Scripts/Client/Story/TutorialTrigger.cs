@@ -1,23 +1,40 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Watches local match state each frame and fires PlotDirector triggers
-/// at meaningful game moments across Scripted Tutorials, Hybrid AI stages, and Challenges.
+/// Event-driven battle observer for all Story chapters (C0-C4).
+/// Watches authoritative ClientMatchSession transitions and emits structured PlotEvents
+/// onto PlotDirector without hardcoded per-scene checks.
 /// </summary>
 public class TutorialTrigger : MonoBehaviour
 {
     [SerializeField] private ClientMatchSession session;
     [SerializeField] private ClientInteractionSystem interactionSystem;
 
-    // One-shot trigger guards per battle
+    // Match-wide one-shot guards
+    private bool _firedInitAtInstant0 = false;
     private bool _firedPlayerTurn = false;
-    private bool _firedUnitSelected = false;
+    private bool _firedMultiUnitReady = false;
     private bool _firedEnemyActed = false;
     private bool _firedAllyLowHP = false;
     private bool _firedAllyFallen = false;
+    private bool _firedInstantWarning = false;
+    private bool _firedFirstKill = false;
 
+    // Continuous state-change trackers (for multi-instant event emission)
+    private int _lastPausedInstant = -1;
+    private int _lastSelectedUnitId = -1;
     private int _initialAllyCount = -1;
+    private int _lastEnemyCount = -1;
+    private int _lastCompletedResolveCount = 0;
     private bool _sawEnemyActionInResolve = false;
+    private readonly Dictionary<int, int> _lastUnitNextStep = new();
+    private readonly Dictionary<int, int> _lastUnitMoveUses = new();
+    private readonly Dictionary<int, int> _lastUnitWeaponUses = new();
+    private readonly Dictionary<int, int> _lastUnitClassUses = new();
+    private readonly Dictionary<int, int> _lastUnitTrinketUses = new();
+    private readonly Dictionary<int, int> _lastEnemyHp = new();
+    private readonly Dictionary<int, int> _lastEnemyMaxHp = new();
 
     public void BindBattleReferences(ClientMatchSession matchSession, ClientInteractionSystem interaction)
     {
@@ -35,8 +52,8 @@ public class TutorialTrigger : MonoBehaviour
         if (interactionSystem == null)
             interactionSystem = FindAnyObjectByType<ClientInteractionSystem>();
 
-        // Detect whether the enemy team performed an action during the resolving phase (only during Free Play)
-        if (TutorialContext.IsFreePlayBattle && !_firedEnemyActed && session.LastResolve.HasResolve && session.LastResolve.ResolveResults != null)
+        // 1. Detect enemy actions during resolve replay
+        if (!_firedEnemyActed && session.LastResolve.HasResolve && session.LastResolve.ResolveResults != null)
         {
             foreach (var res in session.LastResolve.ResolveResults)
             {
@@ -48,40 +65,320 @@ public class TutorialTrigger : MonoBehaviour
             }
         }
 
-        // Only fire UI/plot triggers when game is stable (not syncing/resolving)
-        if (session.SyncState != SyncStateValue.Idle) return;
+        // Only emit gameplay/UI plot events when snapshot sync is settled
+        if (session.SyncState != SyncStateValue.Idle || session.CurrentToken < 0)
+            return;
 
+        int curInstant = session.Timeline.currentInstant;
         var ownedTeam = session.GetOwnedTeamData();
-        if (ownedTeam != null && _initialAllyCount < 0 && ownedTeam.unitIds != null && ownedTeam.unitIds.Count > 0)
-            _initialAllyCount = ownedTeam.unitIds.Count;
+        var enemyTeam = session.GetEnemyTeamData();
+        int enemyCount = session.CountRealUnits(enemyTeam);
+        int ownedCount = session.CountRealUnits(ownedTeam);
 
-        // "PlayerTurn" - fires first time the decision window opens on player's turn
-        if (!_firedPlayerTurn
-            && session.Timeline.isPaused
-            && session.IsMyTurn()
-            && session.ownedReadyUnitIds.Count > 0)
+        if (_initialAllyCount < 0 && ownedCount > 0)
+            _initialAllyCount = ownedCount;
+        if (_lastEnemyCount < 0 && enemyCount > 0)
+            _lastEnemyCount = enemyCount;
+
+        // 2. MatchInitAtInstant0 — fires once right when Instant 0 pauses (via Server Pause Ghost)
+        if (!_firedInitAtInstant0 && curInstant == 0 && session.Timeline.isPaused && session.HasReadyGhostForMyTeam())
         {
-            _firedPlayerTurn = true;
-            PlotDirector.Trigger("PlayerTurn");
+            _firedInitAtInstant0 = true;
+            PlotDirector.Emit(new PlotEvent
+            {
+                EventId = PlotEventIds.MatchInitAtInstant0,
+                Instant = 0,
+                RemainingEnemies = enemyCount
+            });
         }
 
-        // Reactive coaching triggers only fire once the stage has entered Free Play
+        // 3. InstantPaused & PlayerTurn & MultiUnitReady (supports both real ready units and Pause Ghosts)
+        bool hasPlayerActorOrGhost = (session.ownedReadyUnitIds != null && session.ownedReadyUnitIds.Count > 0)
+                                     || session.HasReadyGhostForMyTeam();
+        if (session.Timeline.isPaused && session.IsMyTurn() && hasPlayerActorOrGhost)
+        {
+            if (!_firedPlayerTurn)
+            {
+                _firedPlayerTurn = true;
+                PlotDirector.Emit(new PlotEvent
+                {
+                    EventId = PlotEventIds.PlayerTurn,
+                    Instant = curInstant,
+                    RemainingEnemies = enemyCount
+                });
+            }
+
+            if (curInstant != _lastPausedInstant)
+            {
+                bool hadPreviousPaused = _lastPausedInstant >= 0;
+                _lastPausedInstant = curInstant;
+                PlotDirector.Emit(new PlotEvent
+                {
+                    EventId = PlotEventIds.InstantPaused,
+                    Instant = curInstant,
+                    RemainingEnemies = enemyCount
+                });
+                if (hadPreviousPaused)
+                {
+                    PlotDirector.Emit(new PlotEvent
+                    {
+                        EventId = PlotEventIds.TimeFlowed,
+                        Instant = curInstant,
+                        RemainingEnemies = enemyCount
+                    });
+                }
+            }
+
+            if (!_firedMultiUnitReady && session.ownedReadyUnitIds.Count >= 2)
+            {
+                _firedMultiUnitReady = true;
+                PlotDirector.Emit(new PlotEvent
+                {
+                    EventId = PlotEventIds.MultiUnitReady,
+                    Instant = curInstant,
+                    RemainingEnemies = enemyCount
+                });
+            }
+        }
+
+        // 4. Unit selection transition
+        if (session.selectedUnitId != _lastSelectedUnitId)
+        {
+            _lastSelectedUnitId = session.selectedUnitId;
+            if (_lastSelectedUnitId > 0)
+            {
+                PlotDirector.Emit(new PlotEvent
+                {
+                    EventId = PlotEventIds.UnitSelected,
+                    Instant = curInstant,
+                    UnitId = _lastSelectedUnitId,
+                    RemainingEnemies = enemyCount
+                });
+            }
+        }
+
+        // 5. Track owned unit skill usage (MoveUsed, AttackQueued, SkillLimitReached, StepDebtIncurred)
+        if (ownedTeam?.unitIds != null)
+        {
+            for (int i = 0; i < ownedTeam.unitIds.Count; i++)
+            {
+                var unit = session.GetUnitDataById(ownedTeam.unitIds[i]);
+                if (unit == null || unit.IsGhost) continue;
+
+                // Step debt incurred (0 -> >0)
+                int prevDebt = _lastUnitNextStep.TryGetValue(unit.Id, out int pd) ? pd : 0;
+                if (unit.NextStep > prevDebt && prevDebt == 0)
+                {
+                    PlotDirector.Emit(new PlotEvent
+                    {
+                        EventId = PlotEventIds.StepDebtIncurred,
+                        Instant = curInstant,
+                        UnitId = unit.Id,
+                        RemainingEnemies = enemyCount
+                    });
+                }
+                _lastUnitNextStep[unit.Id] = unit.NextStep;
+
+                // Skill usage tracking (uses monotonic UsageTotal so Half-Instant / Non-Instant skills
+                // that close an Instant and trigger ResetInstantSkillUsage are never missed!)
+                int moveUses = GetSkillUsageTotal(unit, unit.MovementSkillId);
+                int prevMoveUses = _lastUnitMoveUses.TryGetValue(unit.Id, out int pm) ? pm : 0;
+                if (moveUses > prevMoveUses)
+                {
+                    PlotDirector.Emit(new PlotEvent
+                    {
+                        EventId = PlotEventIds.MoveUsed,
+                        Instant = curInstant,
+                        UnitId = unit.Id,
+                        SkillId = unit.MovementSkillId,
+                        RemainingEnemies = enemyCount
+                    });
+                    PlotDirector.Emit(new PlotEvent
+                    {
+                        EventId = PlotEventIds.SkillUsed,
+                        Instant = curInstant,
+                        UnitId = unit.Id,
+                        SkillId = unit.MovementSkillId,
+                        RemainingEnemies = enemyCount
+                    });
+                    if (GetSkillUsageThisInstant(unit, unit.MovementSkillId) >= 1)
+                    {
+                        PlotDirector.Emit(new PlotEvent
+                        {
+                            EventId = PlotEventIds.SkillLimitReached,
+                            Instant = curInstant,
+                            UnitId = unit.Id,
+                            SkillId = unit.MovementSkillId,
+                            RemainingEnemies = enemyCount
+                        });
+                    }
+                }
+                _lastUnitMoveUses[unit.Id] = moveUses;
+
+                int weaponUses = GetSkillUsageTotal(unit, unit.WeaponSkillId);
+                int prevWeaponUses = _lastUnitWeaponUses.TryGetValue(unit.Id, out int pw) ? pw : 0;
+                if (weaponUses > prevWeaponUses)
+                {
+                    if (unit.WeaponSkillId != 2005) // 2005 is Physician Heal! (Half-Instant), not a Delayed Weapon Attack
+                    {
+                        PlotDirector.Emit(new PlotEvent
+                        {
+                            EventId = PlotEventIds.AttackQueued,
+                            Instant = curInstant,
+                            UnitId = unit.Id,
+                            SkillId = unit.WeaponSkillId,
+                            RemainingEnemies = enemyCount
+                        });
+                    }
+                    PlotDirector.Emit(new PlotEvent
+                    {
+                        EventId = PlotEventIds.SkillUsed,
+                        Instant = curInstant,
+                        UnitId = unit.Id,
+                        SkillId = unit.WeaponSkillId,
+                        RemainingEnemies = enemyCount
+                    });
+                }
+                _lastUnitWeaponUses[unit.Id] = weaponUses;
+
+                int classUses = GetSkillUsageTotal(unit, unit.ClassSkillId);
+                int prevClassUses = _lastUnitClassUses.TryGetValue(unit.Id, out int pc) ? pc : 0;
+                if (classUses > prevClassUses)
+                {
+                    PlotDirector.Emit(new PlotEvent
+                    {
+                        EventId = PlotEventIds.SkillUsed,
+                        Instant = curInstant,
+                        UnitId = unit.Id,
+                        SkillId = unit.ClassSkillId,
+                        RemainingEnemies = enemyCount
+                    });
+                }
+                _lastUnitClassUses[unit.Id] = classUses;
+
+                int trinketUses = GetSkillUsageTotal(unit, unit.TrinketSkillId);
+                int prevTrinketUses = _lastUnitTrinketUses.TryGetValue(unit.Id, out int pt) ? pt : 0;
+                if (trinketUses > prevTrinketUses)
+                {
+                    PlotDirector.Emit(new PlotEvent
+                    {
+                        EventId = PlotEventIds.SkillUsed,
+                        Instant = curInstant,
+                        UnitId = unit.Id,
+                        SkillId = unit.TrinketSkillId,
+                        RemainingEnemies = enemyCount
+                    });
+                }
+                _lastUnitTrinketUses[unit.Id] = trinketUses;
+            }
+        }
+
+        // 6. Enemy damage & kill detection
+        var currentEnemyIds = new HashSet<int>();
+        if (enemyTeam?.unitIds != null)
+        {
+            for (int i = 0; i < enemyTeam.unitIds.Count; i++)
+            {
+                var foe = session.GetUnitDataById(enemyTeam.unitIds[i]);
+                if (foe == null || foe.IsGhost) continue;
+                currentEnemyIds.Add(foe.Id);
+                if (_lastEnemyHp.TryGetValue(foe.Id, out int prevHp) && foe.CurrentHP < prevHp)
+                {
+                    PlotDirector.Emit(new PlotEvent
+                    {
+                        EventId = PlotEventIds.UnitDamaged,
+                        Instant = curInstant,
+                        UnitId = foe.Id,
+                        RemainingEnemies = enemyCount,
+                        Value = prevHp - foe.CurrentHP
+                    });
+                }
+                _lastEnemyHp[foe.Id] = foe.CurrentHP;
+                _lastEnemyMaxHp[foe.Id] = foe.MaxHP;
+            }
+        }
+
+        if (_lastEnemyCount > 0 && enemyCount < _lastEnemyCount)
+        {
+            int killedOneShotMaxHp = 0;
+            int killedUnitId = -1;
+            foreach (var kv in _lastEnemyHp)
+            {
+                if (!currentEnemyIds.Contains(kv.Key))
+                {
+                    killedUnitId = kv.Key;
+                    // If the unit died from full HP (e.g. 2 HP -> 0 HP Ambush 1-shot), pass its MaxHP in Value
+                    int maxHp = _lastEnemyMaxHp.TryGetValue(kv.Key, out int mh) ? mh : kv.Value;
+                    if (kv.Value >= maxHp && maxHp > killedOneShotMaxHp)
+                        killedOneShotMaxHp = maxHp;
+                }
+            }
+
+            _lastEnemyCount = enemyCount;
+            PlotDirector.Emit(new PlotEvent
+            {
+                EventId = PlotEventIds.UnitKilled,
+                Instant = curInstant,
+                UnitId = killedUnitId,
+                RemainingEnemies = enemyCount,
+                Value = killedOneShotMaxHp
+            });
+            if (!_firedFirstKill)
+                _firedFirstKill = true;
+            if (enemyCount == 0)
+            {
+                PlotDirector.Emit(new PlotEvent
+                {
+                    EventId = PlotEventIds.BattleWon,
+                    Instant = curInstant,
+                    RemainingEnemies = 0
+                });
+            }
+        }
+
+        // 7. Timed challenge warning (e.g. C0_S2 <= 6 instants remaining with dummies still up)
+        if (!_firedInstantWarning
+            && session.Timeline.maxInstant > 0
+            && session.Timeline.maxInstant < 100
+            && enemyCount > 0
+            && (session.Timeline.maxInstant - curInstant) <= 6
+            && session.Timeline.isPaused
+            && session.IsMyTurn())
+        {
+            _firedInstantWarning = true;
+            PlotDirector.Emit(new PlotEvent
+            {
+                EventId = PlotEventIds.InstantWarning,
+                Instant = curInstant,
+                RemainingEnemies = enemyCount
+            });
+        }
+
+        // 8. Free-play reactive combat coaching triggers
         if (TutorialContext.IsFreePlayBattle)
         {
-            // "EnemyActed" - fires once after an enemy unit acts and control settles back cleanly
             if (!_firedEnemyActed && _sawEnemyActionInResolve && session.Timeline.isPaused && session.IsMyTurn())
             {
                 _firedEnemyActed = true;
-                PlotDirector.Trigger("EnemyActed");
+                PlotDirector.Emit(new PlotEvent
+                {
+                    EventId = PlotEventIds.EnemyActed,
+                    Instant = curInstant,
+                    RemainingEnemies = enemyCount
+                });
             }
 
-            // "AllyLowHP" & "AllyFallen" - reactive combat triggers for Hybrid/Challenge tips
-            if (ownedTeam != null && ownedTeam.unitIds != null)
+            if (ownedTeam?.unitIds != null)
             {
-                if (!_firedAllyFallen && _initialAllyCount > 0 && ownedTeam.unitIds.Count < _initialAllyCount)
+                if (!_firedAllyFallen && _initialAllyCount > 0 && ownedCount < _initialAllyCount)
                 {
                     _firedAllyFallen = true;
-                    PlotDirector.Trigger("AllyFallen");
+                    PlotDirector.Emit(new PlotEvent
+                    {
+                        EventId = PlotEventIds.AllyFallen,
+                        Instant = curInstant,
+                        RemainingEnemies = enemyCount
+                    });
                 }
 
                 if (!_firedAllyLowHP)
@@ -89,10 +386,16 @@ public class TutorialTrigger : MonoBehaviour
                     for (int i = 0; i < ownedTeam.unitIds.Count; i++)
                     {
                         var unit = session.GetUnitDataById(ownedTeam.unitIds[i]);
-                        if (unit != null && unit.MaxHP > 1 && unit.CurrentHP > 0 && unit.CurrentHP <= 1)
+                        if (unit != null && !unit.IsGhost && unit.MaxHP > 1 && unit.CurrentHP > 0 && unit.CurrentHP <= 1)
                         {
                             _firedAllyLowHP = true;
-                            PlotDirector.Trigger("AllyLowHP");
+                            PlotDirector.Emit(new PlotEvent
+                            {
+                                EventId = PlotEventIds.AllyLowHP,
+                                Instant = curInstant,
+                                UnitId = unit.Id,
+                                RemainingEnemies = enemyCount
+                            });
                             break;
                         }
                     }
@@ -100,28 +403,53 @@ public class TutorialTrigger : MonoBehaviour
             }
         }
 
-        // "UnitSelected" - fires when player selects a unit
-        if (!_firedUnitSelected && session.selectedUnitId != -1)
-        {
-            _firedUnitSelected = true;
-            PlotDirector.Trigger("UnitSelected");
-        }
+        _lastCompletedResolveCount = session.CompletedResolveCount;
+    }
 
-        // Reset UnitSelected flag on deselect
-        if (_firedUnitSelected && session.selectedUnitId == -1)
+    private static int GetSkillUsageThisInstant(UnitData unit, int skillId)
+    {
+        if (unit?.SkillUsages == null || skillId <= 0) return 0;
+        for (int i = 0; i < unit.SkillUsages.Length; i++)
         {
-            _firedUnitSelected = false;
+            if (unit.SkillUsages[i].SkillId == skillId)
+                return unit.SkillUsages[i].UsageThisInstant;
         }
+        return 0;
+    }
+
+    private static int GetSkillUsageTotal(UnitData unit, int skillId)
+    {
+        if (unit?.SkillUsages == null || skillId <= 0) return 0;
+        for (int i = 0; i < unit.SkillUsages.Length; i++)
+        {
+            if (unit.SkillUsages[i].SkillId == skillId)
+                return unit.SkillUsages[i].UsageTotal;
+        }
+        return 0;
     }
 
     public void ResetAll()
     {
+        _firedInitAtInstant0 = false;
         _firedPlayerTurn = false;
-        _firedUnitSelected = false;
+        _firedMultiUnitReady = false;
         _firedEnemyActed = false;
         _firedAllyLowHP = false;
         _firedAllyFallen = false;
+        _firedInstantWarning = false;
+        _firedFirstKill = false;
+        _lastPausedInstant = -1;
+        _lastSelectedUnitId = -1;
         _initialAllyCount = -1;
+        _lastEnemyCount = -1;
+        _lastCompletedResolveCount = 0;
         _sawEnemyActionInResolve = false;
+        _lastUnitNextStep.Clear();
+        _lastUnitMoveUses.Clear();
+        _lastUnitWeaponUses.Clear();
+        _lastUnitClassUses.Clear();
+        _lastUnitTrinketUses.Clear();
+        _lastEnemyHp.Clear();
+        _lastEnemyMaxHp.Clear();
     }
 }

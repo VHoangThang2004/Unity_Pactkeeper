@@ -223,6 +223,58 @@ public class PlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator FN18_ClientMatchSession_PauseGhostFiltering_ExcludesGhostsFromReadyQueueAndCounts()
+    {
+        var nmGo = new GameObject("TestPlayModeNetworkManager");
+        var nm = nmGo.AddComponent<Unity.Netcode.NetworkManager>();
+        var go = new GameObject("TestClientMatchSessionGhostFilter");
+        try
+        {
+            var session = go.AddComponent<ClientMatchSession>();
+            yield return null;
+
+            ulong localClientId = Unity.Netcode.NetworkManager.Singleton != null
+                ? Unity.Netcode.NetworkManager.Singleton.LocalClientId
+                : 0UL;
+
+            var warrior = new UnitData { Id = 1, UId = 3, CurrentHP = 3, MaxHP = 3, CurrentStep = 9, CurrentCell = new Vector3Int(-2, 0, 0) };
+            var ghost = new UnitData { Id = 2, UId = UnitData.GhostUId, CurrentHP = 1, MaxHP = 1, CurrentStep = 0, CurrentCell = new Vector3Int(-999, -999, 0) };
+            var dummy = new UnitData { Id = 3, UId = 99, CurrentHP = 1, MaxHP = 1, CurrentStep = SpeedConfig.InfiniteStep, CurrentCell = new Vector3Int(1, 0, 0) };
+
+            session.units = new System.Collections.Generic.List<UnitData> { warrior, ghost, dummy };
+            session.teams = new System.Collections.Generic.List<TeamData>
+            {
+                new TeamData { teamId = 0, clientId = localClientId, unitIds = new System.Collections.Generic.List<int> { 1, 2 } },
+                new TeamData { teamId = 1, clientId = localClientId + 1UL, unitIds = new System.Collections.Generic.List<int> { 3 } }
+            };
+
+            // Simulate Instant 0 server decision packet where ONLY Pause Ghost (Id=2) is ready for Team 0
+            var applyDecision = typeof(ClientMatchSession).GetMethod("ApplyDecisionRequest", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(applyDecision);
+            applyDecision.Invoke(session, new object[]
+            {
+                new DecisionRequestData
+                {
+                    DecisionTeam = 0,
+                    ReadyUnitIds = new[] { 2 }
+                }
+            });
+            yield return null;
+
+            Assert.AreEqual(0, session.ownedReadyUnitIds.Count, "Pause Ghost must NEVER appear in client ownedReadyUnitIds Ready Queue.");
+            Assert.IsTrue(session.HasReadyGhostForMyTeam(), "ClientMatchSession must recognize an active Pause Ghost pause for my team.");
+            Assert.AreEqual(1, session.CountRealUnits(session.teams[0]), "CountRealUnits must exclude Pause Ghosts.");
+            Assert.AreEqual(1, session.CountRealUnits(session.teams[1]), "CountRealUnits must count real Straw Dummies.");
+            Assert.IsFalse(session.GetAllUnitIds().Contains(2), "GetAllUnitIds must exclude Pause Ghosts.");
+        }
+        finally
+        {
+            Object.Destroy(go);
+            Object.Destroy(nmGo);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator FN18_QuestRewardToastUI_ShowInternalAndHide_TransitionsCleanly()
     {
         var prefab = Resources.Load<QuestRewardToastUI>("UI/QuestRewardToast");

@@ -11,9 +11,12 @@ using UnityEngine.UI;
 /// </summary>
 public class StepPlate : MonoBehaviour
 {
+    public const int InfiniteStepThreshold = 100;
+
     [SerializeField] private Image rim;
     [SerializeField] private Image plate;
     [SerializeField] private Image alarmIcon;
+    [SerializeField] private Sprite infinityIcon;
     [SerializeField] private PixelNumber number;
 
     [SerializeField] private Color dark = new Color32(0x14, 0x10, 0x18, 255);
@@ -34,6 +37,65 @@ public class StepPlate : MonoBehaviour
     private float flashUntil;
     private Color teamRim;
     private bool nextUp;
+    private Sprite _defaultAlarmSprite;
+    private Vector2 _defaultAlarmSize;
+    private bool _capturedAlarmDefaults;
+    private static Sprite _proceduralInfinitySprite;
+
+    public bool IsShowingInfinity { get; private set; }
+
+    void Awake()
+    {
+        CaptureAlarmDefaults();
+    }
+
+    private void CaptureAlarmDefaults()
+    {
+        if (_capturedAlarmDefaults || alarmIcon == null) return;
+        _defaultAlarmSprite = alarmIcon.sprite;
+        _defaultAlarmSize = alarmIcon.rectTransform != null ? alarmIcon.rectTransform.sizeDelta : new Vector2(8f, 8f);
+        _capturedAlarmDefaults = true;
+    }
+
+    private static Sprite _resourceInfinitySprite;
+
+    private Sprite GetInfinitySprite()
+    {
+        if (infinityIcon != null) return infinityIcon;
+        if (_resourceInfinitySprite == null)
+            _resourceInfinitySprite = Resources.Load<Sprite>("UI/step_infinity");
+        if (_resourceInfinitySprite != null) return _resourceInfinitySprite;
+        if (_proceduralInfinitySprite != null) return _proceduralInfinitySprite;
+
+        // Crisp 10x8 pixel-art infinity fallback (matches step_infinity.png & step_digits.png)
+        string[] grid =
+        {
+            "..........",
+            ".##....##.",
+            "#..#..#..#",
+            "#...##...#",
+            "#...##...#",
+            "#..#..#..#",
+            ".##....##.",
+            ".........."
+        };
+        const int w = 10, h = 8;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+        {
+            name = "StepPlateInfinityFallback",
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp,
+            hideFlags = HideFlags.DontSave
+        };
+        var px = new Color32[w * h];
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                px[(h - 1 - y) * w + x] = grid[y][x] == '#' ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+        tex.SetPixels32(px);
+        tex.Apply(false, true);
+        _proceduralInfinitySprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 23f);
+        return _proceduralInfinitySprite;
+    }
 
     public void SetTeam(bool mine) => teamRim = mine ? allyRim : enemyRim;
 
@@ -46,6 +108,36 @@ public class StepPlate : MonoBehaviour
     /// <param name="preview">Shown instead of the real number while a cost preview blinks; 0 = would be ready.</param>
     public void Show(int step, int debt, bool canAct, int? preview = null)
     {
+        CaptureAlarmDefaults();
+
+        if (step > InfiniteStepThreshold)
+        {
+            IsShowingInfinity = true;
+            shown = (int.MaxValue, false);
+            plateColor = dark;
+            if (alarmIcon != null)
+            {
+                alarmIcon.sprite = GetInfinitySprite();
+                if (alarmIcon.rectTransform != null)
+                    alarmIcon.rectTransform.sizeDelta = new Vector2(10f, 8f);
+                alarmIcon.enabled = true;
+                alarmIcon.color = Color.white;
+            }
+            if (number != null)
+                number.Show("", Color.white);
+            Update();
+            return;
+        }
+
+        IsShowingInfinity = false;
+        if (alarmIcon != null && _capturedAlarmDefaults)
+        {
+            if (alarmIcon.sprite != _defaultAlarmSprite)
+                alarmIcon.sprite = _defaultAlarmSprite;
+            if (alarmIcon.rectTransform != null && alarmIcon.rectTransform.sizeDelta != _defaultAlarmSize)
+                alarmIcon.rectTransform.sizeDelta = _defaultAlarmSize;
+        }
+
         bool counting = step > 0;
         bool ready = !counting && canAct;
         int value = step + debt;
@@ -60,9 +152,13 @@ public class StepPlate : MonoBehaviour
         }
 
         plateColor = ready ? gold : dark;
-        alarmIcon.enabled = value <= 0;
-        alarmIcon.color = ready ? dark : gold;
-        number.Show(value > 0 ? value.ToString() : "", counting ? Color.white : ready ? dark : gold);
+        if (alarmIcon != null)
+        {
+            alarmIcon.enabled = value <= 0;
+            alarmIcon.color = ready ? dark : gold;
+        }
+        if (number != null)
+            number.Show(value > 0 ? value.ToString() : "", counting ? Color.white : ready ? dark : gold);
         Update();
     }
 

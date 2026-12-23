@@ -17,7 +17,7 @@ MonoBehaviour:
   mapId: MD_PVE_C0S2
   playerUnits:
   - uId: 1
-    passiveSkillId: -1
+    passiveSkillId: 5001
     movementSkillId: 1001
     weaponSkillId: 2001
     classSkillId: 3001
@@ -25,36 +25,107 @@ MonoBehaviour:
     maxHP: 3
     currentHP: 3
     maxSkillPoint: 3
-    currentSkillPoint: 0
-    speed: 130
+    currentSkillPoint: 2
+    speed: 150
+    initialStepOverride: 8
     damageMultiplier: 100
     damageReduction: 0
-  - uId: 2
-    passiveSkillId: -1
-    movementSkillId: 1002
-    weaponSkillId: 2003
-    classSkillId: 3002
+    useCustomProfile: 0
+    unitProfile: 0
+    isBoss: 0
+  - uId: 5
+    passiveSkillId: 5005
+    movementSkillId: 1005
+    weaponSkillId: 2005
+    classSkillId: 3005
     trinketSkillId: -1
     maxHP: 3
     currentHP: 3
     maxSkillPoint: 3
-    currentSkillPoint: 0
+    currentSkillPoint: 3
     speed: 130
+    initialStepOverride: 9
     damageMultiplier: 100
     damageReduction: 0
+    useCustomProfile: 0
+    unitProfile: 0
+    isBoss: 0
+  - uId: 3
+    passiveSkillId: 5003
+    movementSkillId: 1003
+    weaponSkillId: 2003
+    classSkillId: 3003
+    trinketSkillId: -1
+    maxHP: 4
+    currentHP: 2
+    maxSkillPoint: 3
+    currentSkillPoint: 2
+    speed: 130
+    initialStepOverride: 9
+    damageMultiplier: 100
+    damageReduction: 0
+    useCustomProfile: 0
+    unitProfile: 0
+    isBoss: 0
   aiUnits:
-  - uId: 1
+  - uId: 99
     passiveSkillId: -1
-    movementSkillId: -1
+    movementSkillId: 1002
     weaponSkillId: -1
     classSkillId: -1
     trinketSkillId: -1
-    maxHP: 4
-    currentHP: 4
-    maxSkillPoint: 3
+    maxHP: 2
+    currentHP: 2
+    maxSkillPoint: 0
     currentSkillPoint: 0
-    speed: 130
+    speed: 110
+    initialStepOverride: 9
     damageMultiplier: 100
     damageReduction: 0
-  alwaysWait: 1
-  waitForClientTutorialComplete: 1
+    useCustomProfile: 0
+    unitProfile: 0
+    isBoss: 0
+  - uId: 99
+    passiveSkillId: -1
+    movementSkillId: 1002
+    weaponSkillId: -1
+    classSkillId: -1
+    trinketSkillId: -1
+    maxHP: 2
+    currentHP: 2
+    maxSkillPoint: 0
+    currentSkillPoint: 0
+    speed: 110
+    initialStepOverride: 10
+    damageMultiplier: 100
+    damageReduction: 0
+    useCustomProfile: 0
+    unitProfile: 0
+    isBoss: 0
+  - uId: 99
+    passiveSkillId: -1
+    movementSkillId: 1002
+    weaponSkillId: -1
+    classSkillId: -1
+    trinketSkillId: -1
+    maxHP: 2
+    currentHP: 2
+    maxSkillPoint: 0
+    currentSkillPoint: 0
+    speed: 110
+    initialStepOverride: 11
+    damageMultiplier: 100
+    damageReduction: 0
+    useCustomProfile: 0
+    unitProfile: 0
+    isBoss: 0
+  alwaysWait: 0
+  aiMode: 2
+  behaviorProfile: 0
+  scriptedActions: []
+  challengeRules:
+    maxInstantsLimit: 0
+    maxAllyDeathsAllowed: -1
+  waitForClientTutorialComplete: 0
+  ghostOriginalSteps: 
+  pauseOneInstantAfterFirstDebt: 0

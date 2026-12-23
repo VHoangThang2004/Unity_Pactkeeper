@@ -258,12 +258,16 @@ public class UnitListManager : MonoBehaviour
         if (unitPrefabRegistry != null && unitPrefabRegistry.Entries != null)
         {
             for (int i = 0; i < unitPrefabRegistry.Entries.Count; i++)
+            {
+                if (unitPrefabRegistry.Entries[i].isNonPlayable) continue;
                 allUIds.Add(unitPrefabRegistry.Entries[i].uId);
+            }
         }
 
         foreach (int uId in allUIds)
         {
             if (uId <= 0) continue;
+            if (unitPrefabRegistry != null && unitPrefabRegistry.IsNonPlayable(uId)) continue;
 
             ownedByUId.TryGetValue(uId, out var owned);
             _catalogByUId.TryGetValue(uId, out var cat);

@@ -335,7 +335,7 @@ public class ServerMatchSession : MonoBehaviour
 
         loadouts.Add(encounter.ToAITeamLoadout());
         Debug.Log($"[MatchSession] Story AI team — {encounter.aiUnits.Count} units, " +
-                  $"alwaysWait={encounter.alwaysWait}");
+                  $"aiMode={encounter.GetEffectiveAIMode()}");
 
         return true;
     }
@@ -407,9 +407,11 @@ public class ServerMatchSession : MonoBehaviour
         if (!string.IsNullOrEmpty(encounter.mapId) && MapId != encounter.mapId) return false;
         if (MapAsset == null || teams == null || teams.Count < 2 || units == null) return false;
 
-        if (teams[0].unitIds.Count != encounter.playerUnits.Count) return false;
-        if (teams[1].unitIds.Count != encounter.aiUnits.Count) return false;
-        if (units.Count != encounter.playerUnits.Count + encounter.aiUnits.Count) return false;
+        int realTeam0Count = teams[0].unitIds.FindAll(id => { var u = units.Find(x => x.Id == id); return u != null && !u.IsGhost; }).Count;
+        int realTeam1Count = teams[1].unitIds.FindAll(id => { var u = units.Find(x => x.Id == id); return u != null && !u.IsGhost; }).Count;
+        if (realTeam0Count != encounter.playerUnits.Count) return false;
+        if (realTeam1Count != encounter.aiUnits.Count) return false;
+        if (realTeam0Count + realTeam1Count != encounter.playerUnits.Count + encounter.aiUnits.Count) return false;
 
         for (int i = 0; i < encounter.playerUnits.Count; i++)
         {
@@ -687,7 +689,7 @@ public class ServerMatchSession : MonoBehaviour
     }
     public UnitData GetUnitAt(Vector3Int cell)
     {
-        return units.Find(u => u.CurrentCell.x == cell.x && u.CurrentCell.y == cell.y);
+        return units.Find(u => !u.IsGhost && u.CurrentCell.x == cell.x && u.CurrentCell.y == cell.y);
     }
     public List<UnitData> GetUnitsAt(List<Vector3Int> cells)
     {
@@ -721,7 +723,7 @@ public class ServerMatchSession : MonoBehaviour
         var occupied = new HashSet<Vector3Int>();
         foreach (var u in units)
         {
-            if (u.Id != excludeUnitId)
+            if (u.Id != excludeUnitId && !u.IsGhost)
                 occupied.Add(u.CurrentCell);
         }
         return occupied;

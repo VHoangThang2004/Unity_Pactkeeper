@@ -32,7 +32,7 @@ public class UnitSelectedState : IInteractionState
 
         Debug.Log($"[State] → UnitSelected (unit {unitId} owned={session.IsMyUnit(session.selectedUnitId)})");
 
-        if (unit != null && session.IsMyUnit(unit.Id) && session.IsMyTurn() && session.ownedReadyUnitIds.Contains(unit.Id) && !TutorialContext.IsGuidedBattleTutorial)
+        if (unit != null && session.IsMyUnit(unit.Id) && session.IsMyTurn() && session.ownedReadyUnitIds.Contains(unit.Id) && (!TutorialContext.IsGuidedBattleTutorial || TutorialContext.AllowGuidedBoardInput))
             AutoSelectSkill(unit);
     }
 
@@ -128,7 +128,7 @@ public class UnitSelectedState : IInteractionState
         cell.z = 0;
         if (hasActiveSkill && session.CurrentTargetableCells.Contains(cell))
         {
-            if (!TutorialContext.IsGuidedBattleTutorial)
+            if (!TutorialContext.IsGuidedBattleTutorial || TutorialContext.AllowGuidedBoardInput)
             {
                 if (!isOwnedSelected)
                     CombatActionNoticeUI.Show("Enemy unit - inspect only", CombatNoticeTone.Warning);
@@ -169,7 +169,7 @@ public class UnitSelectedState : IInteractionState
         if (unitId == -1 || skillId == -1)
         {
             Debug.LogWarning($"[UnitSelected] OnDecision called with invalid unitId={unitId} or skillId={skillId}");
-            if (!TutorialContext.IsGuidedBattleTutorial)
+            if (!TutorialContext.IsGuidedBattleTutorial || TutorialContext.AllowGuidedBoardInput)
                 CombatActionNoticeUI.Show("Select a skill first", CombatNoticeTone.Warning);
             return;
         }
@@ -186,7 +186,7 @@ public class UnitSelectedState : IInteractionState
         if (!session.isTargetLocked)
         {
             Debug.LogWarning($"[UnitSelected] OnDecision called without locked target.");
-            if (!TutorialContext.IsGuidedBattleTutorial)
+            if (!TutorialContext.IsGuidedBattleTutorial || TutorialContext.AllowGuidedBoardInput)
                 CombatActionNoticeUI.Show("Select a valid target first", CombatNoticeTone.Warning);
             return;
         }
@@ -269,7 +269,7 @@ public class UnitSelectedState : IInteractionState
 
     private static void ShowAvailabilityNotice(SkillAvailabilityResult avail)
     {
-        if (TutorialContext.IsGuidedBattleTutorial || string.IsNullOrEmpty(avail.UserMessage))
+        if ((TutorialContext.IsGuidedBattleTutorial && !TutorialContext.AllowGuidedBoardInput) || string.IsNullOrEmpty(avail.UserMessage))
             return;
 
         CombatNoticeTone tone =

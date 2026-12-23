@@ -15,39 +15,38 @@ MonoBehaviour:
   chapterId: 4
   sceneId: 1
   nodes:
-  - type: 4
-    text: 
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 1
-    targetWaitTimeout: 10
   - type: 0
-    text: 'Chapter 4 - Throne of the Eclipse: We have reached the obsidian cathedral, Varek. Beyond these shattered pillars awaits the Slayer Sovereign - the warlord whose endless campaign bled the realm dry.'
+    text: 'Chapter 4 Finale: Throne of the Eclipse. Defeat the Boss Slayer and escort
+      with at most 2 allies fallen.'
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 0
-    text: 'Beside the Sovereign stand a Royal Guard Paladin and a Shadow Flanker Assassin. Beware the Slayer''s Unique Passive, The Berserker: taking damage ignites Hot Blooded lifesteal for 1 Instant, and every 2 Anger stacks awaken x2 Fury!'
+    text: Clear the 2-HP Shadow Assassin early, sustain your frontline with Physician,
+      and burst down Slayer (5 HP).
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
-  - type: 0
-    text: 'Use the cathedral pillars to control the lanes. Snipe from range or shove the Sovereign back with Warrior''s Push! so Hot Blooded expires harmlessly, let Paladin''s Iron Body cap heavy cleaves to 1 damage, and sustain the line with Physician''s Heal! and Triage!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Every lesson since our first forest ambush leads to this final clash. Keep your vanguard standing, shatter the Eclipse throne, and end this war, Pactkeeper!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 10
     text: 
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}

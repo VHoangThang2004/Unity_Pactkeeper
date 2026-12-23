@@ -464,4 +464,177 @@ public class ClientUXAndIntegrityTests
 
         Assert.IsEmpty(violations, "Story Plot copy audit failed:\n" + string.Join("\n", violations));
     }
+
+    [Test]
+    public void FN17_StepPlate_InfiniteStepAbove100_ShowsInfinityIconAndNoNumber()
+    {
+        var unitCanvasPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Units/UnitCanvas.prefab");
+        Assert.IsNotNull(unitCanvasPrefab, "Missing Assets/Prefabs/Units/UnitCanvas.prefab.");
+
+        var instance = UnityEngine.Object.Instantiate(unitCanvasPrefab);
+        _createdObjects.Add(instance);
+
+        var plate = instance.GetComponentInChildren<StepPlate>(true);
+        Assert.IsNotNull(plate, "UnitCanvas.prefab must contain a StepPlate component.");
+
+        plate.Show(SpeedConfig.InfiniteStep, 0, false);
+        Assert.IsTrue(plate.IsShowingInfinity, "Steps > 100 must render the infinity glyph.");
+
+        plate.Show(9, 0, false);
+        Assert.IsFalse(plate.IsShowingInfinity, "Normal countdown steps <= 100 must not show infinity glyph.");
+    }
+
+    [Test]
+    public void FN17_UnitPrefabRegistry_TrainingDummy99_IsRegisteredAndNonPlayable()
+    {
+        var unitReg = PactkeeperTestFixture.LoadAsset<UnitPrefabRegistry>(PactkeeperTestFixture.UnitPrefabRegistryPath);
+        Assert.IsNotNull(unitReg);
+        unitReg.Init();
+
+        Assert.IsTrue(unitReg.IsNonPlayable(99), "Training Dummy (uId=99) must be marked isNonPlayable=true.");
+        Assert.AreEqual("Straw Dummy", unitReg.GetName(99));
+        var dummyPrefab = unitReg.Get(99);
+        Assert.IsNotNull(dummyPrefab, "Training Dummy prefab must be registered under uId=99.");
+        Assert.IsNotNull(dummyPrefab.GetComponent<ClientUnit>(), "TrainingDummyUnit.prefab must include ClientUnit.");
+
+        var playable = unitReg.GetPlayableEntries();
+        Assert.IsFalse(playable.Exists(e => e.uId == 99), "Training Dummy (uId=99) must never appear in GetPlayableEntries() for UnitList/Gacha.");
+        Assert.GreaterOrEqual(playable.Count, 7, "All 7 playable heroes (uId=1..7) must remain in GetPlayableEntries().");
+    }
+
+    [Test]
+    public void FN17_PlotDirector_TypedEventBus_DispatchesAndClearsCleanly()
+    {
+        PlotDirector.Clear();
+        string legacyId = null;
+        PlotEvent typedEvt = default;
+
+        PlotDirector.OnTrigger += id => legacyId = id;
+        PlotDirector.OnEvent += evt => typedEvt = evt;
+
+        PlotDirector.Emit(new PlotEvent
+        {
+            EventId = PlotEventIds.MultiUnitReady,
+            Instant = 8,
+            UnitId = 4,
+            RemainingEnemies = 3
+        });
+
+        Assert.AreEqual(PlotEventIds.MultiUnitReady, legacyId, "Emit must also dispatch legacy OnTrigger for backward compatibility.");
+        Assert.AreEqual(PlotEventIds.MultiUnitReady, typedEvt.EventId);
+        Assert.AreEqual(8, typedEvt.Instant);
+        Assert.AreEqual(3, typedEvt.RemainingEnemies);
+
+        PlotDirector.Clear();
+        legacyId = null;
+        PlotDirector.Emit(new PlotEvent { EventId = PlotEventIds.UnitKilled, Instant = 9 });
+        Assert.IsNull(legacyId, "PlotDirector.Clear() must detach all listeners cleanly.");
+    }
+
+    [Test]
+    public void FN17_DecisionReactiveCoach_EmitsContextAwareTipsOncePerDecision()
+    {
+        // Verify skill timing classification across Instant / Half-Instant / Non-Instant
+        Assert.AreEqual(CoachingSkillTiming.Instant, DecisionReactiveCoach.ClassifySkillTiming(1001), "Move (1001) must classify as Instant.");
+        Assert.AreEqual(CoachingSkillTiming.Instant, DecisionReactiveCoach.ClassifySkillTiming(3001), "Limit Break (3001) must classify as Instant.");
+        Assert.AreEqual(CoachingSkillTiming.Instant, DecisionReactiveCoach.ClassifySkillTiming(3003), "Push! (3003) must classify as Instant.");
+        Assert.AreEqual(CoachingSkillTiming.HalfInstant, DecisionReactiveCoach.ClassifySkillTiming(2005), "Physician Heal! (2005) must classify as Half-Instant.");
+        Assert.AreEqual(CoachingSkillTiming.HalfInstant, DecisionReactiveCoach.ClassifySkillTiming(3005), "Physician Triage! (3005) must classify as Half-Instant.");
+        Assert.AreEqual(CoachingSkillTiming.NonInstant, DecisionReactiveCoach.ClassifySkillTiming(2001), "Dagger Thrust (2001) must classify as Non-Instant.");
+        Assert.AreEqual(CoachingSkillTiming.NonInstant, DecisionReactiveCoach.ClassifySkillTiming(2003), "Axe Swing (2003) must classify as Non-Instant.");
+
+        var shown = new HashSet<string>();
+
+        // 1. C0_S1: Clicking dimmed Move with >= 1 SP prompts Limit Break (one-shot only)
+        bool emittedLb = DecisionReactiveCoach.TryEvaluateTip(
+            0, 1,
+            new PlotEvent { EventId = PlotEventIds.SkillLimitReached, SkillId = 1001 },
+            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 1, targetMaxHp: 1,
+            shown, out string kLb, out string mLb);
+        Assert.IsTrue(emittedLb);
+        Assert.AreEqual("c0s1_limit_break", kLb);
+        StringAssert.Contains("Limit Break", mLb);
+        shown.Add(kLb);
+
+        bool repeatLb = DecisionReactiveCoach.TryEvaluateTip(
+            0, 1,
+            new PlotEvent { EventId = PlotEventIds.SkillLimitReached, SkillId = 1001 },
+            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 1, targetMaxHp: 1,
+            shown, out _, out _);
+        Assert.IsFalse(repeatLb, "One-shot coaching tip must not repeat after being shown.");
+
+        // 2. C0_S2: Inspecting Moving Dummy + using Instant, Half-Instant, and Non-Instant skills
+        bool emittedDummy = DecisionReactiveCoach.TryEvaluateTip(
+            0, 2,
+            new PlotEvent { EventId = PlotEventIds.UnitSelected },
+            unitUId: 99, isEnemyUnit: true, unitSP: 0, targetRemainingHp: 2, targetMaxHp: 2,
+            shown, out string kDummy, out string mDummy);
+        Assert.IsTrue(emittedDummy);
+        Assert.AreEqual("c0s2_inspect_dummy", kDummy);
+        StringAssert.Contains("Tanker", mDummy);
+        shown.Add(kDummy);
+
+        bool emittedHalf = DecisionReactiveCoach.TryEvaluateTip(
+            0, 2,
+            new PlotEvent { EventId = PlotEventIds.SkillUsed, SkillId = 2005 },
+            unitUId: 5, isEnemyUnit: false, unitSP: 2, targetRemainingHp: 3, targetMaxHp: 3,
+            shown, out string kHalf, out string mHalf);
+        Assert.IsTrue(emittedHalf);
+        Assert.AreEqual("c0s2_used_half_instant", kHalf);
+        StringAssert.Contains("Half-Instant", mHalf);
+        shown.Add(kHalf);
+
+        bool emittedInstant = DecisionReactiveCoach.TryEvaluateTip(
+            0, 2,
+            new PlotEvent { EventId = PlotEventIds.SkillUsed, SkillId = 3003 },
+            unitUId: 3, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 3, targetMaxHp: 4,
+            shown, out string kInst, out string mInst);
+        Assert.IsTrue(emittedInstant);
+        Assert.AreEqual("c0s2_used_push", kInst);
+        StringAssert.Contains("Instant", mInst);
+        shown.Add(kInst);
+
+        bool emittedNonInst = DecisionReactiveCoach.TryEvaluateTip(
+            0, 2,
+            new PlotEvent { EventId = PlotEventIds.SkillUsed, SkillId = 2001 },
+            unitUId: 1, isEnemyUnit: false, unitSP: 2, targetRemainingHp: 3, targetMaxHp: 3,
+            shown, out string kNonInst, out string mNonInst);
+        Assert.IsTrue(emittedNonInst);
+        Assert.AreEqual("c0s2_used_non_instant", kNonInst);
+        StringAssert.Contains("Non-Instant", mNonInst);
+        shown.Add(kNonInst);
+
+        bool emittedWait = DecisionReactiveCoach.TryEvaluateTip(
+            0, 2,
+            new PlotEvent { EventId = PlotEventIds.WaitPressed, Value = 1 },
+            unitUId: 0, isEnemyUnit: false, unitSP: 0, targetRemainingHp: -1, targetMaxHp: -1,
+            shown, out string kWait, out string mWait);
+        Assert.IsTrue(emittedWait);
+        Assert.AreEqual("c0s2_idle_ready_wait", kWait);
+        StringAssert.Contains("Ready Queue", mWait);
+        shown.Add(kWait);
+
+        // 3. C0_S3: Inspecting an enemy unit triggers enemy-reading tip
+        bool emittedEnemy = DecisionReactiveCoach.TryEvaluateTip(
+            0, 3,
+            new PlotEvent { EventId = PlotEventIds.UnitSelected },
+            unitUId: 3, isEnemyUnit: true, unitSP: 0, targetRemainingHp: 3, targetMaxHp: 3,
+            shown, out string kEnemy, out string mEnemy);
+        Assert.IsTrue(emittedEnemy);
+        Assert.AreEqual("c0s3_inspect_enemy", kEnemy);
+        StringAssert.Contains("Step", mEnemy);
+    }
+
+    [Test]
+    public void FN17_StoryDefeatOverlay_TimeUpVsDefeatClassification()
+    {
+        Assert.IsTrue(StoryDefeatOverlayUI.ShouldShowTimeUpBanner(instantsUsed: 21, maxInstants: 20, unitsLost: 0),
+            "Timed trial exceeding maxInstants with 0 allies fallen must classify as TIME UP, not DEFEAT.");
+        Assert.IsFalse(StoryDefeatOverlayUI.ShouldShowTimeUpBanner(instantsUsed: 12, maxInstants: 20, unitsLost: 2),
+            "Losing allies before timeout must classify as DEFEAT.");
+        Assert.IsFalse(StoryDefeatOverlayUI.ShouldShowTimeUpBanner(instantsUsed: 21, maxInstants: 20, unitsLost: 1),
+            "Timeout with fallen allies must classify as DEFEAT.");
+        Assert.IsFalse(StoryDefeatOverlayUI.ShouldShowTimeUpBanner(instantsUsed: 20, maxInstants: 20, unitsLost: 0),
+            "Instants equal to limit has not exceeded the limit.");
+    }
 }

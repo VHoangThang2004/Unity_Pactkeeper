@@ -17,7 +17,7 @@ MonoBehaviour:
   mapId: MD_PVE_C0S1
   playerUnits:
   - uId: 1
-    passiveSkillId: -1
+    passiveSkillId: 5001
     movementSkillId: 1001
     weaponSkillId: 2001
     classSkillId: 3001
@@ -26,22 +26,38 @@ MonoBehaviour:
     currentHP: 3
     maxSkillPoint: 3
     currentSkillPoint: 0
-    speed: 130
+    speed: 140
+    initialStepOverride: 8
     damageMultiplier: 100
     damageReduction: 0
+    useCustomProfile: 0
+    unitProfile: 0
+    isBoss: 0
   aiUnits:
-  - uId: 1
+  - uId: 99
     passiveSkillId: -1
     movementSkillId: -1
     weaponSkillId: -1
     classSkillId: -1
     trinketSkillId: -1
-    maxHP: 4
-    currentHP: 4
-    maxSkillPoint: 3
+    maxHP: 1
+    currentHP: 1
+    maxSkillPoint: 0
     currentSkillPoint: 0
-    speed: 130
+    speed: -1
+    initialStepOverride: -1
     damageMultiplier: 100
     damageReduction: 0
-  alwaysWait: 1
-  waitForClientTutorialComplete: 1
+    useCustomProfile: 0
+    unitProfile: 0
+    isBoss: 0
+  alwaysWait: 0
+  aiMode: 2
+  behaviorProfile: 0
+  scriptedActions: []
+  challengeRules:
+    maxInstantsLimit: 0
+    maxAllyDeathsAllowed: -1
+  waitForClientTutorialComplete: 0
+  ghostOriginalSteps: 0100000002000000
+  pauseOneInstantAfterFirstDebt: 1

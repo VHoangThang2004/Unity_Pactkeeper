@@ -96,6 +96,17 @@ public class CombatPipelineAndSpeedTests
         Assert.AreEqual(new Vector2Int(8, 9), _tempSpeedConfig.GetStepRange(120));
     }
 
+    [Test]
+    public void FN05_SpeedConfig_NegativeSpeed_ReturnsInfiniteStep9999()
+    {
+        var cfg = PactkeeperTestFixture.LoadAsset<SpeedConfig>(PactkeeperTestFixture.SpeedConfigPath);
+        Assert.IsNotNull(cfg);
+        Assert.AreEqual(new Vector2Int(SpeedConfig.InfiniteStep, SpeedConfig.InfiniteStep), cfg.GetStepRange(-1));
+        Assert.AreEqual(new Vector2Int(SpeedConfig.InfiniteStep, SpeedConfig.InfiniteStep), cfg.GetStepRange(-99));
+        Assert.AreEqual(SpeedConfig.InfiniteStep, cfg.GetNextStep(-1, useLow: true));
+        Assert.AreEqual(SpeedConfig.InfiniteStep, cfg.GetNextStep(-1, useLow: false));
+    }
+
     // -------------------------------------------------------
     // FN-06: DamagePipeline & HealPipeline
     // -------------------------------------------------------

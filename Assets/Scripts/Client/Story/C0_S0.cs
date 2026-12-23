@@ -125,7 +125,7 @@ public class C0_S0 : MonoBehaviour
             {
                 SlideId = "bg_c0_reinhardt_briefing",
                 Speaker = "COMMANDER REINHARDT",
-                Text = "\"Varek! You're still breathing! That golden mark in your eyes... So the legends of the Pactkeeper are true. Enemy scouts are closing in - test your Heavenly Eye and guide our blades!\"",
+                Text = "\"Varek! You are still standing. Before the enemy vanguard arrives, head to the training yard so we can test your command on the dummies first.\"",
                 FallbackTint = new Color(0.10f, 0.14f, 0.12f, 1f),
                 OverrideSprite = bg_c0_reinhardt_briefing
             }

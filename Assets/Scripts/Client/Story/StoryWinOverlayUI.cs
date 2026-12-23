@@ -117,7 +117,7 @@ public class StoryWinOverlayUI : MonoBehaviour
             {
                 int limit = maxInstants > 0 ? maxInstants : 150;
                 clearConditionSummary = maxAllyDeathsAllowed >= 0
-                    ? $"Clear Condition: Defeat all enemies  •  Max Allies Fallen: <= {maxAllyDeathsAllowed}  •  Limit: {limit} Instants"
+                    ? $"Clear Condition: Defeat all enemies  •  Max Allies Fallen: {maxAllyDeathsAllowed}  •  Limit: {limit} Instants"
                     : $"Clear Condition: Defeat all enemies within {limit} Instants";
             }
             clearConditionsText.text = clearConditionSummary;
@@ -133,7 +133,12 @@ public class StoryWinOverlayUI : MonoBehaviour
                 ? $"Allies Fallen: {unitsLost} / {maxAllyDeathsAllowed}"
                 : $"Allies Fallen: {unitsLost}";
 
-            statsText.text = $"{instantPart}   |   {fallenPart}";
+            statsText.enableAutoSizing = true;
+            statsText.fontSizeMin = 15f;
+            statsText.fontSizeMax = 24f;
+            statsText.textWrappingMode = TextWrappingModes.NoWrap;
+            statsText.overflowMode = TextOverflowModes.Overflow;
+            statsText.text = $"{instantPart}  |  {fallenPart}";
             statsText.color = new Color32(0x3B, 0x23, 0x14, 0xFF);
         }
 

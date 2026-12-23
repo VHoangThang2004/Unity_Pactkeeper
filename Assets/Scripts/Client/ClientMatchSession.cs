@@ -427,6 +427,9 @@ public class ClientMatchSession : MonoBehaviour
         if (team == null) return;
         foreach (int unitId in data.ReadyUnitIds)
         {
+            var unitData = GetUnitDataById(unitId);
+            if (unitData != null && unitData.IsGhost) continue; // Ghosts never appear in Ready Queue
+
             if (team.unitIds.Contains(unitId))
             {
                 ownedReadyUnitIds.Add(unitId);
@@ -543,15 +546,42 @@ public class ClientMatchSession : MonoBehaviour
         return false;
     }
 
+    public bool HasReadyGhostForMyTeam()
+    {
+        if (LastDecisionRequest.ReadyUnitIds == null) return false;
+        var team = GetOwnedTeamData();
+        if (team?.unitIds == null) return false;
+        foreach (int id in LastDecisionRequest.ReadyUnitIds)
+        {
+            if (!team.unitIds.Contains(id)) continue;
+            var u = GetUnitDataById(id);
+            if (u != null && u.IsGhost) return true;
+        }
+        return false;
+    }
+
+    public int CountRealUnits(TeamData team)
+    {
+        if (team?.unitIds == null) return 0;
+        int count = 0;
+        for (int i = 0; i < team.unitIds.Count; i++)
+        {
+            var u = GetUnitDataById(team.unitIds[i]);
+            if (u != null && !u.IsGhost) count++;
+        }
+        return count;
+    }
+
     public List<int> GetAllUnitIds()
     {
         var res = new List<int>();
-        foreach (var u in units) res.Add(u.Id);
+        foreach (var u in units)
+            if (!u.IsGhost) res.Add(u.Id);
         return res;
     }
 
     public UnitData GetUnitDataAt(Vector3Int cell) =>
-        units.Find(u => u.CurrentCell.x == cell.x && u.CurrentCell.y == cell.y);
+        units.Find(u => !u.IsGhost && u.CurrentCell.x == cell.x && u.CurrentCell.y == cell.y);
 
     // -------------------------------------------------------
     // Team Helpers

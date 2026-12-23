@@ -167,6 +167,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Client::PlotSequencer
   plot: {fileID: 0}
+  dialogBoxPrefab: {fileID: 0}
+  spotlightPrefab: {fileID: 0}
   textBoxPanel: {fileID: 4815902681688249587}
   dialogueText: {fileID: 3825376109813750226}
   nextButton: {fileID: 4019235985650715702}
@@ -175,9 +177,12 @@ MonoBehaviour:
   tutorialButton: {fileID: 1794659643187944928}
   highlighter: {fileID: 3192072191992711786}
   highlighterClip: {fileID: 7400000, guid: 3b92344e3063eb7499a6b1451593b20e, type: 2}
+  highlighterScaleMultiplier: 1.75
+  highlighterExtraPadding: {x: 36, y: 36}
   gameCamera: {fileID: 0}
   interactionSystem: {fileID: 0}
   inputReader: {fileID: 0}
+  allowSkip: 1
 --- !u!114 &2127351880
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -192,9 +197,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::BattleTutorialStarter
   controller: {fileID: 0}
   sequencer: {fileID: 2127351879}
+  tutorialTrigger: {fileID: 2127351881}
+  additiveBattleSceneName: 5_ClientMatch
   plots:
   - plot: {fileID: 11400000, guid: d1000000f4514f41ac5e440000000401, type: 2}
-    startTrigger: 
+    startTrigger: InstantPaused
+  - plot: {fileID: 11400000, guid: fce5c2f683cb621409e4dca14100d1e6, type: 2}
+    startTrigger: MultiUnitReady
   - plot: {fileID: 11400000, guid: d1000000e0ea4c01a000000000000001, type: 2}
     startTrigger: EnemyActed
   - plot: {fileID: 11400000, guid: d1000000e0ea4c01a000000000000002, type: 2}
@@ -207,8 +216,6 @@ MonoBehaviour:
   objectivePanelPrefab: {fileID: 8300000006, guid: d1f0e00077774a777777000000000007, type: 3}
   stageClearConditionText: 
   maxAllyDeathsAllowed: 2
-  tutorialTrigger: {fileID: 2127351881}
-  additiveBattleSceneName: 5_ClientMatch
 --- !u!114 &2127351881
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -223,6 +230,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::TutorialTrigger
   session: {fileID: 0}
   interactionSystem: {fileID: 0}
+--- !u!114 &2127351882
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1696925142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4cbcfda513a9b64b871ccd62c68c791, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Client::TutorialReplayUIController
+  replayBarPrefab: {fileID: 2000020000000000009, guid: f1000000d1524d61ae3f660000000102, type: 3}
+  backendConfig: {fileID: 11400000, guid: 000ee043f2ee23945acc3b40c5e4c633, type: 2}
+  sequencer: {fileID: 2127351879}
+  storyProgressSceneName: 10_StoryProgress
+  seamlessSkip: 0
+  battleSceneName: 5_ClientMatch
 --- !u!114 &275588000510726129
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1613,24 +1638,6 @@ RectTransform:
   m_AnchoredPosition: {x: -51.02594, y: -778}
   m_SizeDelta: {x: 331.9358, y: 179.54443}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &2127351882
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1696925142}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c4cbcfda513a9b64b871ccd62c68c791, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Client::TutorialReplayUIController
-  replayBarPrefab: {fileID: 2000020000000000009, guid: f1000000d1524d61ae3f660000000102, type: 3}
-  backendConfig: {fileID: 11400000, guid: 000ee043f2ee23945acc3b40c5e4c633, type: 2}
-  sequencer: {fileID: 2127351879}
-  storyProgressSceneName: 10_StoryProgress
-  seamlessSkip: 0
-  battleSceneName: 5_ClientMatch
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

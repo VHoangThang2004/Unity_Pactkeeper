@@ -3,9 +3,9 @@ using UnityEngine;
 
 public enum StoryAIMode
 {
-    AlwaysWait = 0,            // Default for legacy scripted tutorials (C0_S1..C3_S2)
-    ScriptedThenTactical = 1,  // Hybrid: scripted opening steps, then Tactical AI
-    Tactical = 2               // Full Tactical AI from Instant 0
+    AlwaysWait = 0,            // Deprecated legacy value — resolved to Tactical (use Training Dummy speed=-1 or initialStepOverride instead)
+    ScriptedThenTactical = 1,  // Hybrid: optional scripted opening steps, then Tactical AI
+    Tactical = 2               // Active Tactical AI from Instant 0 (default for all Story battles)
 }
 
 public enum AIBehaviorProfile
@@ -69,30 +69,37 @@ public class StoryEncounterConfig : ScriptableObject
     public List<StoryUnitEntry> aiUnits = new();
 
     [Header("AI Behaviour")]
-    [Tooltip("Legacy toggle kept for backward compatibility with existing Encounter assets.")]
-    public bool alwaysWait = true;
+    [Tooltip("Deprecated legacy field kept only for YAML serialization compatibility. AutoSkip is disabled; use Training Dummy (speed=-1) or initialStepOverride instead.")]
+    public bool alwaysWait = false;
 
-    [Tooltip("AlwaysWait (0) preserves existing scripted tutorials. Use ScriptedThenTactical for Hybrid, or Tactical for Challenge.")]
-    public StoryAIMode aiMode = StoryAIMode.AlwaysWait;
+    [Tooltip("All Story battles run active Tactical AI (or ScriptedThenTactical). Legacy AlwaysWait is automatically upgraded to Tactical.")]
+    public StoryAIMode aiMode = StoryAIMode.Tactical;
 
     public AIBehaviorProfile behaviorProfile = AIBehaviorProfile.Balanced;
 
-    [Tooltip("Scripted opening commands executed before switching to Tactical AI (used when aiMode == ScriptedThenTactical).")]
+    [Tooltip("Optional scripted opening commands executed before switching to Tactical AI (used when aiMode == ScriptedThenTactical).")]
     public List<ScriptedAIAction> scriptedActions = new();
 
     [Header("Challenge Win/Fail Rules (Optional)")]
     public ChallengeRules challengeRules = new();
 
     [Header("Tutorial Completion Control")]
-    [Tooltip("When true, the server waits for the client to send CompleteTutorialStageServerRpc before ending the match as a story victory (used by guided tutorials where enemies do not die).")]
+    [Tooltip("When true, the server waits for the client to send CompleteTutorialStageServerRpc before ending the match as a story victory.")]
     public bool waitForClientTutorialComplete = false;
+
+    [Header("Tutorial Pause Ghosts (Optional)")]
+    [Tooltip("Server-only invisible Ghost units with these original steps (e.g. [1, 2] pauses at Instant 0 and Instant 1). Client never spawns them or shows them in Ready Queue; each ghost retires after its paused instant ends.")]
+    public List<int> ghostOriginalSteps = new();
+
+    [Tooltip("When true, the first time a player unit finishes a paused instant with step debt >= 2, the server spawns one 1-step Ghost so the very next instant pauses for a Step-Debt countdown recap.")]
+    public bool pauseOneInstantAfterFirstDebt = false;
 
     public StoryAIMode GetEffectiveAIMode()
     {
-        if (aiMode != StoryAIMode.AlwaysWait)
-            return aiMode;
+        if (aiMode == StoryAIMode.ScriptedThenTactical && scriptedActions != null && scriptedActions.Count > 0)
+            return StoryAIMode.ScriptedThenTactical;
 
-        return alwaysWait ? StoryAIMode.AlwaysWait : StoryAIMode.Tactical;
+        return StoryAIMode.Tactical;
     }
 
     public bool HasPresetPlayerLoadout => playerUnits != null && playerUnits.Count > 0;
@@ -139,6 +146,9 @@ public class StoryUnitEntry
     [Tooltip("Starting Skill Point when this encounter begins.")]
     public int currentSkillPoint;
     public int speed;
+    [Header("Timeline Tempo Override (Optional)")]
+    [Tooltip("If >= 0, sets this unit's starting CurrentStep at Instant 0 instead of SpeedConfig.stepRange.x. Leave -1 for default.")]
+    public int initialStepOverride = -1;
     public int damageMultiplier;
     public int damageReduction;
 
@@ -166,6 +176,7 @@ public class StoryUnitEntry
         MaxSkillPoint = maxSkillPoint,
         CurrentSkillPoint = GetStartingSP(),
         Speed = speed,
+        InitialStepOverride = initialStepOverride,
         DamageMultiplier = damageMultiplier,
         DamageReduction = damageReduction,
     };

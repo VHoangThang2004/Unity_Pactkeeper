@@ -69,13 +69,16 @@ public class UnitInfoPanel : MonoBehaviour
         if (shownSteps == steps) return;
         shownSteps = steps;
         stepsText.text = StepsInWords(unit.Steps.step, unit.Steps.debt, unit.Steps.canAct);
-        actionText.text = $"Full action <color=#FFE9B0>+{data.CurrentStepBase}</color>";
+        actionText.text = data.CurrentStepBase > StepPlate.InfiniteStepThreshold
+            ? "Training Target (Never acts)"
+            : $"Full action <color=#FFE9B0>+{data.CurrentStepBase}</color>";
     }
 
     private static string Small(int max) => $"<size=24><alpha=#BF>/ {max}";
 
     private static string StepsInWords(int step, int debt, bool canAct)
     {
+        if (step > StepPlate.InfiniteStepThreshold) return "Immobile (<color=#FFE9B0>∞</color> steps)";
         if (step > 0) return $"{Steps(step + debt)} left";
         if (canAct) return debt > 0 ? $"<color=#FFD050>Ready</color>, owes {Steps(debt)}" : "<color=#FFD050>Ready to act</color>";
         return debt > 0 ? $"Acted, owes {Steps(debt)}" : "Acted";

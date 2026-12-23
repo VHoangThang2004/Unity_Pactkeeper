@@ -11,6 +11,7 @@ public class UnitPrefabRegistry : ScriptableObject
         public string unitName;      // the character's name, shown everywhere (Vess, Osric...)
         public GameObject prefab;
         public Sprite art;           // big character picture (3:5) on the Units screen; empty = the class card is shown
+        public bool isNonPlayable;   // true for NPC-only targets (e.g. Training Dummy uId=99) — excluded from UnitList/Gacha
     }
 
     [SerializeField] private Entry[] entries;
@@ -18,6 +19,21 @@ public class UnitPrefabRegistry : ScriptableObject
     private Dictionary<int, Entry> _lookup;
 
     public IReadOnlyList<Entry> Entries => entries;
+
+    public bool IsNonPlayable(int uId) =>
+        _lookup != null && _lookup.TryGetValue(uId, out var entry) && entry.isNonPlayable;
+
+    public List<Entry> GetPlayableEntries()
+    {
+        var result = new List<Entry>();
+        if (entries == null) return result;
+        for (int i = 0; i < entries.Length; i++)
+        {
+            if (!entries[i].isNonPlayable)
+                result.Add(entries[i]);
+        }
+        return result;
+    }
 
     public void Init()
     {

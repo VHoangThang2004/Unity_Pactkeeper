@@ -55,6 +55,7 @@ public class BattleTutorialStarter : MonoBehaviour
     private Button _demoSkipButton;
     private StoryObjectiveUI _objectiveUI;
     private TutorialReplayUIController _replayUI;
+    private DecisionReactiveCoach _reactiveCoach;
     private readonly List<(CanvasGroup group, float originalAlpha)> _dimmedSecondaryHud = new List<(CanvasGroup, float)>();
 
     void Start()
@@ -232,7 +233,10 @@ public class BattleTutorialStarter : MonoBehaviour
             if (vc.waitButtonLayer != null)
                 EnsureTarget(vc.waitButtonLayer, "WaitButton", scenePrefix, plotPrefix);
             if (vc.TurnClock != null) // the instant counter
+            {
                 EnsureTarget(vc.TurnClock.gameObject, "1", scenePrefix, plotPrefix);
+                EnsureTarget(vc.TurnClock.gameObject, "TurnClock", scenePrefix, plotPrefix);
+            }
 
             if (vc.UnitInfo != null)
                 EnsureTarget(vc.UnitInfo.gameObject, "CharStat", scenePrefix, plotPrefix);
@@ -386,27 +390,18 @@ public class BattleTutorialStarter : MonoBehaviour
 
         if (sess.Timeline.currentInstant > 0) return true;
 
-        if (chapterId == 0)
-        {
-            var ownedTeam = sess.GetOwnedTeamData();
-            if (ownedTeam != null)
-            {
-                if (sceneId == 1 && ownedTeam.unitIds.Count != 1) return true;
-                if ((sceneId == 2 || sceneId == 3) && ownedTeam.unitIds.Count != 2) return true;
-            }
-        }
-
         if (sess.units != null && sess.MapAsset != null && sess.teams != null)
         {
             for (int t = 0; t < sess.teams.Count; t++)
             {
                 var team = sess.teams[t];
                 if (team?.unitIds == null) continue;
+                int realSpawnIndex = 0;
                 for (int i = 0; i < team.unitIds.Count; i++)
                 {
                     var unit = sess.GetUnitDataById(team.unitIds[i]);
-                    if (unit == null) continue;
-                    Vector2Int spawnPt = sess.MapAsset.GetSpawn(team.teamId, i);
+                    if (unit == null || unit.IsGhost) continue;
+                    Vector2Int spawnPt = sess.MapAsset.GetSpawn(team.teamId, realSpawnIndex++);
                     if (unit.CurrentCell.x != spawnPt.x || unit.CurrentCell.y != spawnPt.y)
                         return true;
                 }
@@ -440,8 +435,13 @@ public class BattleTutorialStarter : MonoBehaviour
             controller.session.SyncState == SyncStateValue.Idle &&
             controller.session.Timeline.isPaused &&
             controller.session.IsMyTurn() &&
-            controller.session.ownedReadyUnitIds != null &&
-            controller.session.ownedReadyUnitIds.Count > 0);
+            ((controller.session.ownedReadyUnitIds != null && controller.session.ownedReadyUnitIds.Count > 0) ||
+             controller.session.HasReadyGhostForMyTeam()) &&
+            controller.Scene != null &&
+            controller.Scene.spawnedUnits != null &&
+            controller.Scene.spawnedUnits.Count > 0);
+
+        BindDynamicUnitTargets(controller != null ? controller.Scene : null);
 
         if (_replayUI != null)
             _replayUI.NotifySceneReady();
@@ -449,6 +449,12 @@ public class BattleTutorialStarter : MonoBehaviour
         EnsureObjectivePanelShown();
         ApplyC0S1ProgressiveHudDimming(chapterId, sceneId);
         CreateDemoSkipButtonIfEligible(chapterId, sceneId);
+
+        if (chapterId == 0 && (sceneId == 1 || sceneId == 2 || sceneId == 3) && sequencer != null)
+        {
+            _reactiveCoach = GetComponent<DecisionReactiveCoach>() ?? gameObject.AddComponent<DecisionReactiveCoach>();
+            _reactiveCoach.Configure(controller != null ? controller.session : null, sequencer, chapterId, sceneId);
+        }
 
         if (!_hasPlotSteps || sequencer == null)
         {
@@ -458,11 +464,13 @@ public class BattleTutorialStarter : MonoBehaviour
             yield break;
         }
 
-        Debug.Log("[BattleTutorialStarter] Counting instant finished - starting plot sequencer.");
+        Debug.Log($"[BattleTutorialStarter] Starting event-driven plot sequencer at Instant {controller.session.Timeline.currentInstant}.");
 
         foreach (var entry in plots)
         {
-            if (entry.startTrigger == "PlayerTurn")
+            if (entry.startTrigger == PlotEventIds.PlayerTurn ||
+                entry.startTrigger == PlotEventIds.MatchInitAtInstant0 ||
+                entry.startTrigger == PlotEventIds.InstantPaused)
                 entry.startTrigger = string.Empty;
         }
 
@@ -792,7 +800,7 @@ public class BattleTutorialStarter : MonoBehaviour
         var sess = controller != null ? controller.session : null;
         var ownedTeam = sess?.GetOwnedTeamData();
         var enemyTeam = sess?.GetEnemyTeamData();
-        bool appearsWon = enemyTeam != null && enemyTeam.unitIds.Count == 0 && ownedTeam != null && ownedTeam.unitIds.Count > 0;
+        bool appearsWon = sess != null && sess.CountRealUnits(enemyTeam) == 0 && sess.CountRealUnits(ownedTeam) > 0;
 
         if (appearsWon)
         {
@@ -884,10 +892,9 @@ public class BattleTutorialStarter : MonoBehaviour
             controller.Scene.clientInteractionSystem.ForceNoneState();
         }
 
-        int ch = _chapterId >= 0 ? _chapterId : ResolveChapterId();
-        int sc = _sceneId > 0 ? _sceneId : ResolveSceneId();
-        bool isTrainingDrill = (ch == 0 && (sc == 1 || sc == 2));
-        string customTitle = isTrainingDrill ? "DRILL COMPLETE" : null;
+        // Use the ornate VICTORY ribbon across all combat clears (C0_S1..C4_S1) so outcomes stay unambiguous
+        bool isTrainingDrill = false;
+        string customTitle = null;
 
         int maxInstants = ResolveMaxInstants();
         int maxDeaths = ResolveMaxAllyDeathsAllowed();
@@ -936,12 +943,13 @@ public class BattleTutorialStarter : MonoBehaviour
         int maxInstants = ResolveMaxInstants();
         int maxDeaths = ResolveMaxAllyDeathsAllowed();
         string clearSummary = BuildClearConditionSummary(maxInstants, maxDeaths);
+        bool isTimeUp = StoryDefeatOverlayUI.ShouldShowTimeUpBanner(instantsUsed, maxInstants, unitsLost);
 
         if (_resultOverlayRoot != null)
         {
             var existingUi = _resultOverlayRoot.GetComponent<StoryDefeatOverlayUI>();
             if (existingUi != null)
-                existingUi.Show(failReason, instantsUsed, unitsLost, OnRetryClicked, OnExitToMapClicked, clearSummary, maxInstants, maxDeaths);
+                existingUi.Show(failReason, instantsUsed, unitsLost, OnRetryClicked, OnExitToMapClicked, clearSummary, maxInstants, maxDeaths, isTimeUp);
             else
                 _resultOverlayRoot.SetActive(true);
             return;
@@ -951,11 +959,38 @@ public class BattleTutorialStarter : MonoBehaviour
         {
             var instance = Instantiate(defeatOverlayPrefab);
             _resultOverlayRoot = instance.gameObject;
-            instance.Show(failReason, instantsUsed, unitsLost, OnRetryClicked, OnExitToMapClicked, clearSummary, maxInstants, maxDeaths);
+            instance.Show(failReason, instantsUsed, unitsLost, OnRetryClicked, OnExitToMapClicked, clearSummary, maxInstants, maxDeaths, isTimeUp);
             return;
         }
 
         Debug.LogError("[BattleTutorialStarter] defeatOverlayPrefab is not assigned! Assign StoryDefeatOverlay.prefab in Inspector.");
+    }
+
+    private void BindDynamicUnitTargets(ClientScene scene)
+    {
+        if (scene == null || scene.session == null || scene.spawnedUnits == null)
+            return;
+
+        string sceneName = SceneManager.GetActiveScene().name;
+        string scenePrefix = sceneName.Replace("_", "");
+        int plotCh = ResolveChapterId();
+        int plotSc = ResolveSceneId();
+        string plotPrefix = (plotCh >= 0 && plotSc >= 0) ? $"C{plotCh}S{plotSc}" : null;
+
+        int playerIdx = 0;
+        int enemyIdx = 0;
+        for (int i = 0; i < scene.spawnedUnits.Count; i++)
+        {
+            ClientUnit cu = scene.spawnedUnits[i];
+            if (cu == null) continue;
+            bool isMine = scene.session.IsMyUnit(cu.unitId);
+            string sidePrefix = isMine ? $"PlayerUnit{playerIdx++}" : $"EnemyUnit{enemyIdx++}";
+
+            if (cu.StepPlate != null)
+                EnsureTarget(cu.StepPlate.gameObject, $"{sidePrefix}_StepPlate", scenePrefix, plotPrefix);
+            if (cu.HpBarRect != null)
+                EnsureTarget(cu.HpBarRect.gameObject, $"{sidePrefix}_HpBar", scenePrefix, plotPrefix);
+        }
     }
 
     private void EnsureObjectivePanelShown()
@@ -965,27 +1000,10 @@ public class BattleTutorialStarter : MonoBehaviour
         if (objectivePanelPrefab == null)
             return;
 
-        if (ch == 0)
-        {
-            if (sc != 1 && sc != 2 && sc != 3)
-                return;
-
-            if (_objectiveUI == null)
-                _objectiveUI = Instantiate(objectivePanelPrefab);
-
-            string header = sc == 3 ? "TACTICAL FINISH" : "DRILL GOAL";
-            string objectiveText = sc switch
-            {
-                1 => "Move Assassin to marked tile & Wait",
-                2 => "Queue Axe Swing & close both Eyes",
-                _ => "Limit Break + Ambush (2x) to finish enemy"
-            };
-            _objectiveUI.ConfigureTutorial(controller, ch, sc, header, objectiveText);
-            _objectiveUI.Show();
+        if (ch < 0)
             return;
-        }
 
-        if (ch < 1)
+        if (ch == 0 && sc != 1 && sc != 2 && sc != 3)
             return;
 
         if (_objectiveUI == null)
@@ -1077,11 +1095,11 @@ public class BattleTutorialStarter : MonoBehaviour
         if (ch == 0)
         {
             if (sc == 1)
-                return "Movement Tutorial Cleared! You mastered camera controls, Instant Movement, and ending your turn.";
+                return "Basics Cleared! You learned the battle HUD, Timeline Clock, Movement, Step Debt, and Weapon Attacks.";
             if (sc == 2)
-                return "Attack Tutorial Cleared! You mastered queuing Delayed attacks and resolving them when both Eyes close.";
+                return "Skill Timing Cleared! You mastered Instant, Half-Instant, and Non-Instant skills against moving Dummies.";
             if (sc == 3)
-                return "Skill Combo Tutorial Cleared! You combined Limit Break & Ambush to finish the ambusher.";
+                return "First Battle Won! You defeated an active 3-unit enemy squad.";
         }
 
         return isScriptedTutorial
@@ -1100,18 +1118,18 @@ public class BattleTutorialStarter : MonoBehaviour
         if (ch == 0)
         {
             if (sc == 1)
-                return "Tutorial Objective: Survey the map (WASD), move with MSKILL (Instant), and end your turn (Wait).";
+                return "Objective: Destroy the Training Dummy.";
             if (sc == 2)
-                return "Tutorial Objective: Queue a Delayed attack (WSKILL), observe the aura, and Wait to close both Eyes.";
+                return "Objective: Destroy all 3 moving Straw Dummies using Instant, Half-Instant, and Non-Instant skills.";
             if (sc == 3)
-                return "Tutorial Objective: Combine Class Skills (Limit Break & Ambush) to defeat the enemy scout.";
+                return "Objective: Defeat all 3 enemy units.";
         }
 
         if (ch == 4 && sc == 1)
-            return $"Clear Condition: Defeat Boss Slayer & all enemies  •  Max Allies Fallen: <= {maxDeaths}  •  Limit: {maxInstants} Instants";
+            return $"Clear Condition: Defeat Boss Slayer & all enemies  •  Max Allies Fallen: {maxDeaths}  •  Limit: {maxInstants} Instants";
 
         if (maxDeaths >= 0)
-            return $"Clear Condition: Defeat all enemies  •  Max Allies Fallen: <= {maxDeaths}  •  Limit: {maxInstants} Instants";
+            return $"Clear Condition: Defeat all enemies  •  Max Allies Fallen: {maxDeaths}  •  Limit: {maxInstants} Instants";
 
         return $"Clear Condition: Defeat all enemies within {maxInstants} Instants";
     }

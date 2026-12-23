@@ -155,7 +155,6 @@ MonoBehaviour:
   unitImg: {fileID: 2769497270478327017, guid: 502bb9561f2de1d4daf66ea3fbc40875, type: 3}
   UnitAnimator: {fileID: 251468126276781539}
   UnitAura: {fileID: 1768915471960590463}
-  stepText: {fileID: 6891451387335898828}
   hpBar: {fileID: 3856522928577986919}
   unitId: 0
   isResolvingAnimation: 0
@@ -187,7 +186,7 @@ Transform:
   m_GameObject: {fileID: 7847933845566471365}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.045454543, y: 0.1125, z: 0}
+  m_LocalPosition: {x: -0.045454543, y: 0.11249999, z: 0}
   m_LocalScale: {x: 1.0454545, y: 1.0454545, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -348,14 +347,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b5933ef48ecaea4eba73ccedacca74e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
---- !u!114 &6891451387335898828 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 764733291913363162, guid: 8c607846ce7f5a64093feb1a320860d9, type: 3}
-  m_PrefabInstance: {fileID: 6142833366915762198}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI

@@ -15,90 +15,61 @@ MonoBehaviour:
   chapterId: 0
   sceneId: 2
   nodes:
-  - type: 4
-    text: 
+  - type: 0
+    text: 'Next drill: 3 moving Straw Dummies (Tanker move pattern, no attacks).
+      Learn the 3 Skill Timing types.'
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
-    delay: 0.25
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: 'Our heavy Paladin has flanked right beside the ambusher along the forest pass! Let us practice queuing a Weapon Attack while time is frozen.'
+    text: 'Instant (Move, Limit Break, Push): resolves right away and the unit stays
+      in the Blue Ready Queue to act again.'
+    isNonBlockingTip: 0
     tutorialTargetId: OwnedReadyBar
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 1
-    text: 'Select your Paladin on the Ready Bar to lead the strike.'
-    tutorialTargetId: Unit2
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 6
-    text: 'Left-click the Weapon Skill (Axe Swing) to ready a heavy horizontal cleave.'
-    tutorialTargetId: WSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 3
-    text: 'Lock onto the highlighted ambusher inside our kill zone.'
-    tutorialTargetId: 
-    targetCell: {x: 1, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 1
-    text: 'Confirm the strike command.'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 1.5
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: 'See that glowing aura around the Paladin? Weapon attacks are Non-Instant (Delayed) - the strike is locked in, yet it will NOT unleash until both commanders close their Eyes.'
+    text: 'Half-Instant (Physician Heal, Triage): resolves right away, then ends
+      that unit''s turn for this Instant.'
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
-  - type: 1
-    text: 'Press Wait so both sides finish their commands - closing both Eyes and triggering all queued attacks simultaneously!'
-    tutorialTargetId: WaitButton
+  - type: 0
+    text: 'Non-Instant / Delayed (Weapon attacks): locks a tile, ends that unit''s
+      turn, and resolves at Instant end - watch if a ready Dummy moves off the tile!'
+    isNonBlockingTip: 0
+    tutorialTargetId: 
     targetCell: {x: 0, y: 0}
-    delay: 1
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
-  - type: 4
+  - type: 10
     text: 
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
-    delay: 0.25
-    targetWaitTimeout: 15
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 0
-    text: 'Both Eyes closed and the Paladin''s queued Axe Swing crashed down - dropping the ambusher from 4 HP to 3 HP!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 5
-    text: 'You have mastered Instant Movement and Delayed Attacks, Varek! Proceed when ready to finish the ambusher on the ridge ahead.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 

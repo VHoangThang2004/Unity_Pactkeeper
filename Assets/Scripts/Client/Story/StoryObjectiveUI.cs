@@ -17,6 +17,7 @@ public class StoryObjectiveUI : MonoBehaviour
     private static readonly Color NormalPrimaryColor = new Color32(0xF3, 0xE5, 0xC8, 0xFF);
     private static readonly Color CompletedPrimaryColor = new Color32(0x7E, 0xE0, 0x81, 0xFF);
     private static readonly Color NormalCasualtyColor = new Color32(0xE2, 0xCE, 0xA8, 0xFF);
+    private static readonly Color AmberWarningColor = new Color32(0xFF, 0xC8, 0x57, 0xFF);
     private static readonly Color WarningCasualtyColor = new Color32(0xFF, 0x6B, 0x57, 0xFF);
 
     private ClientController _controller;
@@ -143,8 +144,8 @@ public class StoryObjectiveUI : MonoBehaviour
             return;
         }
 
-        int currentEnemies = enemyTeam.unitIds.Count;
-        int currentAllies = ownedTeam.unitIds.Count;
+        int currentEnemies = session.CountRealUnits(enemyTeam);
+        int currentAllies = session.CountRealUnits(ownedTeam);
 
         if (_initialEnemyCount <= 0 && currentEnemies > 0)
             _initialEnemyCount = currentEnemies;
@@ -190,9 +191,13 @@ public class StoryObjectiveUI : MonoBehaviour
             panelContainer.gameObject.SetActive(true);
 
         int defeatedEnemies = Mathf.Clamp(_initialEnemyCount - currentEnemies, 0, _initialEnemyCount);
+        bool isDummyDrill = _chapterId == 0 && (_sceneId == 1 || _sceneId == 2);
+        string primaryLabel = isDummyDrill
+            ? (_initialEnemyCount == 1 ? "Defeat Training Dummy" : "Defeat all Straw Dummies")
+            : "Defeat all enemies";
         if (primaryObjectiveText != null)
         {
-            primaryObjectiveText.text = $"Defeat all enemies ({defeatedEnemies} / {_initialEnemyCount})";
+            primaryObjectiveText.text = $"{primaryLabel} ({defeatedEnemies} / {_initialEnemyCount})";
             primaryObjectiveText.color = (defeatedEnemies >= _initialEnemyCount)
                 ? CompletedPrimaryColor
                 : NormalPrimaryColor;
@@ -200,7 +205,21 @@ public class StoryObjectiveUI : MonoBehaviour
 
         if (casualtyObjectiveText != null)
         {
-            if (_maxAllyDeathsAllowed > 0)
+            bool hasTightInstantLimit = session.Timeline.maxInstant > 0 && session.Timeline.maxInstant < 150;
+            if (hasTightInstantLimit)
+            {
+                if (!casualtyObjectiveText.gameObject.activeSelf)
+                    casualtyObjectiveText.gameObject.SetActive(true);
+
+                int curInst = Mathf.Max(0, session.Timeline.currentInstant - session.InstantsLeftToFlow);
+                int maxInst = session.Timeline.maxInstant;
+                int left = Mathf.Max(0, maxInst - curInst);
+                casualtyObjectiveText.text = $"Instants: {curInst} / {maxInst}";
+                casualtyObjectiveText.color = left <= 3
+                    ? WarningCasualtyColor
+                    : (left <= 6 ? AmberWarningColor : NormalCasualtyColor);
+            }
+            else if (_maxAllyDeathsAllowed > 0)
             {
                 if (!casualtyObjectiveText.gameObject.activeSelf)
                     casualtyObjectiveText.gameObject.SetActive(true);

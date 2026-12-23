@@ -24,6 +24,8 @@ public class ClientUnit : MonoBehaviour
     private ClientMatchSession session;
     private ClientScene scene;
     public StepPlate StepPlate { get; private set; } // part of the shared UnitCanvas prefab
+    public RectTransform StepPlateRect => StepPlate != null ? StepPlate.transform as RectTransform : null;
+    public RectTransform HpBarRect => hpBar != null ? hpBar.transform as RectTransform : null;
     private StepPopup stepPopup;                      // same
     private SkillPointBar spBar;                      // same
     private int lastStepTotal = -1;                   // -1 = nothing read yet
@@ -442,6 +444,16 @@ public class ClientUnit : MonoBehaviour
     {
         UnitData data = session.GetUnitDataById(unitId);
         if (StepPlate == null || data == null) return;
+
+        // Immobile / Training Dummy (> 100 steps): always show ∞ and never pop step numbers or count visually
+        if (data.CurrentStep > StepPlate.InfiniteStepThreshold)
+        {
+            Steps = (data.CurrentStep, 0, false, null);
+            StepPlate.Show(data.CurrentStep, 0, false, null);
+            if (spBar != null) spBar.Preview(null);
+            lastStepTotal = data.CurrentStep;
+            return;
+        }
 
         // While the big clock runs, this ticks down with it, from the steps shown before (a unit that had none stays ready)
         int timeLeft = session.InstantsLeftToFlow, step = data.CurrentStep;

@@ -304,10 +304,38 @@ public class ClientInteractionSystem : MonoBehaviour
     public void HandleDecisionSelectUnit(int unitId)
     {
         stateMachine?.GoToUnitSelected(unitId);
+        PlotDirector.Emit(new PlotEvent
+        {
+            EventId = PlotEventIds.UnitSelected,
+            Instant = session != null ? session.Timeline.currentInstant : 0,
+            UnitId = unitId
+        });
     }
     public void HandleDecisionSelectSkill(int skillId)
     {
         stateMachine?.OnDecisionSelectSkill(skillId);
+        PlotDirector.Emit(new PlotEvent
+        {
+            EventId = PlotEventIds.SkillSelected,
+            Instant = session != null ? session.Timeline.currentInstant : 0,
+            UnitId = session != null ? session.selectedUnitId : -1,
+            SkillId = skillId
+        });
+        if (session != null && scene != null && session.selectedUnitId > 0)
+        {
+            var unit = session.GetUnitDataById(session.selectedUnitId);
+            var avail = SkillAvailabilityChecker.Evaluate(session, scene, unit, skillId);
+            if (!avail.CanUse && avail.Reason == SkillUnavailableReason.InstantLimitReached)
+            {
+                PlotDirector.Emit(new PlotEvent
+                {
+                    EventId = PlotEventIds.SkillLimitReached,
+                    Instant = session.Timeline.currentInstant,
+                    UnitId = unit.Id,
+                    SkillId = skillId
+                });
+            }
+        }
     }
     public void HandleDecisionInspectSkill(int skillId)
     {
@@ -340,7 +368,43 @@ public class ClientInteractionSystem : MonoBehaviour
                 CombatActionNoticeUI.Show("Action already in progress", CombatNoticeTone.Warning, playSoftSfx: false);
             return;
         }
+        int unusedReadyAllies = CountUnusedReadyAllies();
         stateMachine?.OnWait();
+        PlotDirector.Emit(new PlotEvent
+        {
+            EventId = PlotEventIds.WaitPressed,
+            Instant = session != null ? session.Timeline.currentInstant : 0,
+            Value = unusedReadyAllies
+        });
+    }
+
+    private int CountUnusedReadyAllies()
+    {
+        if (session == null || session.ownedReadyUnitIds == null)
+            return 0;
+
+        int unused = 0;
+        for (int i = 0; i < session.ownedReadyUnitIds.Count; i++)
+        {
+            var u = session.GetUnitDataById(session.ownedReadyUnitIds[i]);
+            if (u == null || u.IsGhost) continue;
+
+            bool actedThisInstant = false;
+            if (u.SkillUsages != null)
+            {
+                for (int s = 0; s < u.SkillUsages.Length; s++)
+                {
+                    if (u.SkillUsages[s].UsageThisInstant > 0)
+                    {
+                        actedThisInstant = true;
+                        break;
+                    }
+                }
+            }
+            if (!actedThisInstant)
+                unused++;
+        }
+        return unused;
     }
     public void HandleCancel()
     {

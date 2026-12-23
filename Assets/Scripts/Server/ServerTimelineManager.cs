@@ -54,6 +54,7 @@ public class ServerTimelineManager : MonoBehaviour
     private int Token = 0;
     public int CurrentToken => Token;
     private float _matchStartTime = 0f;
+    private bool _firstDebtRecapGhostSpawned = false;
     // 55 min: must report before the backend's 60-min record limit (counted from record creation, i.e. incl. lobby + prep)
     private const float MAX_MATCH_DURATION = 3300f;
     private const float DISCONNECT_TIMEOUT = 60f;   // 60s after all clients disconnect
@@ -130,6 +131,7 @@ public class ServerTimelineManager : MonoBehaviour
         }
 
         session.FlaggedTeamId = isPvE ? 0 : session.GetOtherTeamId(0);
+        _firstDebtRecapGhostSpawned = false;
 
         TransitionTo(ServerSessionState.Flowing);
         LogInstantFlowing(session.CurrentInstant);
@@ -217,8 +219,8 @@ public class ServerTimelineManager : MonoBehaviour
 
             // Flowing instants are computed back to back with no broadcast and no delay: the next paused-instant
             // snapshot carries the final state, and the client shows the whole flow as one "time flows" beat.
-            bool allReady = session.units.Count > 0 && session.ReadyUnitIds.Count >= session.units.Count;
-            if (!newUnitsReady && !allReady)
+            bool allReady = AreAllActiveUnitsReady(session.units, session.ReadyUnitIds);
+            if (!ShouldPauseTimeline(session.units, session.ReadyUnitIds, newUnitsReady))
             {
                 session.CurrentInstant++;
                 continue;
@@ -230,21 +232,14 @@ public class ServerTimelineManager : MonoBehaviour
             else
                 session.ConsecutivePassInstants = 0;
 
-            bool waitForTutorialClient = activeEncounter != null && activeEncounter.waitForClientTutorialComplete;
+            bool hasOnlyImmobileEnemies = isPvE && HasOnlyImmobileUnits(1);
+            bool waitForTutorialClient = (activeEncounter != null && activeEncounter.waitForClientTutorialComplete) || hasOnlyImmobileEnemies;
             if (!waitForTutorialClient && session.ConsecutivePassInstants > 2)
             {
                 yield return StartCoroutine(EndMatch());
                 yield break;
             }
-            bool gameEnded = true;
-            foreach (var unit in session.GetAllUnits())
-            {
-                if (session.GetTeamIdByUnitId(unit.Id) != session.GetTeamIdByUnitId(session.units.First().Id))
-                {
-                    gameEnded = false;
-                }
-            }
-            if (gameEnded)
+            if (HasTeamElimination())
             {
                 yield return StartCoroutine(EndMatch());
                 yield break;
@@ -298,11 +293,13 @@ public class ServerTimelineManager : MonoBehaviour
     {
         var allUnits = session.GetAllUnits();
         if (allUnits == null || allUnits.Count == 0) return true;
-        int firstTeam = session.GetTeamIdByUnitId(allUnits[0].Id);
-        for (int i = 1; i < allUnits.Count; i++)
+        int firstTeam = -1;
+        for (int i = 0; i < allUnits.Count; i++)
         {
-            if (session.GetTeamIdByUnitId(allUnits[i].Id) != firstTeam)
-                return false;
+            if (allUnits[i].IsGhost) continue;
+            int teamId = session.GetTeamIdByUnitId(allUnits[i].Id);
+            if (firstTeam == -1) firstTeam = teamId;
+            else if (teamId != firstTeam) return false;
         }
         return true;
     }
@@ -606,6 +603,42 @@ public class ServerTimelineManager : MonoBehaviour
 
             Debug.Log($"[Timeline] Unit {unit.Id} step: base={unit.CurrentStepBase} x mult={kvp.Value} = {newStep}");
         }
+
+        // Retire any Tutorial Pause Ghost that triggered on this paused instant (CurrentStep == 0)
+        // so it never lingers in ReadyUnitIds or affects unit counts.
+        var expiredGhosts = new List<int>();
+        foreach (var u in session.units)
+        {
+            if (u.IsGhost && u.CurrentStep <= 0)
+                expiredGhosts.Add(u.Id);
+        }
+        for (int i = 0; i < expiredGhosts.Count; i++)
+        {
+            session.RemoveUnit(expiredGhosts[i]);
+            Debug.Log($"[Timeline] Retired Pause Ghost Id={expiredGhosts[i]} after Instant {session.CurrentInstant}.");
+        }
+
+        // Optional Step-Debt recap pause (e.g. C0_S1): first time a player unit finishes an instant with step debt >= 2,
+        // spawn a single 1-step Ghost so the very next instant pauses naturally on the server to show step debt ticking down.
+        var activeEncounter = isPvE ? session.GetStoryEncounter() : null;
+        if (activeEncounter != null && activeEncounter.pauseOneInstantAfterFirstDebt && !_firstDebtRecapGhostSpawned && spawnManager != null)
+        {
+            var team0 = session.GetTeamDataByTeamId(0);
+            if (team0?.unitIds != null)
+            {
+                foreach (int uid in team0.unitIds)
+                {
+                    var u = session.GetUnitByUnitId(uid);
+                    if (u != null && !u.IsGhost && u.CurrentStep >= 2 && u.CurrentStep < SpeedConfig.InfiniteStep)
+                    {
+                        _firstDebtRecapGhostSpawned = true;
+                        spawnManager.SpawnGhostUnit(0, 1);
+                        Debug.Log($"[Timeline] Spawned 1-step Step-Debt recap Ghost after Instant {session.CurrentInstant} (unit {u.Id} owes {u.CurrentStep} steps).");
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     // -------------------------------------------------------
@@ -708,11 +741,58 @@ public class ServerTimelineManager : MonoBehaviour
     // Tick
     // -------------------------------------------------------
 
+    public static bool IsImmobileNonGhostUnit(UnitData u)
+    {
+        return u != null && !u.IsGhost && (u.Speed < 0 || u.CurrentStep >= SpeedConfig.InfiniteStep);
+    }
+
+    public static bool AreAllActiveUnitsReady(IReadOnlyList<UnitData> units, ICollection<int> readyUnitIds)
+    {
+        if (units == null || readyUnitIds == null) return false;
+        int activeUnitCount = 0;
+        int activeReadyCount = 0;
+        for (int i = 0; i < units.Count; i++)
+        {
+            var u = units[i];
+            if (u == null || u.IsGhost || IsImmobileNonGhostUnit(u)) continue;
+            activeUnitCount++;
+            if (readyUnitIds.Contains(u.Id)) activeReadyCount++;
+        }
+        return activeUnitCount > 0 && activeReadyCount >= activeUnitCount;
+    }
+
+    public static bool ShouldPauseTimeline(IReadOnlyList<UnitData> units, ICollection<int> readyUnitIds, bool newUnitsReady)
+    {
+        return newUnitsReady || AreAllActiveUnitsReady(units, readyUnitIds);
+    }
+
+    private bool HasOnlyImmobileUnits(int teamId)
+    {
+        var team = session.GetTeamDataByTeamId(teamId);
+        if (team?.unitIds == null || team.unitIds.Count == 0) return false;
+        int realCount = 0;
+        for (int i = 0; i < team.unitIds.Count; i++)
+        {
+            var u = session.GetUnitByUnitId(team.unitIds[i]);
+            if (u == null || u.IsGhost) continue;
+            realCount++;
+            if (!IsImmobileNonGhostUnit(u))
+                return false;
+        }
+        return realCount > 0;
+    }
+
     void TickAllUnits()
     {
         foreach (var unit in session.units)
+        {
+            // Immobile targets (e.g. C0_S1 Straw Dummy with Speed = -1) stay at InfiniteStep permanently;
+            // Pause Ghosts (IsGhost = true) have Speed = -1 by design and MUST still tick down to 0.
+            if (IsImmobileNonGhostUnit(unit))
+                continue;
             if (unit.CurrentStep > 0)
                 unit.CurrentStep--;
+        }
     }
     void AllRegenSP()
     {
@@ -903,6 +983,7 @@ public class ServerTimelineManager : MonoBehaviour
         session.CurrentInstant = 0;
         session.ConsecutivePassInstants = 0;
         session.CurrentTeamTurnId = -1;
+        _firstDebtRecapGhostSpawned = false;
 
         List<TeamData> teams = session.GetAllTeamData();
         foreach (var team in teams)
@@ -1127,6 +1208,18 @@ public class ServerTimelineManager : MonoBehaviour
         StartCoroutine(EndMatch(forcedWinnerId: playerId, forceStoryVictory: true));
     }
 
+    private int CountAliveRealUnits(TeamData team)
+    {
+        if (team?.unitIds == null) return 0;
+        int count = 0;
+        for (int i = 0; i < team.unitIds.Count; i++)
+        {
+            var u = session.GetUnitByUnitId(team.unitIds[i]);
+            if (u != null && !u.IsGhost) count++;
+        }
+        return count;
+    }
+
     private bool IsChallengeAllyDeathExceeded(StoryEncounterConfig encounter, List<TeamData> teams, out string reason)
     {
         reason = null;
@@ -1136,7 +1229,8 @@ public class ServerTimelineManager : MonoBehaviour
             return false;
 
         int initialAllies = session.GetTeamLoadoutDataByTeamId(teams[0].teamId)?.Units?.Count ?? 0;
-        int alliesLost = Mathf.Max(0, initialAllies - teams[0].unitIds.Count);
+        int aliveRealAllies = CountAliveRealUnits(teams[0]);
+        int alliesLost = Mathf.Max(0, initialAllies - aliveRealAllies);
         if (alliesLost > encounter.challengeRules.maxAllyDeathsAllowed)
         {
             reason = encounter.challengeRules.maxAllyDeathsAllowed == 0
@@ -1157,8 +1251,8 @@ public class ServerTimelineManager : MonoBehaviour
         TransitionTo(ServerSessionState.Finished);
 
         var teams = session.GetAllTeamData();
-        int team0Units = teams[0].unitIds.Count;
-        int team1Units = teams[1].unitIds.Count;
+        int team0Units = CountAliveRealUnits(teams[0]);
+        int team1Units = CountAliveRealUnits(teams[1]);
         int totalTeam0 = session.GetTeamLoadoutDataByTeamId(teams[0].teamId)?.Units?.Count ?? 0;
         int alliesLost = Mathf.Max(0, totalTeam0 - team0Units);
 

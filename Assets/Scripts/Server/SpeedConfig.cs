@@ -22,16 +22,22 @@ public class SpeedConfig : ScriptableObject
     [Header("Speed Tiers (must be non-overlapping, ordered low to high)")]
     public SpeedTier[] tiers;
 
+    public const int InfiniteStep = 9999;
+
     // -------------------------------------------------------
     // Lookup
     // -------------------------------------------------------
 
     /// <summary>
     /// Finds the tier for the given speed and returns (lowStep, highStep).
-    /// Falls back to the closest tier if speed is out of all ranges.
+    /// Speed &lt; 0 designates an immobile unit (e.g. Training Dummy) with InfiniteStep (9999).
+    /// Falls back to the closest tier if positive speed is out of all ranges.
     /// </summary>
     public Vector2Int GetStepRange(int speed)
     {
+        if (speed < 0)
+            return new Vector2Int(InfiniteStep, InfiniteStep);
+
         if (tiers == null || tiers.Length == 0)
         {
             Debug.LogError("[SpeedConfig] No tiers defined!");

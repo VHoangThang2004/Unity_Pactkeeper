@@ -23,6 +23,7 @@ public class PlayerUnitLoadout
     public int MaxSkillPoint;
     public int CurrentSkillPoint;
     public int Speed;
+    public int InitialStepOverride = -1;
     public int DamageMultiplier;
     public int DamageReduction;
 }   

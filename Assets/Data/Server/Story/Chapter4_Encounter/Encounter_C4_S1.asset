@@ -27,6 +27,7 @@ MonoBehaviour:
     maxSkillPoint: 3
     currentSkillPoint: 2
     speed: 130
+    initialStepOverride: 9
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
@@ -43,6 +44,7 @@ MonoBehaviour:
     maxSkillPoint: 3
     currentSkillPoint: 2
     speed: 135
+    initialStepOverride: 9
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
@@ -58,7 +60,8 @@ MonoBehaviour:
     currentHP: 3
     maxSkillPoint: 3
     currentSkillPoint: 3
-    speed: 135
+    speed: 140
+    initialStepOverride: 8
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
@@ -74,7 +77,8 @@ MonoBehaviour:
     currentHP: 3
     maxSkillPoint: 4
     currentSkillPoint: 3
-    speed: 140
+    speed: 145
+    initialStepOverride: 8
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
@@ -91,7 +95,8 @@ MonoBehaviour:
     currentHP: 5
     maxSkillPoint: 3
     currentSkillPoint: 1
-    speed: 95
+    speed: 100
+    initialStepOverride: 11
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 1
@@ -108,6 +113,7 @@ MonoBehaviour:
     maxSkillPoint: 3
     currentSkillPoint: 1
     speed: 105
+    initialStepOverride: 11
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 1
@@ -124,6 +130,7 @@ MonoBehaviour:
     maxSkillPoint: 3
     currentSkillPoint: 1
     speed: 120
+    initialStepOverride: 10
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 1
@@ -136,3 +143,6 @@ MonoBehaviour:
   challengeRules:
     maxInstantsLimit: 0
     maxAllyDeathsAllowed: 2
+  waitForClientTutorialComplete: 0
+  ghostOriginalSteps: 
+  pauseOneInstantAfterFirstDebt: 0

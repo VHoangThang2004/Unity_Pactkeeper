@@ -15,189 +15,37 @@ MonoBehaviour:
   chapterId: 1
   sceneId: 2
   nodes:
-  - type: 4
-    text: 
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 1.5
-    targetWaitTimeout: 10
   - type: 0
-    text: 'The courtyard holds, Varek, yet enemy scouts have seized the narrow castle ramparts above! Two defenders block the bridge - a forward sentry and an armored bastion behind.'
+    text: 'Chapter 1-2: Crossroads Ambush. Defeat both enemy units.'
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 0
-    text: 'Patience and precision win rampart duels. Position your Archer down the central firing lane and build Steady Aim charges!'
+    text: Block the center lane with Paladin while Archer moves diagonally to keep
+      targets exactly 2 tiles away.
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
-  - type: 1
-    text: 'Select your Archer to survey the rampart firing lane.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 15
-  - type: 2
-    text: 'Right-click the Archer''s Unique Passive (Steady Aim).'
-    tutorialTargetId: PSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Each resolved arrow builds focus. After 2 resolved shots, Steady Aim grants Piercing Shot - doubling the damage of the third arrow!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click the Movement Skill slot to display the Archer''s diagonal steps.'
-    tutorialTargetId: MSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Step diagonally onto the highlighted tile to align your Bow with the center row.'
-    tutorialTargetId: 
-    targetCell: {x: -1, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm your Archer''s diagonal step.'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 2.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Select your Archer on the center line.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'A standard Bow strikes strictly 2 tiles away. Left-click Bow to loose your first shaft.'
-    tutorialTargetId: WSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Target the near sentry standing 2 tiles east.'
-    tutorialTargetId: 
-    targetCell: {x: 1, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm! Loose the first arrow and let the Timeline advance to your next turn.'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 3
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'First target down, and Steady Aim holds 1 charge! Select your Archer now that recovery is complete.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 25
-  - type: 2
-    text: 'The bastion stands 3 tiles away down the bridge - beyond standard Bow reach. Right-click Focused Aim to inspect it.'
-    tutorialTargetId: CSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'For 2 SP, Focused Aim extends Bow reach to 3 tiles for 10 Instants - long enough to carry across multiple turns!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click Focused Aim to arm it.'
-    tutorialTargetId: CSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Target your Archer on the highlighted tile.'
-    tutorialTargetId: 
-    targetCell: {x: -1, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm Focused Aim!'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 2.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Sightline extended! Select your Archer again.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click Bow to fire at long range.'
-    tutorialTargetId: WSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Target the distant bastion down the rampart.'
-    tutorialTargetId: 
-    targetCell: {x: 2, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm your second shot to complete Steady Aim''s second charge!'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 3
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Piercing Shot is primed, and Focused Aim still holds! Select your Archer for the heavy strike.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 25
-  - type: 1
-    text: 'Click the Piercing Shot status effect icon on your Archer to inspect the buff awakened by Steady Aim!'
-    tutorialTargetId: StatusEffect_20015
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Two resolved shots converted Steady Aim into Piercing Shot - doubling your next Bow attack''s damage!'
-    tutorialTargetId: InspectPanel
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click Bow - your arrow now gleams with double damage!'
-    tutorialTargetId: WSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Target the armored bastion down the bridge to shatter that guard!'
-    tutorialTargetId: 
-    targetCell: {x: 2, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm the Piercing Shot!'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 3
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'The Bastion barely endures and advances! Full tactical command is now yours - finish the remaining defender cleanly.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 10
     text: 
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}

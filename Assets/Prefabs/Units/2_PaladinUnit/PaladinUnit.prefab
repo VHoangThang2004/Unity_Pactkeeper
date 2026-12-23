@@ -155,7 +155,6 @@ MonoBehaviour:
   unitImg: {fileID: -2334120886005512897, guid: 4d6a73dd4a0d4cc4eba3c2ffec8547cd, type: 3}
   UnitAnimator: {fileID: 251468126276781539}
   UnitAura: {fileID: 5604094089961240995}
-  stepText: {fileID: 6891451387335898828}
   hpBar: {fileID: 3856522928577986919}
   unitId: 0
   isResolvingAnimation: 0
@@ -348,14 +347,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b5933ef48ecaea4eba73ccedacca74e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
---- !u!114 &6891451387335898828 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 764733291913363162, guid: 8c607846ce7f5a64093feb1a320860d9, type: 3}
-  m_PrefabInstance: {fileID: 6142833366915762198}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI

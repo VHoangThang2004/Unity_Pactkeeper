@@ -4,6 +4,9 @@ using System.Linq;
 
 public class UnitData : INetworkSerializable
 {
+    public const int GhostUId = -999;
+    public bool IsGhost => UId == GhostUId;
+
     // Identity
     public int Id;
     public int UId;

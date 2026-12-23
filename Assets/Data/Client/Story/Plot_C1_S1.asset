@@ -15,195 +15,37 @@ MonoBehaviour:
   chapterId: 1
   sceneId: 1
   nodes:
-  - type: 4
-    text: 
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 1.5
-    targetWaitTimeout: 10
   - type: 0
-    text: 'Chapter 1 - The Borderland Siege: Iron Pact raiders have breached the outer castle courtyard! Our wounded Warrior is pinned on the left flank while our Paladin Tank holds the center beneath the raider.'
+    text: 'Chapter 1-1: Border Patrol. Defeat both enemy units.'
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 0
-    text: 'Your wounded Warrior cannot reach a side-cleave angle in one stride from the outer edge. Let our Paladin Tank swap positions first to open the lane!'
+    text: Your Warrior starts injured (3/4 HP). Use Paladin's Guard! (1 SP) to protect
+      your frontline while Warrior builds Assault momentum.
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
-  - type: 1
-    text: 'Select your Paladin Tank in the center first to rescue your Warrior.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 15
-  - type: 2
-    text: 'Right-click the Tank''s Unique Passive (The Guardian) to inspect this defensive vow.'
-    tutorialTargetId: PSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Whenever the Tank acts during a Paused Instant, Iron Body triggers at the Instant''s end - capping the next incoming hit to just 1 damage.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 2
-    text: 'Now right-click the Class Skill (Guard!) to see how a vanguard rescues an ally.'
-    tutorialTargetId: CSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Guard! is an Instant skill - for 1 SP, your Tank immediately swaps places with an adjacent ally while keeping the Instant paused!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click Guard! to arm the swap with your wounded Warrior.'
-    tutorialTargetId: CSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm Guard! to pull your Warrior safely into the center lane.'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 2.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Your Warrior now holds the center! Select the Warrior on the Ready Bar to flank onto the raider''s row.'
-    tutorialTargetId: Unit2
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click the Movement Skill slot to preview the Warrior''s diagonal stride range.'
-    tutorialTargetId: MSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Flank diagonally onto the highlighted tile directly beside the raider!'
-    tutorialTargetId: 
-    targetCell: {x: 1, y: 1}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm your Warrior''s stride.'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 2.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Select your Warrior on the flank to prepare a counterattack.'
-    tutorialTargetId: Unit2
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 2
-    text: 'Right-click the Warrior''s Unique Passive (Assault) before striking.'
-    tutorialTargetId: PSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Each stride builds 1 stack of Momentum - reaching 3 Momentum converts into Charging Strike, doubling the next weapon attack''s damage!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Click the Momentum status effect icon on your Warrior to inspect its stacks and remaining duration!'
-    tutorialTargetId: StatusEffect_20010
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Status effects produced by passives appear below the unit''s bar. Click any status icon at any time to check its effect, stacks, and expiry.'
-    tutorialTargetId: InspectPanel
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click Axe Swing.'
-    tutorialTargetId: WSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Target the enemy raider beside your Warrior.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 1}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm to queue your Warrior''s side cleave.'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 1.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Now select your Tank - shifted to the front of the Ready Bar - to reclaim the center!'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click the Movement Skill slot to step back beneath the raider.'
-    tutorialTargetId: MSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Step east onto the highlighted tile directly in front of the enemy raider!'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm your Tank''s advance.'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 2.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Select your Tank in the center to lock in a coordinated pincer strike.'
-    tutorialTargetId: Unit1
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 6
-    text: 'Left-click Sword & Shield - it strikes strictly north or south along the same column.'
-    tutorialTargetId: WSKILL
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 3
-    text: 'Target the enemy raider directly ahead.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 1}
-    delay: 0
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Confirm! Both queued strikes will now crash down in sequence!'
-    tutorialTargetId: ConfirmButton
-    targetCell: {x: 0, y: 0}
-    delay: 3
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'The raider survived the opening clash and is fighting back! Full tactical command is yours - defeat the raider to secure the courtyard.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0
-    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 10
     text: 
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}

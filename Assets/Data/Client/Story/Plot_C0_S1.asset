@@ -15,88 +15,197 @@ MonoBehaviour:
   chapterId: 0
   sceneId: 1
   nodes:
-  - type: 4
-    text: 
+  - type: 0
+    text: We are at the training yard. Let us get started.
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
-    delay: 0.25
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: 'That golden sigil in your gaze... the Heavenly Eye truly answered our plea! Enemy scouts are closing through the trees, so let us test your newfound command right here in the glade.'
-    tutorialTargetId: 
+    text: Blue = your team (health bar, left Ready Queue, left Eye). Red = enemies
+      (right side).
+    isNonBlockingTip: 0
+    tutorialTargetId: YourEye
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 0
-    text: 'Commander Reinhardt here - stay sharp, Varek! Use W, A, S, D and the Mouse Wheel to survey this forest clearing. Green bars mark our allies, while crimson marks the hostile scout ahead.'
-    tutorialTargetId: 
+    text: The badge number shows Steps left before acting. At 7, this unit is not
+      ready yet.
+    isNonBlockingTip: 0
+    tutorialTargetId: PlayerUnit0_StepPlate
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
-  - type: 1
-    text: 'Select our Assassin on the Ready Bar to link your command with this vanguard.'
-    tutorialTargetId: Unit1
+  - type: 0
+    text: The Straw Dummy shows an infinity icon - it never acts. Destroy it to win.
+    isNonBlockingTip: 0
+    tutorialTargetId: EnemyUnit0_StepPlate
     targetCell: {x: 0, y: 0}
-    delay: 0.5
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 6
-    text: 'Left-click the Movement Skill slot on the action bar to display the Assassin''s L-shaped leap range.'
-    tutorialTargetId: MSKILL
-    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
-  - type: 3
-    text: 'Move our Assassin to the highlighted clearing tile to close in on the ambusher while staying outside enemy reach.'
-    tutorialTargetId: 
-    targetCell: {x: -2, y: 0}
-    delay: 0.5
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 1
-    text: 'Confirm the movement command.'
-    tutorialTargetId: ConfirmButton
+  - type: 11
+    text: Time is paused at Instant 0. Click the Clock to advance 1 Instant.
+    isNonBlockingTip: 0
+    tutorialTargetId: TurnClock
     targetCell: {x: 0, y: 0}
-    delay: 1.5
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
-  - type: 1
-    text: 'Movement is Instant, so your turn stays open after stepping once. Press Wait to end your turn and bank SP!'
+  - type: 0
+    text: Each flowing Instant subtracts 1 Step from all active units (7 -> 6).
+    isNonBlockingTip: 0
+    tutorialTargetId: PlayerUnit0_StepPlate
+    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 11
+    text: Click the Clock again to let time flow until your unit reaches 0 Steps.
+    isNonBlockingTip: 0
+    tutorialTargetId: TurnClock
+    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: 'Instant 7: Step reached 0. Ready allies appear in the Blue Ready Queue
+      with a gold alarm.'
+    isNonBlockingTip: 0
+    tutorialTargetId: OwnedReadyBar
+    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: '4 Skill Slots: Move (Instant, 0 SP) | Weapon (Delayed, ends turn) | Class
+      (costs SP) | Passive (auto).'
+    isNonBlockingTip: 0
+    tutorialTargetId: Skills
+    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: Select your Assassin and use Sneaky Steps (L-shape Move) to leap closer
+      to the Dummy.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    targetCell: {x: -1, y: -1}
+    waitEventId: MoveUsed
+    softHighlightOnly: 1
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: 'Sneaky Steps is now dimmed: each skill has a per-instant use limit (1
+      per Instant).'
+    isNonBlockingTip: 0
+    tutorialTargetId: Skills
+    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: Gold +2 is Step Debt. Acting adds Steps that you must wait out before acting
+      again.
+    isNonBlockingTip: 0
+    tutorialTargetId: PlayerUnit0_StepPlate
+    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: No targets are in attack range. Click Wait to end Instant 7.
+    isNonBlockingTip: 0
     tutorialTargetId: WaitButton
     targetCell: {x: 0, y: 0}
-    delay: 1
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 4
-    text: 
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0.25
-    targetWaitTimeout: 15
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 0
-    text: 'Time has frozen again at the next Paused Instant! Notice how our Assassin relocated immediately and banked SP while the ambusher held ground.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
+    waitEventId: WaitPressed
+    softHighlightOnly: 1
     delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
-  - type: 5
-    text: 'Well executed, Varek! Our Assassin is in position with SP banked - now let our heavy Paladin join the forest trail for strike training.'
+  - type: 0
+    text: Step Debt ticks down each Instant (2 -> 1).
+    isNonBlockingTip: 0
+    tutorialTargetId: PlayerUnit0_StepPlate
+    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 11
+    text: Click the Clock to reach Instant 9.
+    isNonBlockingTip: 0
+    tutorialTargetId: TurnClock
+    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: 'New Instant: Move limit reset. Leap beside the Dummy and use Dagger Thrust
+      to destroy it!'
+    isNonBlockingTip: 0
+    tutorialTargetId: Skills
+    targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 10
+    text: 
+    isNonBlockingTip: 0
     tutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 
