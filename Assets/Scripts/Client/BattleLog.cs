@@ -139,12 +139,20 @@ public class BattleLog
     /// <summary>Who a waiting attack would hit if it landed now. The aim moves along with the attacker, like on the server.</summary>
     public Face? TargetOf(Row row)
     {
-        UnitData attacker = session.GetUnitDataById(row.UnitId);
-        if (attacker == null || row.Origin == null) return null;
-        UnitData target = session.GetUnitDataAt(row.Cell + attacker.CurrentCell - row.Origin.Value);
+        Vector3Int? cell = AimedCell(row);
+        if (cell == null) return null;
+        UnitData target = session.GetUnitDataAt(cell.Value);
         if (target == null) return null;
         Face face = FaceOf(target.Id);
         return face.Mine == row.Actor.Mine ? null : face;
+    }
+
+    /// <summary>The cell a waiting attack would land on now: its aim moves along with the attacker.</summary>
+    public Vector3Int? AimedCell(Row row)
+    {
+        UnitData attacker = session.GetUnitDataById(row.UnitId);
+        if (attacker == null || row.Origin == null) return null;
+        return row.Cell + attacker.CurrentCell - row.Origin.Value;
     }
 
     private Row Add(int unitId, SkillDefinition skill)

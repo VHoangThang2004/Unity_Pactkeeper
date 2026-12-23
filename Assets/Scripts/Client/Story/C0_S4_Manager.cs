@@ -21,7 +21,6 @@ public class C0_S4_Manager : MonoBehaviour
     IEnumerator Run()
     {
         TutorialContext.IsActive = true;
-        UnitConfigScreen.IsOverlay = false;
 
         var replayUI = GetComponent<TutorialReplayUIController>() ?? FindAnyObjectByType<TutorialReplayUIController>();
         if (replayUI == null)

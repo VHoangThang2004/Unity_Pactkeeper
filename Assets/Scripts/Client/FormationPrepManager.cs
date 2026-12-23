@@ -12,7 +12,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Pre-battle formation step (PvP / free-loadout story). Server drives it via PrepInfo/PrepEnded RPCs.
 /// Player drags owned units from the list onto their team's spawn points, clicks a placed unit to edit it
-/// in the 8_UnitConfigNew overlay, then presses Ready. Formation is saved with the same API as 7_UnitList;
+/// then presses Confirm (where Wait is in battle); pressing it again takes it back while time is left.
+/// The turn clock counts down and its two eyes show who is ready (closed = ready). Formation is saved with the same API as 7_UnitList;
 /// spawn positions go to the server via SubmitPrepServerRpc.
 /// </summary>
 public class FormationPrepManager : MonoBehaviour
@@ -29,19 +30,23 @@ public class FormationPrepManager : MonoBehaviour
     [SerializeField] private GameObject panel;
     [SerializeField] private Transform unitListContainer;
     [SerializeField] private GameObject unitContainerPrefab; // same prefab as 7_UnitList
-    [SerializeField] private TextMeshProUGUI countdownText;
+    [SerializeField] private RectTransform battleSkillPanel; // its bottom bar is copied for one unit's info and skills
+    [SerializeField] private WeaponDefinitionRegistry weaponRegistry;
+    [SerializeField] private TrinketDefinitionRegistry trinketRegistry;
     [SerializeField] private Button readyButton;
-    [SerializeField] private Color placedTint = new Color(1f, 1f, 1f, 0.4f);
 
     [Header("Rules")]
     [SerializeField] private int maxUnits = 5;
 
     public bool IsActive { get; private set; }
 
-    private float deadline;
-    private bool ready;
+    private float deadline, total;
+    private bool ready, otherReady;
     private Vector2Int[] spawns = Array.Empty<Vector2Int>();
     private List<OwnedUnitDto> ownedUnits = new();
+    private UnitLoadoutStore store;
+    private PrepUnitPanel unitPanel;
+    private GameObject unitListRoot;
     private readonly Dictionary<int, OwnedUnitDto> placed = new();   // spawn index -> unit
     private readonly Dictionary<int, GameObject> ghosts = new();     // spawn index -> preview
     private readonly Dictionary<string, UnitContainer> listItems = new();
@@ -63,11 +68,9 @@ public class FormationPrepManager : MonoBehaviour
 
     void Update()
     {
-        if (IsActive && countdownText != null)
-            countdownText.text = Mathf.CeilToInt(Mathf.Max(0f, deadline - Time.time)).ToString();
-
-        if (IsActive && !ready)
-            TrackBoardPointer();
+        if (!IsActive) return;
+        scene.visualController.TurnClock.Show(Mathf.CeilToInt(Mathf.Max(0f, deadline - Time.time)), Mathf.CeilToInt(total), null, false);
+        if (!ready) TrackBoardPointer();
     }
 
     // -------------------------------------------------------
@@ -79,11 +82,27 @@ public class FormationPrepManager : MonoBehaviour
         IsActive = true;
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayPreBattleBGM();
-        SyncTimer(secondsLeft);
+        total = secondsLeft;
+        ready = otherReady = false;
+        SyncTimer(secondsLeft, false);
+        readyButton.GetComponentInChildren<TMP_Text>().text = "Confirm";
+        ShowEyes();
         StartCoroutine(BeginSequence(mapId, teamId));
     }
 
-    public void SyncTimer(float secondsLeft) => deadline = Time.time + secondsLeft;
+    public void SyncTimer(float secondsLeft, bool otherReady)
+    {
+        deadline = Time.time + secondsLeft;
+        if (this.otherReady == otherReady) return;
+        this.otherReady = otherReady;
+        ShowEyes();
+    }
+
+    void ShowEyes()
+    {
+        scene.visualController.myInstantStatus.UpdateInstantStatus(!ready);
+        scene.visualController.enemyInstantStatus.UpdateInstantStatus(!otherReady);
+    }
 
     IEnumerator BeginSequence(string mapId, int teamId)
     {
@@ -114,6 +133,7 @@ public class FormationPrepManager : MonoBehaviour
         }
 
         BuildUnitList();
+        BuildUnitPanel();
         Refresh();
         scene.loadingScreen.Hide();
         panel.SetActive(true);
@@ -125,10 +145,8 @@ public class FormationPrepManager : MonoBehaviour
         if (!IsActive) return;
         IsActive = false;
         ClearBoardPointer();
-
-        var overlay = SceneManager.GetSceneByName(sceneConfig.unitConfigScene);
-        if (overlay.isLoaded) SceneManager.UnloadSceneAsync(overlay);
-        UnitConfigScreen.IsOverlay = false;
+        scene.InspectCard.ShowNumbersFor(null);
+        scene.InspectCard.Close();
 
         foreach (var g in ghosts.Values) Destroy(g);
         if (scene.rangeTilemap != null) scene.rangeTilemap.ClearAllTiles();
@@ -140,6 +158,54 @@ public class FormationPrepManager : MonoBehaviour
     // -------------------------------------------------------
     // Unit list + drag/drop
     // -------------------------------------------------------
+
+    // -------------------------------------------------------
+    // One unit's skills, in the bottom bar
+    // -------------------------------------------------------
+
+    void BuildUnitPanel()
+    {
+        if (unitPanel != null) return;
+        weaponRegistry.Init();
+        trinketRegistry.Init();
+        store = new UnitLoadoutStore(this, backendConfig);
+        store.Changed += ShowGhostBars;
+        StartCoroutine(store.Load(ok =>
+        {
+            if (!ok) CombatActionNoticeUI.Show("Could not load your items", CombatNoticeTone.Warning);
+            ShowGhostBars();
+        }));
+
+        unitListRoot = unitListContainer.GetComponentInParent<ScrollRect>(true).transform.parent.gameObject;
+        var place = (RectTransform)unitListRoot.transform;
+        var bar = new GameObject("UnitBar", typeof(RectTransform)).GetComponent<RectTransform>();
+        bar.SetParent(place.parent, false);
+        (bar.anchorMin, bar.anchorMax, bar.pivot, bar.anchoredPosition, bar.sizeDelta) = (place.anchorMin, place.anchorMax, place.pivot, place.anchoredPosition, place.sizeDelta);
+        unitPanel = PrepUnitPanel.Create(bar, (RectTransform)battleSkillPanel.parent, readyButton, scene, store, weaponRegistry, trinketRegistry, CloseUnit);
+        unitPanel.gameObject.SetActive(false);
+    }
+
+    public void OpenUnit(string ownedUnitId)
+    {
+        if (!IsActive || unitPanel == null) return;
+        if (!store.data.Units.Any(u => u.ownedUnitId == ownedUnitId))
+        {
+            CombatActionNoticeUI.Show("Still loading your items", CombatNoticeTone.Warning);
+            return;
+        }
+        unitListRoot.SetActive(false);
+        unitPanel.Show(ownedUnitId);
+        scene.InspectCard.ShowNumbersFor(unitPanel.ShownUnitData);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.CardSlide);
+    }
+
+    void CloseUnit()
+    {
+        unitPanel.gameObject.SetActive(false);
+        unitListRoot.SetActive(true);
+        scene.InspectCard.Close();
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Cancel);
+    }
 
     void BuildUnitList()
     {
@@ -262,12 +328,28 @@ public class FormationPrepManager : MonoBehaviour
             return;
         }
 
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
-        if (SceneManager.GetSceneByName(sceneConfig.unitConfigScene).isLoaded) return;
+        OpenUnit(unit.ownedUnitId);
 
-        PlayerSession.SelectedOwnedUnitId = unit.ownedUnitId;
-        UnitConfigScreen.IsOverlay = true;
-        SceneManager.LoadSceneAsync(sceneConfig.unitConfigScene, LoadSceneMode.Additive);
+    }
+
+    // The units on the board are plain pictures with no battle data: their HP and SP bars are filled from the loadout (full, as the battle starts)
+    void ShowGhostBars()
+    {
+        if (store == null) return;
+        foreach (var (idx, ghost) in ghosts)
+        {
+            if (ghost == null || !placed.TryGetValue(idx, out var unit)) continue;
+            UnitGradeStatsDto s = store.data.Stats(unit.unitDefinitionUId);
+            if (s.maxHP <= 0) continue; // items not loaded yet
+            var hp = ghost.GetComponentInChildren<UnitBar>(true);
+            if (hp != null)
+            {
+                hp.Init(s.maxHP, BarType.AllyHP);
+                hp.UpdateValue(s.maxHP, s.maxHP);
+            }
+            var sp = ghost.GetComponentInChildren<SkillPointBar>(true);
+            if (sp != null) sp.Show(s.maxSkillPoint, s.maxSkillPoint, -1, 1);
+        }
     }
 
     void ClearBoardPointer()
@@ -286,11 +368,12 @@ public class FormationPrepManager : MonoBehaviour
 
     void OnClickReady()
     {
-        if (ready || placed.Count == 0) return;
-        ready = true;
-        readyButton.interactable = false;
+        if (placed.Count == 0) return;
+        ready = !ready;
+        readyButton.GetComponentInChildren<TMP_Text>().text = ready ? "Change" : "Confirm";
+        ShowEyes();
         if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayUI(UISfxType.Confirm);
+            AudioManager.Instance.PlayUI(ready ? UISfxType.Confirm : UISfxType.Cancel);
         RequestSave();
     }
 
@@ -300,20 +383,34 @@ public class FormationPrepManager : MonoBehaviour
 
     void Refresh()
     {
-        foreach (var g in ghosts.Values) Destroy(g);
+        // Units already on the board stay (only moved), so they don't pop in again after every change
+        var old = ghosts.Values.Where(g => g != null).ToDictionary(g => g.name);
         ghosts.Clear();
-
         foreach (var (idx, unit) in placed)
         {
-            // Unit prefab without ClientUnit.Init() is a plain visual — nothing reads session data
-            var prefab = scene.unitPrefabRegistry.Get(unit.unitDefinitionUId);
-            if (prefab != null) ghosts[idx] = Instantiate(prefab, CellWorld(spawns[idx]), Quaternion.identity);
+            if (old.Remove(unit.ownedUnitId, out var ghost))
+            {
+                ghost.transform.position = CellWorld(spawns[idx]);
+                ghost.SetActive(true); // hidden while it was dragged
+            }
+            else
+            {
+                // Unit prefab without ClientUnit.Init() is a plain visual — nothing reads session data
+                var prefab = scene.unitPrefabRegistry.Get(unit.unitDefinitionUId);
+                if (prefab == null) continue;
+                ghost = Instantiate(prefab, CellWorld(spawns[idx]), Quaternion.identity);
+                ghost.name = unit.ownedUnitId;
+            }
+            ghosts[idx] = ghost;
         }
+        foreach (var g in old.Values) Destroy(g);
+        ShowGhostBars();
 
+        // The list holds only the units not on the board
         foreach (var (id, item) in listItems)
-            item.SetTint(placed.Values.Any(u => u.ownedUnitId == id) ? placedTint : Color.white);
+            item.gameObject.SetActive(!placed.Values.Any(u => u.ownedUnitId == id));
 
-        readyButton.interactable = !ready && placed.Count > 0;
+        readyButton.interactable = placed.Count > 0;
     }
 
     // -------------------------------------------------------

@@ -73,21 +73,15 @@ public class UnitConfigScreen : MonoBehaviour
     // Load
     // -------------------------------------------------------
 
-    /// <summary>In battle prep and the tutorial this scene opens on top of another one, whose UI would cover a canvas drawn by a camera.</summary>
+    /// <summary>In the tutorial this scene opens on top of the story scene, whose UI would cover a canvas drawn by a camera.</summary>
     private void Awake()
     {
-        if (!IsOverlay && !TutorialContext.IsActive) return;
+        if (!TutorialContext.IsActive) return;
         var canvas = GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay; // the card turns without depth here
         canvas.worldCamera = null;
-        canvas.sortingOrder = 30; // above battle prep (20), below the tutorial (1000)
-
-        if (!IsOverlay) return; // the tutorial scene has no camera and event system of its own
-        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-            if (root.GetComponent<Camera>() != null || root.GetComponent<EventSystem>() != null) root.SetActive(false);
+        canvas.sortingOrder = 30; // below the tutorial (1000)
     }
-
-    private void OnDestroy() => IsOverlay = false; // battle prep sets it again each time
 
     private void Start()
     {
@@ -177,8 +171,6 @@ public class UnitConfigScreen : MonoBehaviour
 
     public bool IsBusy => loading || saving;
 
-    /// <summary>Set before the scene is loaded on top of a match, during battle prep.</summary>
-    public static bool IsOverlay { get; set; }
 
     private void Equip(UnitOption option)
     {
@@ -237,8 +229,7 @@ public class UnitConfigScreen : MonoBehaviour
         if (leaving || TutorialContext.IsActive) yield break; // in the tutorial the story goes on by itself
         leaving = true;
         while (saving) yield return null; // leaving would cut off the last save
-        if (IsOverlay) SceneManager.UnloadSceneAsync(gameObject.scene);
-        else UISceneTransition.LoadScene(sceneConfig.unitListScene);
+        UISceneTransition.LoadScene(sceneConfig.unitListScene);
     }
 
     // -------------------------------------------------------
@@ -279,7 +270,7 @@ public class UnitConfigScreen : MonoBehaviour
 
         int[] classes = Unit.unlockedClassIds;
         string classNames = classes == null ? "" : string.Join(" · ", classes.Select(CombatTooltipBuilder.GetClassNameById));
-        card.Show(unitRegistry.GetArt(id), classRegistry.GetCard(classes), classRegistry.GetSign(classes), unitRegistry.GetCharacterName(id), classNames);
+        card.Show(unitRegistry.GetArt(id), classRegistry.GetCard(classes), classRegistry.GetSign(classes), unitRegistry.GetName(id), classNames);
 
         ClientUnit unit = Prefab(id);
         idleRenderer.sprite = null;
@@ -557,7 +548,7 @@ public class UnitConfigScreen : MonoBehaviour
                 + Difference("Damage", b.damageMultiplier - a.damageMultiplier, "%") + Difference("Damage reduction", b.damageReduction - a.damageReduction, "%");
             text += "\n" + (changes == "" ? "Stats stay the same   " : changes);
             OwnedUnitDto owner = data.OtherOwner(Unit, option);
-            if (owner != null) text += $"{GoldTag}Taken from {unitRegistry.GetCharacterName(owner.unitDefinitionUId)}</color>";
+            if (owner != null) text += $"{GoldTag}Taken from {unitRegistry.GetName(owner.unitDefinitionUId)}</color>";
         }
         itemText.text = text;
     }
@@ -576,7 +567,7 @@ public class UnitConfigScreen : MonoBehaviour
                 Select(id);
             });
             UIBuild.Picture(UIBuild.Rect("Portrait", tile.transform, 8, 8, 120, 90), Portrait(id), true);
-            UIBuild.Text("Name", tile.transform, 6, 100, 124, 28, unitRegistry.GetCharacterName(id), 19, id == uId ? LightGold : Cream, TextAlignmentOptions.Center);
+            UIBuild.Text("Name", tile.transform, 6, 100, 124, 28, unitRegistry.GetName(id), 19, id == uId ? LightGold : Cream, TextAlignmentOptions.Center);
         }
     }
 

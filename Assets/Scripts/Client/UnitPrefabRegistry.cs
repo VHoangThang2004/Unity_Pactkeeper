@@ -8,10 +8,9 @@ public class UnitPrefabRegistry : ScriptableObject
     public struct Entry
     {
         public int uId;
-        public string unitName;
+        public string unitName;      // the character's name, shown everywhere (Vess, Osric...)
         public GameObject prefab;
         public Sprite art;           // big character picture (3:5) on the Units screen; empty = the class card is shown
-        public string characterName; // e.g. "Doc Corvin"; empty = unitName
     }
 
     [SerializeField] private Entry[] entries;
@@ -74,11 +73,6 @@ public class UnitPrefabRegistry : ScriptableObject
 
     public Sprite GetArt(int uId) =>
         _lookup != null && _lookup.TryGetValue(uId, out var entry) ? entry.art : null;
-
-    public string GetCharacterName(int uId) =>
-        _lookup != null && _lookup.TryGetValue(uId, out var entry) && !string.IsNullOrEmpty(entry.characterName)
-            ? entry.characterName
-            : GetName(uId);
 
     public static string NormalizeUnitDisplayName(string raw)
     {

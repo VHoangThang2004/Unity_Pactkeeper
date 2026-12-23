@@ -200,6 +200,7 @@ public class ServerController : MonoBehaviour, ISyncedBridgeServer
 
         session.SetPlacement(teamId, uIds, spawnIndices);
         if (ready) readyTeams.Add(teamId);
+        else readyTeams.Remove(teamId); // the player took it back while time is left
         Debug.Log($"[ServerController] Prep submit team={teamId} units={uIds.Length} ready={ready}");
     }
 
@@ -209,6 +210,7 @@ public class ServerController : MonoBehaviour, ISyncedBridgeServer
         {
             int teamId = session.TeamIdForPlayer(MatchIdentityRegistry.GetPlayerId(clientId));
             bridge.PrepInfoClientRpc(session.ResolveMapId(), teamId, prepDeadline - Time.time,
+                readyTeams.Any(t => t != teamId),
                 new ClientRpcParams { Send = new ClientRpcSendParams { TargetClientIds = new[] { clientId } } });
             return;
         }

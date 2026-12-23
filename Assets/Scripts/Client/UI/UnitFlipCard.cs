@@ -70,15 +70,29 @@ public class UnitFlipCard : MonoBehaviour
 
     private IEnumerator Turn()
     {
+        yield return TurnOver(FlipTime, Lift);
+        _flip = null;
+    }
+
+    /// <summary>Turns the card to its other side. The gacha reveal turns it slower and lifts it more.</summary>
+    public IEnumerator TurnOver(float seconds, float lift)
+    {
         float from = _showsBack ? 180f : 0f;
         _showsBack = !_showsBack;
-        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / FlipTime)
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / seconds)
         {
-            Pose(from + 180f * Mathf.SmoothStep(0f, 1f, t), 1f + Lift * Mathf.Sin(t * Mathf.PI));
+            Pose(from + 180f * Mathf.SmoothStep(0f, 1f, t), 1f + lift * Mathf.Sin(t * Mathf.PI));
             yield return null;
         }
         Pose(from + 180f);
-        _flip = null;
+    }
+
+    /// <summary>Lays the card back side (class card) up, not clickable: the gacha reveal turns it itself.</summary>
+    public void ShowBack()
+    {
+        _showsBack = true;
+        Pose(180f);
+        GetComponent<Image>().raycastTarget = false;
     }
 
     private void Pose(float angle, float scale = 1f)

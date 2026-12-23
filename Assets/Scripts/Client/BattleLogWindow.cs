@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
 /// <summary>
-/// The whole battle log, opened with the book button. Click a portrait to select that unit, a skill to read its rules.
+/// The whole battle log, opened with the book button. Click a portrait to select that unit, a skill to read its rules,
+/// the crosshair of an attack aimed at an empty cell to look at that cell (it lights up while pointed at, and a moment after).
 /// Only the rows in view exist, so a long match costs nothing.
 /// </summary>
 public class BattleLogWindow : MonoBehaviour
@@ -22,10 +24,16 @@ public class BattleLogWindow : MonoBehaviour
     private readonly List<BattleLogRow> rows = new();
     private readonly List<TextMeshProUGUI> titles = new();
     private bool toNewest;
+    private Vector3Int? marked;   // the lit cell
+    private TileBase markedWas;   // what the range layer showed there before
+    private float unmarkAt = float.PositiveInfinity;
+    private const float Linger = 1f;
 
     private void Awake() => close.onClick.AddListener(Toggle);
 
     private void OnEnable() => toNewest = true;
+
+    private void OnDisable() => Mark(null);
 
     public void Toggle()
     {
@@ -35,6 +43,7 @@ public class BattleLogWindow : MonoBehaviour
 
     private void Update()
     {
+        if (marked != null && Time.time >= unmarkAt) Mark(null);
         BattleLog log = session.BattleLog;
         float top = content.anchoredPosition.y, oldHeight = content.sizeDelta.y;
         bool atNewest = top >= oldHeight - viewport.rect.height - 1f;
@@ -106,7 +115,33 @@ public class BattleLogWindow : MonoBehaviour
         row.GetComponent<CanvasGroup>().blocksRaycasts = true;
         row.UnitClicked += SelectUnit;
         row.SkillClicked += skill => scene.InspectCard.ShowSkill(skill);
+        row.AimPointed += (shown, over) =>
+        {
+            Vector3Int? cell = session.BattleLog?.AimedCell(shown);
+            if (over && cell != null) { Mark(cell); unmarkAt = float.PositiveInfinity; }
+            else if (!over) unmarkAt = Time.time + Linger;
+        };
+        row.AimClicked += shown =>
+        {
+            Vector3Int? cell = session.BattleLog?.AimedCell(shown);
+            if (cell == null || scene.movableTilemap == null) return;
+            Mark(cell);
+            if (!TutorialContext.IsGuidedBattleTutorial && !scene.clientInteractionSystem.IsLocked)
+                scene.cameraController.CenterOn(scene.movableTilemap.GetCellCenterWorld(cell.Value));
+        };
         return row;
+    }
+
+    // Lights one cell with the hit-preview tile, giving back what was there
+    private void Mark(Vector3Int? cell)
+    {
+        Tilemap map = scene.rangeTilemap;
+        if (map == null || scene.mapPrefab == null) return;
+        if (marked != null && map.GetTile(marked.Value) == scene.mapPrefab.aoePreviewTileBase) map.SetTile(marked.Value, markedWas);
+        marked = cell;
+        if (cell == null) return;
+        markedWas = map.GetTile(cell.Value);
+        map.SetTile(cell.Value, scene.mapPrefab.aoePreviewTileBase);
     }
 
     private void SelectUnit(int unitId)

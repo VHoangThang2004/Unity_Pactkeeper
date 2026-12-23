@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -13,6 +14,12 @@ public class GachaManager : MonoBehaviour
     [SerializeField] public BackendConfig clientBackendConfig;
     [SerializeField] public UnitPrefabRegistry unitPrefabRegistry;
     [SerializeField] public ClassDefinitionRegistry classLibrary;
+    [Header("Unit reveal card (same as the unit config screen)")]
+    [SerializeField] private Sprite cardFront;
+    [SerializeField] private Sprite cardBack;
+    [SerializeField] private Sprite cardShadow;
+    [SerializeField] private InspectCard inspectCardPrefab;
+    [SerializeField] private Toggle skipToggle; // the hall's Skip toggle
     [SerializeField] public SkillLibrary skillLibrary;
     [SerializeField] public ClientEffectRegistry effectRegistry;
     [SerializeField] public WeaponDefinitionRegistry weaponRegistry;
@@ -54,17 +61,6 @@ public class GachaManager : MonoBehaviour
     [SerializeField] public GameObject historyItemTemplate;
     [SerializeField] public Button historyCloseButton;
 
-    [Header("Results Popup (Wired in Editor)")]
-    [SerializeField] public GameObject resultsPanel;
-    [SerializeField] public Transform resultsContainer;
-    [SerializeField] public Button resultsCloseButton;
-    [Tooltip("Prefab UnitGachaPrefab mới dùng cho gacha results. Nếu để null sẽ fallback về unitContainerPrefab cũ.")]
-    [SerializeField] public GameObject unitGachaPrefab;
-    [SerializeField] public GameObject unitGachaTier2Prefab;
-
-    [Header("Chest Animation")]
-    [SerializeField] private GachaChestAnimator chestAnimator;
-
     [Header("Preview")]
     [SerializeField] private GameObject previewPanel;
     [SerializeField] private Button previewButton;
@@ -91,6 +87,9 @@ public class GachaManager : MonoBehaviour
 
     private List<WeaponDefinitionDto> weaponDefinitions = new List<WeaponDefinitionDto>();
     private List<TrinketDefinitionDto> trinketDefinitions = new List<TrinketDefinitionDto>();
+    // Each owned unit's unlocked classes (from the profile, kept up to date after pulls): a new class for an owned unit is a second class
+    private readonly Dictionary<int, List<int>> ownedClasses = new Dictionary<int, List<int>>();
+    private readonly Dictionary<RewardDto, GachaMailbox.UnitLook> pulledLooks = new Dictionary<RewardDto, GachaMailbox.UnitLook>();
     private List<PreviewUnitDto> unitCatalog = new List<PreviewUnitDto>();
     private List<PreviewClassDto> classCatalog = new List<PreviewClassDto>();
     private GameObject idleActor;
@@ -119,7 +118,6 @@ public class GachaManager : MonoBehaviour
         // Setup UI panels dynamically as a fallback if not wired in Inspector
         SetupFallbacksIfNeeded();
         SetupHistoryPopupIfNeeded();
-        EnsureChestAnimator();
         if (previewPanel != null)
             previewPanel.SetActive(false);
         if (previewDetail != null)
@@ -134,6 +132,7 @@ public class GachaManager : MonoBehaviour
         _polishUI = gameObject.GetOrAddComponent<GachaPolishUI>();
         _showcaseModal = gameObject.GetOrAddComponent<GachaUnitPreviewModal>();
         _polishUI.Initialize(this, GetGemIcon(100));
+        GachaMailbox.BindSkip(skipToggle);
 
         // Start initialization sequence
         StartCoroutine(InitSequence());
@@ -168,17 +167,6 @@ public class GachaManager : MonoBehaviour
         {
             ratesCloseButton.onClick.RemoveAllListeners();
             ratesCloseButton.onClick.AddListener(OnClickCloseRates);
-        }
-
-        if (resultsPanel == null)
-        {
-            Debug.Log("[GachaManager] Results Panel missing, setting up dynamically.");
-            SetupResultsPopup();
-        }
-        else if (resultsCloseButton != null)
-        {
-            resultsCloseButton.onClick.RemoveAllListeners();
-            resultsCloseButton.onClick.AddListener(OnClickCloseResults);
         }
 
         if (errorPanel == null)
@@ -278,6 +266,10 @@ public class GachaManager : MonoBehaviour
         if (!string.IsNullOrEmpty(profile.onboardingStage))
             PlayerSession.OnboardingStage = profile.onboardingStage;
         UpdateGemsDisplay(profile.gems);
+        ownedClasses.Clear();
+        if (profile.ownedUnits != null)
+            foreach (OwnedUnitDto unit in profile.ownedUnits)
+                if (unit != null) ownedClasses[unit.unitDefinitionUId] = new List<int>(unit.unlockedClassIds ?? new int[0]);
     }
 
     IEnumerator FetchActiveBanners()
@@ -545,9 +537,7 @@ public class GachaManager : MonoBehaviour
         }
 
         int primaryClassId = (unit?.classIds != null && unit.classIds.Length > 0) ? unit.classIds[0] : 1;
-        string displayName = unit != null && !string.IsNullOrEmpty(unit.unitName)
-            ? unit.unitName
-            : GetRewardName(new RewardDto { type = "Unit", definitionId = unitId });
+        string displayName = GetRewardName(new RewardDto { type = "Unit", definitionId = unitId });
         displayName = UnitPrefabRegistry.NormalizeUnitDisplayName(displayName);
 
         var statUnit = new UnitData
@@ -977,9 +967,7 @@ public class GachaManager : MonoBehaviour
               + Loc.Format(LocTables.UnitConfig, LocKeys.UnitConfig.DmgReductionFormat, stats.damageReduction);
 
         if (unitNameText != null)
-            unitNameText.text = unit != null && !string.IsNullOrEmpty(unit.unitName)
-                ? unit.unitName
-                : GetRewardName(new RewardDto { type = "Unit", definitionId = unitId });
+            unitNameText.text = GetRewardName(new RewardDto { type = "Unit", definitionId = unitId });
         RefreshDetailRateUpTag(IsRateUpUnit(unitId));
         if (basicStatText != null)
             basicStatText.text = statsText;
@@ -1222,16 +1210,15 @@ public class GachaManager : MonoBehaviour
         if (PlayerSession.IsStoryReplay && TutorialContext.IsActive && pullType == "Ten")
         {
             var replayResults = BuildTutorialFallbackResults();
-            int replayTier = HighestRewardTier(replayResults);
-            if (chestAnimator != null && !chestAnimator.Skip)
-                yield return chestAnimator.PlayAndReveal(replayTier, () => DisplayRollResults(replayResults));
-            else
-                DisplayRollResults(replayResults);
+                GachaMailbox replayBox = OpenMailbox();
+            if (replayBox != null) { PrepareLooks(replayResults); replayBox.Deliver(replayResults); yield return new WaitUntil(() => replayBox.Done); }
             SetRollButtons(true);
             yield break;
         }
 
-        loadingScreen?.Show("Summoning...");
+        GachaMailbox mailbox = OpenMailbox(); // it waits for the answer itself: no loading screen
+        if (mailbox == null) loadingScreen?.Show("Summoning...");
+        yield return FetchPlayerProfile(); // fresh owned classes (they may have changed since the screen opened): they decide the class merge
 
         var dto = new GachaPullRequestDto { bannerId = selectedBanner.id, pullType = pullType };
         string body = JsonUtility.ToJson(dto);
@@ -1250,6 +1237,7 @@ public class GachaManager : MonoBehaviour
 
             if (request.result != UnityWebRequest.Result.Success)
             {
+                mailbox?.Fail();
                 string errMsg = "Summon failed.";
                 try
                 {
@@ -1269,18 +1257,84 @@ public class GachaManager : MonoBehaviour
             if (PlayerSession.OnboardingStage == "NeedGacha" && pullType == "Ten")
                 PlayerSession.OnboardingStage = "NeedUnitConfig";
             UpdateGemsDisplay(response.gemsRemaining);
-            if (selectedBanner != null)
-            {
-                UpdateBannerPity(selectedBanner.id, response.results);
-                _polishUI?.RefreshBannerOverlay(selectedBanner, GetBannerPity(selectedBanner.id), GetGemIcon(100));
-            }
-            int tier = HighestRewardTier(response.results);
-            if (chestAnimator != null && !chestAnimator.Skip)
-                yield return chestAnimator.PlayAndReveal(tier, () => DisplayRollResults(response.results));
-            else
-                DisplayRollResults(response.results);
+            GachaBannerDto pulledBanner = selectedBanner;
+            if (pulledBanner != null) UpdateBannerPity(pulledBanner.id, response.results); // saved now, shown after the reveal: it would give away a unit
+            if (mailbox != null) { PrepareLooks(response.results); mailbox.Deliver(response.results); yield return new WaitUntil(() => mailbox.Done); }
+            if (pulledBanner != null && pulledBanner == selectedBanner)
+                _polishUI?.RefreshBannerOverlay(pulledBanner, GetBannerPity(pulledBanner.id), GetGemIcon(100));
             SetRollButtons(true);
         }
+    }
+
+    // The mailbox reveal (envelopes); null = no canvas to show it on
+    GachaMailbox OpenMailbox()
+    {
+        Canvas canvas = roll1Button != null ? roll1Button.GetComponentInParent<Canvas>() : null;
+        if (canvas == null) return null;
+        bool skip = GachaMailbox.SkipWanted; // the hall's "Skip Animation" toggle
+        return GachaMailbox.Open((RectTransform)canvas.rootCanvas.transform, GetRewardIcon, GetRewardName,
+            reward => pulledLooks.TryGetValue(reward, out var look) ? look : UnitLookOf(reward, null), new[] { cardFront, cardBack, cardShadow }, inspectCardPrefab, effectRegistry, BuildResultTooltip, skip);
+    }
+
+    // The class card, character art and battle sprite the unit reveal shows
+    // The looks of the pulled units, in pull order: what was owned before each one decides if it is a second class
+    void PrepareLooks(GachaPullResultItemDto[] results)
+    {
+        pulledLooks.Clear();
+        if (results == null) return;
+        foreach (GachaPullResultItemDto result in results)
+        {
+            RewardDto reward = result?.reward;
+            if (reward == null || !string.Equals(reward.type, "Unit", System.StringComparison.OrdinalIgnoreCase)) continue;
+            ownedClasses.TryGetValue(reward.definitionId, out List<int> before);
+            pulledLooks[reward] = UnitLookOf(reward, before?.ToArray());
+            if (before == null) ownedClasses[reward.definitionId] = before = new List<int>();
+            if (!before.Contains(reward.classId)) before.Add(reward.classId);
+        }
+    }
+
+    // ownedBefore: the unit's classes before this pull (null = not owned)
+    GachaMailbox.UnitLook UnitLookOf(RewardDto reward, int[] ownedBefore)
+    {
+        int[] classes = { reward.classId };
+        GameObject prefab = unitPrefabRegistry != null ? unitPrefabRegistry.Get(reward.definitionId) : null;
+        // An owned unit with any other class merges, also when it had them all already
+        int[] others = ownedBefore != null ? ownedBefore.Where(c => c != reward.classId).ToArray() : new int[0];
+        bool second = others.Length > 0;
+        int[] both = second ? others.Concat(classes).ToArray() : null;
+        Debug.Log($"[Gacha] Unit {reward.definitionId} class {reward.classId}: owned before [{(ownedBefore == null ? "not owned" : string.Join(",", ownedBefore))}] -> {(second ? "class merge" : "single class")}");
+        return new GachaMailbox.UnitLook
+        {
+            oldCard = second && classLibrary != null ? classLibrary.GetCard(others) : null,
+            oldSign = second && classLibrary != null ? classLibrary.GetSign(others) : null,
+            oldClasses = second ? string.Join(" · ", others.Select(CombatTooltipBuilder.GetClassNameById)) : null,
+            mixedCard = second && classLibrary != null ? classLibrary.GetCard(both) : null,
+            mixedClasses = second ? string.Join(" · ", both.Select(CombatTooltipBuilder.GetClassNameById)) : null,
+            card = classLibrary != null ? classLibrary.GetCard(classes) : null,
+            sign = classLibrary != null ? classLibrary.GetSign(classes) : null,
+            art = unitPrefabRegistry != null ? unitPrefabRegistry.GetArt(reward.definitionId) : null,
+            classes = CombatTooltipBuilder.GetClassNameById(reward.classId),
+            prefab = prefab != null ? prefab.GetComponent<ClientUnit>() : null,
+            stats = PreviewStats(reward.definitionId),
+            passive = PassiveEffect(reward.definitionId),
+        };
+    }
+
+    // Grade 1 numbers from the banner preview data, as the unit preview shows them
+    UnitData PreviewStats(int unitId)
+    {
+        PreviewUnitDto unit = FindPreviewUnit(unitId);
+        if (unit?.statsByGrade == null || unit.statsByGrade.Length == 0) return null;
+        PreviewGradeStatsDto s = System.Array.Find(unit.statsByGrade, e => e != null && e.grade == 1) ?? unit.statsByGrade[0];
+        return new UnitData { MaxHP = s.maxHP, MaxSkillPoint = s.maxSkillPoint, Speed = s.speed, DamageMultiplier = s.damageMultiplier, DamageReduction = s.damageReduction };
+    }
+
+    ClientActiveEffectBase PassiveEffect(int unitId)
+    {
+        PreviewUnitDto unit = FindPreviewUnit(unitId);
+        if (unit == null || skillLibrary == null || effectRegistry == null || !skillLibrary.Exists(unit.passiveSkillId)) return null;
+        SkillDefinition skill = skillLibrary.Get(unit.passiveSkillId);
+        return skill.effectIds != null && skill.effectIds.Length > 0 && effectRegistry.Exists(skill.effectIds[0]) ? effectRegistry.Get(skill.effectIds[0]) : null;
     }
 
     void SetRollButtons(bool interactable)
@@ -1291,105 +1345,8 @@ public class GachaManager : MonoBehaviour
             roll10Button.interactable = interactable;
     }
 
-    void EnsureChestAnimator()
-    {
-        if (chestAnimator == null)
-            chestAnimator = GetComponent<GachaChestAnimator>();
-        if (chestAnimator == null)
-            chestAnimator = gameObject.AddComponent<GachaChestAnimator>();
-
-        Canvas canvas = roll1Button != null ? roll1Button.GetComponentInParent<Canvas>() : null;
-        if (canvas != null)
-            chestAnimator.Ensure(canvas.transform as RectTransform);
-    }
-
-    static int HighestRewardTier(GachaPullResultItemDto[] results)
-    {
-        int tier = 0;
-        if (results == null)
-            return tier;
-        foreach (GachaPullResultItemDto item in results)
-        {
-            if (item == null || item.reward == null)
-                continue;
-            tier = Mathf.Max(tier, UnitGachaPrefab.TierFromRewardType(item.reward.type));
-        }
-        return tier;
-    }
-
     [System.Serializable]
     private class ErrorResponse { public string message; }
-
-    // Instantiates and binds result cards inside resultsContainer once the chest reveal finishes.
-    private void DisplayRollResults(GachaPullResultItemDto[] results)
-    {
-        if (resultsContainer == null || resultsPanel == null) return;
-
-        foreach (Transform child in resultsContainer)
-            Destroy(child.gameObject);
-
-        var spawnedCards = new List<GameObject>(results != null ? results.Length : 0);
-
-        foreach (var result in results)
-        {
-            // Ưu tiên unitGachaPrefab mới; fallback về unitContainerPrefab nếu chưa gán
-            int tier = result.reward != null ? UnitGachaPrefab.TierFromRewardType(result.reward.type) : 0;
-            GameObject prefab = tier == 1 && unitGachaTier2Prefab != null
-                ? unitGachaTier2Prefab
-                : (unitGachaPrefab != null ? unitGachaPrefab : unitContainerPrefab);
-            if (prefab == null) continue;
-
-            GameObject cardGo = Instantiate(prefab, resultsContainer);
-            spawnedCards.Add(cardGo);
-
-            // --- Path mới: UnitGachaPrefab ---
-            UnitGachaPrefab gachaCard = cardGo.GetComponent<UnitGachaPrefab>();
-            if (gachaCard != null)
-            {
-                Sprite icon = GetRewardIcon(result.reward);
-                string displayName = GetRewardName(result.reward);
-
-                gachaCard.Setup(icon, displayName, tier, result.isDuplicate, true);
-
-                // Tắt button nếu có (card gacha không cần click)
-                Button gachaBtn = cardGo.GetComponent<Button>();
-                if (gachaBtn == null) gachaBtn = cardGo.GetComponentInChildren<Button>();
-                if (gachaBtn != null) gachaBtn.onClick.RemoveAllListeners();
-                continue;
-            }
-
-            // --- Fallback path cũ: UnitContainer ---
-            UnitContainer container = cardGo.GetComponent<UnitContainer>();
-            if (container != null)
-            {
-                string displayText = GetRewardName(result.reward);
-
-                container.Setup(
-                    $"rolled_{result.reward.definitionId}_{System.Guid.NewGuid().ToString().Substring(0, 4)}",
-                    result.reward.definitionId,
-                    GetRewardIcon(result.reward),
-                    displayText,
-                    null, null, false
-                );
-
-                if (result.isDuplicate)
-                    container.SetTint(new Color(0.55f, 0.75f, 1.0f, 1.0f));
-
-                container.ShowDefault();
-            }
-
-            Button btn = cardGo.GetComponent<Button>();
-            if (btn == null) btn = cardGo.GetComponentInChildren<Button>();
-            if (btn != null) btn.onClick.RemoveAllListeners();
-        }
-
-        resultsPanel.SetActive(true);
-        _polishUI?.DecorateAndRevealResults(
-            spawnedCards,
-            results,
-            BuildResultTooltip,
-            allowPull10Again: string.Equals(_lastPullType, "Ten", System.StringComparison.OrdinalIgnoreCase));
-    }
 
     private TooltipData BuildResultTooltip(GachaPullResultItemDto result)
     {
@@ -1852,14 +1809,6 @@ public class GachaManager : MonoBehaviour
         return rawTimestamp;
     }
 
-    public void OnClickCloseResults()
-    {
-        if (resultsPanel != null)
-        {
-            resultsPanel.SetActive(false);
-        }
-    }
-
     public void OnClickReturnMainMenu()
     {
         if (TutorialContext.IsActive)
@@ -2116,70 +2065,6 @@ public class GachaManager : MonoBehaviour
         ratesCloseButton = closeBtnGo.GetComponent<Button>();
         ratesCloseButton.onClick.AddListener(OnClickCloseRates);
         ratesCloseButton.GetComponent<Image>().color = new Color(0.6f, 0.2f, 0.2f);
-    }
-
-    void SetupResultsPopup()
-    {
-        Canvas canvas = GetComponentInParent<Canvas>();
-        if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
-        if (canvas == null) return;
-
-        resultsPanel = new GameObject("GachaResultsPanel", typeof(RectTransform));
-        resultsPanel.transform.SetParent(canvas.transform, false);
-        RectTransform rt = resultsPanel.GetComponent<RectTransform>();
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.sizeDelta = Vector2.zero;
-        resultsPanel.SetActive(false);
-
-        Image dim = resultsPanel.AddComponent<Image>();
-        dim.color = new Color(0.05f, 0.05f, 0.08f, 0.98f);
-
-        GameObject titleGo = new GameObject("Title", typeof(RectTransform));
-        titleGo.transform.SetParent(resultsPanel.transform, false);
-        RectTransform titleRt = titleGo.GetComponent<RectTransform>();
-        titleRt.anchorMin = new Vector2(0.5f, 1f);
-        titleRt.anchorMax = new Vector2(0.5f, 1f);
-        titleRt.anchoredPosition = new Vector2(0f, -80f);
-        titleRt.sizeDelta = new Vector2(800f, 60f);
-        var titleText = titleGo.AddComponent<TextMeshProUGUI>();
-        if (gameFont != null) titleText.font = gameFont;
-        titleText.text = Loc.Get(LocTables.Gacha, LocKeys.Gacha.RecruitmentResults);
-        titleText.fontSize = 42;
-        titleText.color = new Color32(0xE8, 0xC1, 0x5A, 0xFF);
-        titleText.alignment = TextAlignmentOptions.Center;
-
-        GameObject gridGo = new GameObject("ResultsGrid", typeof(RectTransform));
-        gridGo.transform.SetParent(resultsPanel.transform, false);
-        RectTransform gridRt = gridGo.GetComponent<RectTransform>();
-        gridRt.anchorMin = new Vector2(0.5f, 0.5f);
-        gridRt.anchorMax = new Vector2(0.5f, 0.5f);
-        gridRt.anchoredPosition = new Vector2(0f, -30f);
-        gridRt.sizeDelta = new Vector2(1400f, 600f);
-        resultsContainer = gridGo.transform;
-
-        var layout = gridGo.AddComponent<GridLayoutGroup>();
-        layout.cellSize = new Vector2(220f, 270f);
-        layout.spacing = new Vector2(25f, 30f);
-        layout.childAlignment = TextAnchor.MiddleCenter;
-
-        Sprite buttonSprite = null;
-        var existingButton = FindAnyObjectByType<Button>();
-        if (existingButton != null)
-        {
-            var img = existingButton.GetComponent<Image>();
-            if (img != null) buttonSprite = img.sprite;
-        }
-
-        GameObject closeBtnGo = CreateUIButton("CloseButton", resultsPanel.transform, "Confirm", new Vector2(0f, 80f), new Vector2(220f, 60f), buttonSprite);
-        RectTransform closeRt = closeBtnGo.GetComponent<RectTransform>();
-        closeRt.anchorMin = new Vector2(0.5f, 0f);
-        closeRt.anchorMax = new Vector2(0.5f, 0f);
-        closeRt.anchoredPosition = new Vector2(0f, 80f);
-
-        resultsCloseButton = closeBtnGo.GetComponent<Button>();
-        resultsCloseButton.onClick.AddListener(OnClickCloseResults);
-        resultsCloseButton.GetComponent<Image>().color = new Color(0.18f, 0.58f, 0.38f);
     }
 
     public void ShowErrorPopup(string message)

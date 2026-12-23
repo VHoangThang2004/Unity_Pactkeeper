@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// Chapter 0 Scene 4 - Main Menu -> Gacha Summon tutorial (Dialogue type).
 /// Phase 1: Loads 3_MainMenu additively, highlights the Gacha button (C0S4_GACHA).
 /// Phase 2: When the player clicks Gacha, swaps additive subscene to 9_Gacha,
-///          binds C0S4_ROLL10, C0S4_CLOSE_RESULT, and C0S4_BACK, and completes C0_S4 -> C0_S5.
+///          binds C0S4_ROLL10 and C0S4_BACK (C0S4_CLOSE_RESULT is on the mailbox reveal), and completes C0_S4 -> C0_S5.
 /// </summary>
 public class StorySceneWithAdditiveManager : MonoBehaviour
 {
@@ -123,8 +123,7 @@ public class StorySceneWithAdditiveManager : MonoBehaviour
             if (gacha.roll10Button != null)
                 AttachTutorialTarget(gacha.roll10Button.gameObject, "C0S4_ROLL10");
 
-            if (gacha.resultsCloseButton != null)
-                AttachTutorialTarget(gacha.resultsCloseButton.gameObject, "C0S4_CLOSE_RESULT");
+            // C0S4_CLOSE_RESULT: the mailbox reveal's Confirm button carries it (GachaMailbox)
 
             Button backBtn = FindButtonByMethod("OnClickReturnMainMenu");
             if (backBtn != null)

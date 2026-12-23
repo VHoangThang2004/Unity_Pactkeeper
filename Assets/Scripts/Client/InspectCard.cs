@@ -61,6 +61,13 @@ public class InspectCard : MonoBehaviour
     private ClientEffectRegistry Effects => InMatch ? scene.effectRegistry : outsideEffects;
     private UnitData Unit => InMatch ? session.GetUnitDataById(session.selectedUnitId) : outsideUnit();
 
+    /// <summary>Battle prep: fill in the numbers for this unit (null = back to the selected unit in the match).</summary>
+    public void ShowNumbersFor(Func<UnitData> unit)
+    {
+        outsideEffects = scene.effectRegistry;
+        outsideUnit = unit;
+    }
+
     /// <summary>Call once after creating the card where no match is running. It then stays open: no close button.</summary>
     public void UseOutsideMatch(ClientEffectRegistry effects, Func<UnitData> unit)
     {

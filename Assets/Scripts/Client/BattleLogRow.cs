@@ -33,6 +33,8 @@ public class BattleLogRow : MonoBehaviour
 
     public event Action<int> UnitClicked;
     public event Action<SkillDefinition> SkillClicked;
+    public event Action<BattleLog.Row> AimClicked;        // the crosshair: an attack aimed at an empty cell
+    public event Action<BattleLog.Row, bool> AimPointed;  // pointer over the crosshair, or gone
 
     private BattleLog.Row shown;
     private readonly int[] targetIds = new int[3];
@@ -41,6 +43,9 @@ public class BattleLogRow : MonoBehaviour
     {
         actor.button.onClick.AddListener(() => UnitClicked?.Invoke(shown.UnitId));
         skillButton.onClick.AddListener(() => SkillClicked?.Invoke(shown.Skill));
+        nobody.GetComponent<Image>().raycastTarget = true;
+        nobody.AddComponent<Button>().onClick.AddListener(() => AimClicked?.Invoke(shown));
+        nobody.AddComponent<PointerOver>().changed = over => AimPointed?.Invoke(shown, over);
         for (int i = 0; i < targets.Length; i++)
         {
             int index = i;

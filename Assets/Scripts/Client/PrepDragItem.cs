@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class PrepDragItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+public class PrepDragItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerClickHandler
 {
     private FormationPrepManager manager;
     private OwnedUnitDto unit;
@@ -11,6 +11,12 @@ public class PrepDragItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEnd
     {
         this.manager = manager;
         this.unit = unit;
+    }
+
+    // A drag never counts as a click
+    public void OnPointerClick(PointerEventData e)
+    {
+        if (e.button == PointerEventData.InputButton.Left) manager.OpenUnit(unit.ownedUnitId);
     }
 
     // Drag shows the unit itself at map size (not the whole card), standing just above the pointer

@@ -11,9 +11,6 @@ using UnityEngine.UI;
 ///     compact wood/bronze History & Rates, gilded Inspect Unit button) in-place so C0_S4 tutorial targets stay intact
 ///   - Soft dark gradient vignette behind featured banner description text
 ///   - Top-corner dark ribbon timer + Pity Counter pill ("Guaranteed Featured: X / 50")
-///   - Pull Results Overlay overhaul: dimmed #0B0908@82% backdrop, rarity frames & rotating gold light rays,
-///     staggered reveal (0.07s, unscaledDeltaTime) with click-anywhere fast-forward, NEW! corner badge,
-///     HoverTooltipUI on every card, and styled Confirm + Pull 10 Again buttons (hidden during C0_S4 tutorial)
 /// </summary>
 public class GachaPolishUI : MonoBehaviour
 {
@@ -34,7 +31,6 @@ public class GachaPolishUI : MonoBehaviour
     public static readonly Color32 RarityEpicColor      = new Color32(0xA8, 0x55, 0xF7, 0xFF); // Arcane Purple
     public static readonly Color32 RarityLegendaryColor = new Color32(0xFF, 0xD7, 0x00, 0xFF); // Radiant Gold
 
-    private static Sprite _sunburstSprite;
     private static Sprite _vignetteSprite;
 
     private GachaManager _manager;
@@ -48,13 +44,6 @@ public class GachaPolishUI : MonoBehaviour
     private Image _roll10GemIcon;
     private TextMeshProUGUI _roll1PriceText;
     private TextMeshProUGUI _roll10PriceText;
-
-    // Results overlay widgets
-    private GameObject _resultsFastForwardBtnObj;
-    private Button _pull10AgainButton;
-    private Coroutine _staggerRoutine;
-    private bool _fastForwardRequested;
-    private readonly List<RectTransform> _rotatingRays = new();
 
     void OnDestroy()
     {
@@ -76,18 +65,6 @@ public class GachaPolishUI : MonoBehaviour
             _roll10GlowPulse.color = c;
         }
 
-        // Rotate radiant gold light rays behind Legendary / Unit result cards
-        for (int i = _rotatingRays.Count - 1; i >= 0; i--)
-        {
-            var rt = _rotatingRays[i];
-            if (rt == null)
-            {
-                _rotatingRays.RemoveAt(i);
-                continue;
-            }
-            if (rt.gameObject.activeInHierarchy)
-                rt.Rotate(0f, 0f, -24f * Time.unscaledDeltaTime);
-        }
     }
 
     public void Initialize(GachaManager manager, Sprite gemSprite)
@@ -100,7 +77,6 @@ public class GachaPolishUI : MonoBehaviour
         AddBannerDescriptionVignette();
         PolishBannerTimerAndPityPill();
         PolishBottomBannerButtons(gemSprite);
-        PolishResultsOverlayChrome();
     }
 
     public void RefreshBannerOverlay(GachaBannerDto banner, int pityCount, Sprite gemSprite)
@@ -150,277 +126,6 @@ public class GachaPolishUI : MonoBehaviour
         int days = (int)remain.TotalDays;
         int hours = remain.Hours;
         return days > 0 ? $"Ends in: {days}d {hours}h" : $"Ends in: {hours}h";
-    }
-
-    // -------------------------------------------------------
-    // Pull Results: Rarity Frames, Rotating Rays, NEW!, Tooltips, Stagger Reveal
-    // -------------------------------------------------------
-
-    public void DecorateAndRevealResults(
-        List<GameObject> spawnedCards,
-        GachaPullResultItemDto[] results,
-        Func<GachaPullResultItemDto, TooltipData> tooltipFactory,
-        bool allowPull10Again)
-    {
-        _rotatingRays.Clear();
-        _fastForwardRequested = false;
-
-        if (_manager != null && _manager.resultsPanel != null)
-        {
-            // Ensure full-screen dark backdrop covers the banner chrome cleanly on top of GachaDetailsPanel
-            _manager.resultsPanel.transform.SetAsLastSibling();
-        }
-
-        bool showPull10Again = false;
-        if (_pull10AgainButton != null)
-        {
-            bool hideForTutorial = TutorialContext.IsActive ||
-                                   PlayerSession.OnboardingStage == "NeedGacha" ||
-                                   PlayerSession.OnboardingStage == "NeedUnitConfig";
-            showPull10Again = allowPull10Again && !hideForTutorial;
-            _pull10AgainButton.gameObject.SetActive(showPull10Again);
-        }
-
-        // Center Confirm button cleanly at x=0 when Pull 10 Again is hidden (e.g. Roll 1 or Tutorial)
-        if (_manager != null && _manager.resultsCloseButton != null)
-        {
-            var crt = _manager.resultsCloseButton.GetComponent<RectTransform>();
-            if (crt != null)
-                crt.anchoredPosition = new Vector2(showPull10Again ? -130f : 0f, crt.anchoredPosition.y);
-        }
-
-        var animItems = new List<(RectTransform rt, CanvasGroup cg, bool isLegendary)>(spawnedCards.Count);
-
-        for (int i = 0; i < spawnedCards.Count && i < results.Length; i++)
-        {
-            GameObject cardGo = spawnedCards[i];
-            var result = results[i];
-            if (cardGo == null || result == null) continue;
-
-            int rarityLevel = ResolveRarityLevel(result); // 0=Common, 1=Rare, 2=Epic, 3=Legendary/Unit
-            Color32 rarityColor = rarityLevel switch
-            {
-                3 => RarityLegendaryColor,
-                2 => RarityEpicColor,
-                1 => RarityRareColor,
-                _ => RarityCommonColor
-            };
-
-            // Clean up any flat rectangular Outline on ornate pixel-art cards (frames already express rarity cleanly)
-            var existingOutline = cardGo.GetComponent<Outline>();
-            if (existingOutline != null)
-                existingOutline.enabled = false;
-
-            // Back-Glow (rotating radiant gold light rays behind Legendary / Unit pulls)
-            if (rarityLevel >= 2)
-            {
-                var glowObj = new GameObject("RarityBackGlow", typeof(RectTransform), typeof(Image));
-                glowObj.transform.SetParent(cardGo.transform, false);
-                glowObj.transform.SetAsFirstSibling();
-                var glowRt = glowObj.GetComponent<RectTransform>();
-                glowRt.anchorMin = new Vector2(0.5f, 0.5f);
-                glowRt.anchorMax = new Vector2(0.5f, 0.5f);
-                glowRt.sizeDelta = rarityLevel >= 3 ? new Vector2(310f, 310f) : new Vector2(240f, 240f);
-
-                var glowImg = glowObj.GetComponent<Image>();
-                glowImg.sprite = GetOrCreateSunburstSprite();
-                glowImg.color = new Color(rarityColor.r / 255f, rarityColor.g / 255f, rarityColor.b / 255f, rarityLevel >= 3 ? 0.62f : 0.28f);
-                glowImg.raycastTarget = false;
-                if (rarityLevel >= 3)
-                    _rotatingRays.Add(glowRt);
-            }
-
-            // Only attach fallback pixel rarity frame & NEW! badge if card is NOT using UnitGachaPrefab
-            // (UnitGachaPrefab already carries bespoke framed art + diagonal Tag_New ribbon)
-            bool hasNativeBadge = cardGo.GetComponent<UnitGachaPrefab>() != null;
-            if (!hasNativeBadge && cardGo.transform.Find("PixelRarityFrame") == null)
-            {
-                var rFrameObj = new GameObject("PixelRarityFrame", typeof(RectTransform), typeof(Image));
-                rFrameObj.transform.SetParent(cardGo.transform, false);
-                rFrameObj.transform.SetAsLastSibling();
-                var rfRt = rFrameObj.GetComponent<RectTransform>();
-                rfRt.anchorMin = Vector2.zero;
-                rfRt.anchorMax = Vector2.one;
-                rfRt.offsetMin = new Vector2(-4f, -4f);
-                rfRt.offsetMax = new Vector2(4f, 4f);
-                var rfImg = rFrameObj.GetComponent<Image>();
-                rfImg.raycastTarget = false;
-                if (!PactkeeperUISpriteKit.ApplyRarityFrame(rfImg, rarityLevel, 0.45f))
-                    Destroy(rFrameObj);
-            }
-
-            bool isNonGem = result.reward != null && !string.Equals(result.reward.type, "Gems", StringComparison.OrdinalIgnoreCase);
-            if (!hasNativeBadge && isNonGem && !result.isDuplicate)
-                AttachNewCornerBadge(cardGo.transform);
-
-            // Hover tooltip showing stats immediately
-            var capturedResult = result;
-            if (tooltipFactory != null)
-            {
-                UIHoverTooltipTrigger.Attach(
-                    cardGo,
-                    () => tooltipFactory(capturedResult),
-                    delay: 0.10f);
-            }
-
-            // Prepare for staggered reveal
-            var cg = cardGo.GetOrAddComponent<CanvasGroup>();
-            cg.alpha = 0f;
-            var rt = cardGo.GetComponent<RectTransform>();
-            if (rt != null) rt.localScale = Vector3.one * 0.7f;
-            animItems.Add((rt, cg, rarityLevel >= 3));
-        }
-
-        if (_staggerRoutine != null)
-            StopCoroutine(_staggerRoutine);
-        _staggerRoutine = StartCoroutine(StaggerRevealRoutine(animItems));
-    }
-
-    private IEnumerator StaggerRevealRoutine(List<(RectTransform rt, CanvasGroup cg, bool isLegendary)> items)
-    {
-        if (_resultsFastForwardBtnObj != null)
-            _resultsFastForwardBtnObj.SetActive(items.Count > 1);
-
-        const float interval = 0.07f;
-        for (int i = 0; i < items.Count; i++)
-        {
-            if (_fastForwardRequested)
-                break;
-
-            var item = items[i];
-            if (item.rt != null && item.cg != null)
-                StartCoroutine(PopCardRoutine(item.rt, item.cg));
-
-            if (AudioManager.Instance != null)
-            {
-                if (item.isLegendary)
-                    AudioManager.Instance.PlayUI(UISfxType.RewardClaim, 0.85f);
-                else
-                    AudioManager.Instance.PlayUI(UISfxType.Click, 0.45f);
-            }
-
-            float wait = 0f;
-            while (wait < interval && !_fastForwardRequested)
-            {
-                wait += Time.unscaledDeltaTime;
-                yield return null;
-            }
-        }
-
-        // If user clicked anywhere to fast-forward, snap all remaining cards cleanly
-        if (_fastForwardRequested)
-        {
-            for (int i = 0; i < items.Count; i++)
-            {
-                if (items[i].cg != null) items[i].cg.alpha = 1f;
-                if (items[i].rt != null) items[i].rt.localScale = Vector3.one;
-            }
-        }
-
-        if (_resultsFastForwardBtnObj != null)
-            _resultsFastForwardBtnObj.SetActive(false);
-
-        _staggerRoutine = null;
-    }
-
-    private IEnumerator PopCardRoutine(RectTransform rt, CanvasGroup cg)
-    {
-        const float growDur = 0.11f;
-        const float settleDur = 0.08f;
-
-        float t = 0f;
-        while (t < growDur && !_fastForwardRequested)
-        {
-            t += Time.unscaledDeltaTime;
-            float p = Mathf.Clamp01(t / growDur);
-            if (cg != null) cg.alpha = p;
-            if (rt != null) rt.localScale = Vector3.one * Mathf.Lerp(0.70f, 1.06f, p);
-            yield return null;
-        }
-
-        t = 0f;
-        while (t < settleDur && !_fastForwardRequested)
-        {
-            t += Time.unscaledDeltaTime;
-            float p = Mathf.Clamp01(t / settleDur);
-            if (cg != null) cg.alpha = 1f;
-            if (rt != null) rt.localScale = Vector3.one * Mathf.Lerp(1.06f, 1.0f, p);
-            yield return null;
-        }
-
-        if (cg != null) cg.alpha = 1f;
-        if (rt != null) rt.localScale = Vector3.one;
-    }
-
-    private static int ResolveRarityLevel(GachaPullResultItemDto result)
-    {
-        if (result?.reward == null) return 0;
-        if (string.Equals(result.reward.type, "Unit", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(result.reward.type, "Class", StringComparison.OrdinalIgnoreCase))
-            return 3; // Radiant Gold Legendary
-        if (string.Equals(result.reward.type, "Weapon", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(result.reward.type, "Trinket", StringComparison.OrdinalIgnoreCase))
-            return result.reward.definitionId >= 7 ? 2 : 1; // Tier 2 Epic Purple vs Tier 1 Sapphire Blue
-        return 0; // Common Gems Bronze/Grey
-    }
-
-    private static void AttachNewCornerBadge(Transform cardTransform)
-    {
-        if (cardTransform.Find("GachaNewCornerBadge") != null) return;
-
-        var prefab = Resources.Load<GachaBadgeView>(GachaBadgeView.RibbonBadgePrefabPath);
-        if (prefab != null)
-        {
-            var badge = Instantiate(prefab, cardTransform);
-            badge.name = "GachaNewCornerBadge";
-            badge.transform.SetAsLastSibling();
-            var brt = badge.GetComponent<RectTransform>();
-            if (brt != null)
-            {
-                brt.anchorMin = new Vector2(1f, 1f);
-                brt.anchorMax = new Vector2(1f, 1f);
-                brt.pivot     = new Vector2(1f, 1f);
-                brt.anchoredPosition = new Vector2(4f, 4f);
-                brt.sizeDelta = new Vector2(64f, 24f);
-                brt.localScale = Vector3.one;
-            }
-            badge.SetText("NEW!");
-            return;
-        }
-
-        var obj = new GameObject("GachaNewCornerBadge", typeof(RectTransform), typeof(Image), typeof(Outline));
-        obj.transform.SetParent(cardTransform, false);
-        obj.transform.SetAsLastSibling();
-
-        var rt = obj.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(1f, 1f);
-        rt.anchorMax = new Vector2(1f, 1f);
-        rt.pivot     = new Vector2(1f, 1f);
-        rt.anchoredPosition = new Vector2(4f, 4f);
-        rt.sizeDelta = new Vector2(58f, 24f);
-
-        var bg = obj.GetComponent<Image>();
-        bg.color = new Color32(0xC9, 0x2A, 0x2A, 0xFA);
-        bg.raycastTarget = false;
-
-        var brd = obj.GetComponent<Outline>();
-        brd.effectColor = RarityLegendaryColor;
-        brd.effectDistance = new Vector2(1.5f, -1.5f);
-
-        var lblObj = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-        lblObj.transform.SetParent(obj.transform, false);
-        var lrt = lblObj.GetComponent<RectTransform>();
-        lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
-        lrt.offsetMin = Vector2.zero; lrt.offsetMax = Vector2.zero;
-
-        var tmp = lblObj.GetComponent<TextMeshProUGUI>();
-        tmp.font = TMP_Settings.defaultFontAsset;
-        tmp.text = "NEW!";
-        tmp.fontSize = 13f;
-        tmp.fontStyle = FontStyles.Bold;
-        tmp.color = GoldBrightColor;
-        tmp.alignment = TextAlignmentOptions.Center;
-        tmp.raycastTarget = false;
     }
 
     // -------------------------------------------------------
@@ -901,105 +606,6 @@ public class GachaPolishUI : MonoBehaviour
         }
     }
 
-    private void PolishResultsOverlayChrome()
-    {
-        if (_manager.resultsPanel == null) return;
-
-        // 1. Stretch ResultsPanel full-screen & apply rich opaque-dark scrim (#0A0806 @ 95%) so banner buttons behind NEVER bleed through
-        var panelRt = _manager.resultsPanel.GetComponent<RectTransform>();
-        if (panelRt != null)
-        {
-            panelRt.anchorMin = Vector2.zero;
-            panelRt.anchorMax = Vector2.one;
-            panelRt.pivot     = new Vector2(0.5f, 0.5f);
-            panelRt.offsetMin = Vector2.zero;
-            panelRt.offsetMax = Vector2.zero;
-        }
-
-        var panelBg = _manager.resultsPanel.GetOrAddComponent<Image>();
-        panelBg.sprite = null;
-        panelBg.color = new Color32(0x0A, 0x08, 0x06, 0xF2);
-        panelBg.raycastTarget = true;
-
-        // Hide any raw solid box image on ResultsGrid so only the crisp cards float over the dark theater scrim
-        if (_manager.resultsContainer != null)
-        {
-            var gridBg = _manager.resultsContainer.GetComponent<Image>();
-            if (gridBg != null)
-                gridBg.color = Color.clear;
-        }
-
-        // 2. Click-anywhere fast-forward overlay (active only while staggered reveal is playing)
-        _resultsFastForwardBtnObj = new GameObject("FastForwardOverlay", typeof(RectTransform), typeof(Image), typeof(Button));
-        _resultsFastForwardBtnObj.transform.SetParent(_manager.resultsPanel.transform, false);
-        _resultsFastForwardBtnObj.transform.SetAsLastSibling();
-        var ffRt = _resultsFastForwardBtnObj.GetComponent<RectTransform>();
-        ffRt.anchorMin = Vector2.zero; ffRt.anchorMax = Vector2.one;
-        ffRt.offsetMin = Vector2.zero; ffRt.offsetMax = Vector2.zero;
-        _resultsFastForwardBtnObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
-        var ffBtn = _resultsFastForwardBtnObj.GetComponent<Button>();
-        ffBtn.transition = Selectable.Transition.None;
-        ffBtn.onClick.AddListener(() => _fastForwardRequested = true);
-        _resultsFastForwardBtnObj.SetActive(false);
-
-        // 3. Restyle existing Close button into styled "Confirm" button (preserves C0S4_CLOSE_RESULT!)
-        if (_manager.resultsCloseButton != null)
-        {
-            StyleUtilityButton(_manager.resultsCloseButton, "Confirm", new Color32(0x27, 0x62, 0x3D, 0xFF), GoldRimColor);
-            var crt = _manager.resultsCloseButton.GetComponent<RectTransform>();
-            if (crt != null)
-            {
-                crt.sizeDelta = new Vector2(220f, 58f);
-                crt.anchoredPosition = new Vector2(-130f, crt.anchoredPosition.y);
-            }
-
-            // 4. Add "Pull 10 Again" button beside Confirm
-            var againObj = new GameObject("Pull10AgainButton", typeof(RectTransform), typeof(Image), typeof(Outline), typeof(Button));
-            againObj.transform.SetParent(_manager.resultsCloseButton.transform.parent, false);
-            var art = againObj.GetComponent<RectTransform>();
-            if (crt != null)
-            {
-                art.anchorMin = crt.anchorMin;
-                art.anchorMax = crt.anchorMax;
-                art.pivot     = crt.pivot;
-                art.anchoredPosition = new Vector2(130f, crt.anchoredPosition.y);
-            }
-            art.sizeDelta = new Vector2(236f, 58f);
-
-            var aImg = againObj.GetComponent<Image>();
-            if (!PactkeeperUISpriteKit.ApplyGoldButton(aImg, 2.0f))
-            {
-                aImg.color = GoldBtnBg;
-                var aOut = againObj.GetComponent<Outline>();
-                aOut.effectColor = GoldBrightColor;
-                aOut.effectDistance = new Vector2(2.5f, -2.5f);
-            }
-
-            _pull10AgainButton = againObj.GetComponent<Button>();
-            _pull10AgainButton.targetGraphic = aImg;
-            _pull10AgainButton.onClick.AddListener(() =>
-            {
-                _manager.OnClickCloseResults();
-                _manager.OnClickRoll10();
-            });
-
-            var aLbl = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            aLbl.transform.SetParent(againObj.transform, false);
-            var alrt = aLbl.GetComponent<RectTransform>();
-            alrt.anchorMin = Vector2.zero; alrt.anchorMax = Vector2.one;
-            alrt.offsetMin = Vector2.zero; alrt.offsetMax = Vector2.zero;
-            var aTmp = aLbl.GetComponent<TextMeshProUGUI>();
-            aTmp.font = TMP_Settings.defaultFontAsset;
-            aTmp.text = "Pull 10 Again";
-            aTmp.fontSize = 21f;
-            aTmp.fontStyle = FontStyles.Bold;
-            aTmp.color = WarmCreamColor;
-            aTmp.alignment = TextAlignmentOptions.Center;
-            aTmp.raycastTarget = false;
-            ApplyDarkOutline(aTmp);
-        }
-    }
-
     private void ApplyDarkOutline(TMP_Text tmp)
     {
         if (tmp == null) return;
@@ -1024,33 +630,6 @@ public class GachaPolishUI : MonoBehaviour
         {
             tmp.fontMaterial = _outlinedTextMat;
         }
-    }
-
-    private static Sprite GetOrCreateSunburstSprite()
-    {
-        if (_sunburstSprite != null) return _sunburstSprite;
-        const int s = 64;
-        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-        var px = new Color32[s * s];
-        float c = (s - 1) * 0.5f;
-        for (int y = 0; y < s; y++)
-        {
-            for (int x = 0; x < s; x++)
-            {
-                float dx = (x - c) / c;
-                float dy = (y - c) / c;
-                float r = Mathf.Sqrt(dx * dx + dy * dy);
-                float angle = Mathf.Atan2(dy, dx);
-                float rays = 0.55f + 0.45f * Mathf.Cos(angle * 10f);
-                float radial = r <= 1f ? Mathf.Pow(1f - r, 1.4f) : 0f;
-                float a = Mathf.Clamp01(radial * rays);
-                px[y * s + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(a * 255f));
-            }
-        }
-        tex.SetPixels32(px);
-        tex.Apply(false, true);
-        _sunburstSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 32f);
-        return _sunburstSprite;
     }
 
     private static Sprite GetOrCreateVignetteSprite()

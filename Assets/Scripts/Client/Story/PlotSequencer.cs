@@ -662,8 +662,6 @@ public class PlotSequencer : MonoBehaviour
         var gm = FindAnyObjectByType<GachaManager>();
         if (gm != null && gm.loadingScreen != null && gm.loadingScreen.IsVisible)
             return false;
-        if (targetId == "C0S4_CLOSE_RESULT" && gm != null && (gm.resultsPanel == null || !gm.resultsPanel.activeInHierarchy))
-            return false;
         if (targetId == "C0S4_ROLL10" && target.Button != null && !target.Button.interactable)
             return false;
 

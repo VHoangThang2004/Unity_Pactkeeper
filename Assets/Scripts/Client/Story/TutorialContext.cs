@@ -31,6 +31,11 @@ public static class TutorialContext
         AllowGuidedBoardInput = false;
     }
 
+    // Domain reload is off when entering Play mode (Enter Play Mode Options), so statics survive from the last run:
+    // a tutorial stopped halfway would leave IsActive on, and screens like the gacha would act as in the tutorial
+    [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetOnPlay() => Reset();
+
     public static void Reset()
     {
         IsActive = false;

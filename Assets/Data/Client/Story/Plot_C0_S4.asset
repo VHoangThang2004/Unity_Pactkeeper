@@ -44,7 +44,7 @@ MonoBehaviour:
     tutorialTargetId: C0S4_CLOSE_RESULT
     targetCell: {x: 0, y: 0}
     delay: 0.4
-    targetWaitTimeout: 15
+    targetWaitTimeout: 60
   - type: 5
     text: 'Now return from the Summon Hall so we can muster your squad in the Unit List!'
     tutorialTargetId: C0S4_BACK
