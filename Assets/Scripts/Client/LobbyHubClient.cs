@@ -52,6 +52,7 @@ public class LobbyHubClient : MonoBehaviour
     private CancellationTokenSource cts;
     private readonly ConcurrentQueue<Action> mainThreadQueue = new();
     private TutorialDialogBoxUI sessionReplacedDialog;
+    private bool forcedLogoutNoticeShown;
 
     private const char RecordSeparator = '\x1e';
 
@@ -318,6 +319,10 @@ public class LobbyHubClient : MonoBehaviour
                     mainThreadQueue.Enqueue(HandleSessionReplaced);
                     break;
 
+                case "OnMaintenanceForceLogout":
+                    mainThreadQueue.Enqueue(HandleMaintenanceForceLogout);
+                    break;
+
                 case "OnFriendPresenceChanged":
                     int presIdx = json.IndexOf("\"arguments\":[", StringComparison.Ordinal);
                     if (presIdx >= 0)
@@ -375,11 +380,26 @@ public class LobbyHubClient : MonoBehaviour
     public void HandleSessionReplaced()
     {
         if (!PlayerSession.IsLoggedIn) return;
-        if (PlayerSession.HasSessionReplacementNotice) return;
+        if (forcedLogoutNoticeShown || PlayerSession.HasSessionReplacementNotice) return;
 
         Debug.Log($"[LobbyHubClient] {PlayerSession.SessionReplacedMessage}");
         PlayerSession.MarkSessionReplaced();
+        forcedLogoutNoticeShown = true;
 
+        ShowForcedLogoutDialog("Session Notice", PlayerSession.SessionReplacedMessage);
+    }
+
+    private void HandleMaintenanceForceLogout()
+    {
+        if (!PlayerSession.IsLoggedIn || forcedLogoutNoticeShown) return;
+
+        forcedLogoutNoticeShown = true;
+        Debug.Log($"[LobbyHubClient] {PlayerSession.MaintenanceLogoutMessage}");
+        ShowForcedLogoutDialog("Maintenance Notice", PlayerSession.MaintenanceLogoutMessage);
+    }
+
+    private void ShowForcedLogoutDialog(string title, string message)
+    {
         if (sessionReplacedDialog == null)
         {
             var prefab = Resources.Load<TutorialDialogBoxUI>("UI/TutorialDialogBox");
@@ -398,8 +418,8 @@ public class LobbyHubClient : MonoBehaviour
         }
 
         sessionReplacedDialog.ShowSessionReplacement(
-            "Session Notice",
-            PlayerSession.SessionReplacedMessage,
+            title,
+            message,
             ConfirmSessionReplacement);
     }
 

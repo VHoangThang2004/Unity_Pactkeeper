@@ -237,6 +237,9 @@ public class NotificationDto
     public bool read;
     public bool isRead;
     public string createdAt;
+    public int rewardGems;
+    public bool isClaimable;
+    public bool isClaimed;
     public NotificationDataDto data;
 
     public void ApplyReadState()

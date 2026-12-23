@@ -19,6 +19,8 @@ public class NotificationItem : MonoBehaviour
     private MailboxManager mailboxManager;
     private Color defaultBackgroundColor = Color.white;
 
+    public NotificationDto Notification => notification;
+
     void Awake()
     {
         if (selectedBackground != null)

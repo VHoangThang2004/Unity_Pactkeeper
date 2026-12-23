@@ -33,6 +33,11 @@ public class MailboxManager : MonoBehaviour
     [SerializeField] private Image detailTypeIcon;
     [SerializeField] private GameObject detailEmptyState;
 
+    [Header("Reward Claim")]
+    [SerializeField] private Button claimButton;
+    [SerializeField] private Image rewardImage;
+    [SerializeField] private TMP_Text rewardAmountText;
+
     [Header("Empty State")]
     [SerializeField] private GameObject emptyStatePanel;
 
@@ -62,6 +67,8 @@ public class MailboxManager : MonoBehaviour
             closeButton.onClick.AddListener(Close);
         if (readAllButton != null)
             readAllButton.onClick.AddListener(ReadAll);
+        if (claimButton != null)
+            claimButton.onClick.AddListener(ClaimSelectedReward);
 
         PrepareFilterButton(allButton, MailFilter.All, ref allDefaultColor);
         PrepareFilterButton(systemButton, MailFilter.System, ref systemDefaultColor);
@@ -70,6 +77,7 @@ public class MailboxManager : MonoBehaviour
 
         HidePanel();
         HideDetailPanel();
+        HideRewardSection();
     }
 
     void OnDestroy()
@@ -78,6 +86,8 @@ public class MailboxManager : MonoBehaviour
             closeButton.onClick.RemoveListener(Close);
         if (readAllButton != null)
             readAllButton.onClick.RemoveListener(ReadAll);
+        if (claimButton != null)
+            claimButton.onClick.RemoveListener(ClaimSelectedReward);
         if (allButton != null)
             allButton.onClick.RemoveAllListeners();
         if (systemButton != null)
@@ -194,6 +204,101 @@ public class MailboxManager : MonoBehaviour
             detailTypeIcon.sprite = icon;
             detailTypeIcon.enabled = icon != null;
         }
+
+        ApplyRewardSection(notification);
+    }
+
+    void ApplyRewardSection(NotificationDto notification)
+    {
+        bool hasReward = notification != null && notification.isClaimable && notification.rewardGems > 0;
+        if (rewardImage != null)
+        {
+            rewardImage.gameObject.SetActive(hasReward);
+            rewardImage.enabled = hasReward && rewardImage.sprite != null;
+        }
+
+        if (rewardAmountText != null)
+        {
+            rewardAmountText.gameObject.SetActive(hasReward);
+            rewardAmountText.text = hasReward ? $"x{notification.rewardGems}" : string.Empty;
+        }
+
+        if (claimButton != null)
+        {
+            bool canClaim = hasReward && !notification.isClaimed;
+            claimButton.gameObject.SetActive(canClaim);
+            claimButton.interactable = canClaim;
+        }
+    }
+
+    void HideRewardSection()
+    {
+        if (claimButton != null)
+        {
+            claimButton.interactable = false;
+            claimButton.gameObject.SetActive(false);
+        }
+        if (rewardImage != null)
+        {
+            rewardImage.enabled = false;
+            rewardImage.gameObject.SetActive(false);
+        }
+        if (rewardAmountText != null)
+        {
+            rewardAmountText.text = string.Empty;
+            rewardAmountText.gameObject.SetActive(false);
+        }
+    }
+
+    void ClaimSelectedReward()
+    {
+        if (selectedItem == null || config == null)
+            return;
+
+        NotificationDto notification = selectedItem.Notification;
+        if (notification == null || !notification.isClaimable || notification.isClaimed || notification.rewardGems <= 0)
+            return;
+
+        claimButton.interactable = false;
+        StartCoroutine(ClaimReward(notification));
+    }
+
+    IEnumerator ClaimReward(NotificationDto notification)
+    {
+        using var request = UnityWebRequest.PostWwwForm(
+            $"{config.backendUrl}/api/game-notification/{notification.id}/claim", "");
+        config.SetHeaders(request, PlayerSession.Token);
+        yield return request.SendWebRequest();
+
+        if (request.result != UnityWebRequest.Result.Success)
+        {
+            Debug.LogError($"[Mailbox] ClaimReward failed: {request.error} {request.downloadHandler?.text}");
+            ApplyRewardSection(notification);
+            yield break;
+        }
+
+        var result = JsonUtility.FromJson<ClaimRewardResponse>(request.downloadHandler.text);
+        if (result == null || !result.success)
+        {
+            Debug.LogError($"[Mailbox] ClaimReward returned an invalid response: {request.downloadHandler.text}");
+            ApplyRewardSection(notification);
+            yield break;
+        }
+
+        notification.isClaimed = true;
+        ApplyRewardSection(notification);
+
+        GameObject gemObject = GameObject.Find("Gem");
+        TMP_Text gemBalanceText = gemObject != null ? gemObject.GetComponentInChildren<TMP_Text>() : null;
+        if (gemBalanceText != null)
+            gemBalanceText.text = result.gemsBalance.ToString(CultureInfo.InvariantCulture);
+
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
+
+        var dots = FindAnyObjectByType<NotificationDotManager>();
+        if (dots != null)
+            dots.RefreshMailbox();
     }
 
     public static string FormatListDate(string createdAt)
@@ -399,6 +504,15 @@ public class MailboxManager : MonoBehaviour
     private class NotificationArrayWrapper
     {
         public NotificationDto[] items;
+    }
+
+    [System.Serializable]
+    private class ClaimRewardResponse
+    {
+        public bool success;
+        public bool alreadyClaimed;
+        public int rewardGems;
+        public int gemsBalance;
     }
 }
 

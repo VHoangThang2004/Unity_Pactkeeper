@@ -5,6 +5,7 @@
 public static class PlayerSession
 {
     public const string SessionReplacedMessage = "Your account is logged in somewhere else";
+    public const string MaintenanceLogoutMessage = "Your account is logged out due to maintenance process";
     public static bool HasSessionReplacementNotice { get; private set; }
 
     public static string Token    { get; set; } = string.Empty;
