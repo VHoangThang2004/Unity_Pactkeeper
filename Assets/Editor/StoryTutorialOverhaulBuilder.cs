@@ -353,11 +353,11 @@ public static class StoryTutorialOverhaulBuilder
     private static void UpdateAllStoryMapSpawns()
     {
         SetMapSpawns("Map_C0S1.asset",
-            new[] { new Vector2Int(-3, 0) },
+            new[] { new Vector2Int(-2, 1) },
             new[] { new Vector2Int(2, 0) });
 
         SetMapSpawns("Map_C0S2.asset",
-            new[] { new Vector2Int(-2, 1), new Vector2Int(-2, 0), new Vector2Int(-2, -1) },
+            new[] { new Vector2Int(-2, 0), new Vector2Int(-3, 0), new Vector2Int(-2, -1) },
             new[] { new Vector2Int(1, 0), new Vector2Int(2, 1), new Vector2Int(2, -1) });
 
         SetMapSpawns("Map_C0S3.asset",
@@ -546,8 +546,9 @@ public static class StoryTutorialOverhaulBuilder
 
     private static void UpdateAllStoryEncounters()
     {
-        // C0_S1: 1 Assassin (SPD=140 -> stepRange (8,8), initStep=8 => shows 7 at Instant 0, 6 at Instant 1, Ready at Instant 7)
-        //        vs 1 Immobile Straw Dummy (1 HP, speed=-1 => infinity), maxInstantsLimit=0 (pure UI + Move + Step Debt + Attack -> VICTORY!)
+        // C0_S1: 1 Assassin at (-2,1) (SPD=140 -> stepRange (8,8), initStep=8 => shows 7 at Instant 0, 6 at Instant 1, Ready at Instant 7)
+        //        vs 1 Immobile Straw Dummy at (2,0) (2 HP, speed=-1 => infinity), maxInstantsLimit=0.
+        //        2 HP rewards tactical high-ground Ambush (2x DMG = 2 DMG 1-shot from (2,1)!) while allowing 1 DMG side hits with live coaching!
         //        Pause Ghosts [1, 2] pause cleanly at Instant 0 and Instant 1;
         //        pauseOneInstantAfterFirstDebt pauses 1 instant later (Instant 8) to show Step Debt ticking 2 -> 1.
         UpdateEncounter("Chapter0_Encounter/Encounter_C0_S1.asset", 0, 1, "MD_PVE_C0S1",
@@ -557,15 +558,16 @@ public static class StoryTutorialOverhaulBuilder
             },
             enemies: new List<StoryUnitEntry>
             {
-                StrawDummy(hp: 1)
+                StrawDummy(hp: 2)
             },
             maxInstants: 0,
             ghostSteps: new List<int> { 1, 2 },
             pauseAfterFirstDebt: true);
 
         // C0_S2: Skill Timing Lab (Instant / Half-Instant / Non-Instant) vs 3 AI-Moving Straw Dummies (Tanker Move pattern 1002, no attacks!)
-        //        Assassin (-2,1, SP=2, initStep=8) + Physician (-2,0, SP=3, initStep=9) + Injured Warrior (-2,-1, 2/4 HP, SP=2, initStep=9)
-        //        vs 3 Moving Dummies (2 HP each, SPD=110, initStep=9, 10, 11), maxInstantsLimit=0 (zero timeout pressure!).
+        //        Assassin (-2,0 EVEN parity -> Move + Limit Break + Move reaches (1,1) above Dummy 1 at Instant 7!)
+        //        + Physician (-3,0 -> in immediate Book Heal! range of both Assassin and injured Warrior (-2,-1)!)
+        //        + Injured Warrior (-2,-1, 2/4 HP, SP=2, initStep=9 -> Move triggers Assault +1 DMG = 2 DMG 1-shot + Instant Push!)
         UpdateEncounter("Chapter0_Encounter/Encounter_C0_S2.asset", 0, 2, "MD_PVE_C0S2",
             players: new List<StoryUnitEntry>
             {
@@ -760,14 +762,25 @@ public static class StoryTutorialOverhaulBuilder
         targetWaitTimeout = 10f
     };
 
-    private static PlotNode WaitEvent(string eventId, string body, bool softHighlight = false, string targetId = "", Vector2Int cell = default) => new PlotNode
+    private static PlotNode WaitEvent(
+        string eventId,
+        string body,
+        bool softHighlight = false,
+        string targetId = "",
+        Vector2Int cell = default,
+        bool hasSecondCell = false,
+        Vector2Int secondCell = default,
+        string secondTargetId = "") => new PlotNode
     {
         type = PlotNodeType.WaitForEvent,
         waitEventId = eventId,
         text = body,
         softHighlightOnly = softHighlight,
         tutorialTargetId = targetId,
+        secondaryTutorialTargetId = secondTargetId,
         targetCell = cell,
+        hasSecondaryTargetCell = hasSecondCell,
+        secondaryTargetCell = secondCell,
         delay = 0f,
         targetWaitTimeout = 10f
     };
@@ -813,38 +826,56 @@ public static class StoryTutorialOverhaulBuilder
     {
         var plots = new Dictionary<string, string>();
 
-        // C0_S1: 1-line story entry -> Phase 1 HUD & Timeline (0->1->7) -> Phase 2 Skills/Limit/Debt (7->8->9) -> Phase 3 Free Play Kill + Coach!
+        // C0_S1: 1-line story entry -> Phase 1 HUD & Timeline (0->1->7) -> Phase 2 Turn Reading, Dual-Method Unit Selection, Tactical Move, Limit & Debt (7->8->9) -> Phase 3 Free Play Ambush/Attack!
         GetOrCreatePlot("Plot_C0_S1.asset", 0, 1, new List<PlotNode>
         {
             // Story entry (1 concise line only)
             Text("We are at the training yard. Let us get started."),
 
-            // Phase 1: Pure HUD & Timeline rules (Instant 0 -> 1 -> 7)
-            Text("Blue = your team (health bar, left Ready Queue, left Eye). Red = enemies (right side).", "YourEye"),
-            Text("The badge number shows Steps left before acting. At 7, this unit is not ready yet.", "PlayerUnit0_StepPlate"),
-            Text("The Straw Dummy shows an infinity icon - it never acts. Destroy it to win.", "EnemyUnit0_StepPlate"),
+            // Phase 1: What the HUD says before anyone is ready (Instant 0 -> 1 -> 7)
+            Text("Blue represents your side (left Eye, left Ready Queue, blue health bars). Red on the right is the enemy. Both Eyes are closed right now because no unit is ready yet.", "YourEye"),
+            Text("The center Clock shows the current Instant (0). Time only pauses on an Instant when a unit reaches 0 Steps.", "TurnClock"),
+            Text("Your Assassin's badge shows 7 Steps remaining - still counting down, not ready yet.", "PlayerUnit0_StepPlate"),
+            Text("The 2-HP Straw Dummy shows an infinity icon - it never reaches 0 Steps and never acts.", "EnemyUnit0_StepPlate"),
             GuidedWait("Time is paused at Instant 0. Click the Clock to advance 1 Instant.", "TurnClock"),
 
             // Instant 1 (Pause Ghost #2)
-            Text("Each flowing Instant subtracts 1 Step from all active units (7 -> 6).", "PlayerUnit0_StepPlate"),
-            GuidedWait("Click the Clock again to let time flow until your unit reaches 0 Steps.", "TurnClock"),
+            Text("Instant 1: 1 Instant passed, so your Assassin ticked down from 7 to 6 Steps - still not ready.", "PlayerUnit0_StepPlate"),
+            GuidedWait("Click the Clock again to let time flow until your Assassin reaches 0 Steps.", "TurnClock"),
 
-            // Phase 2: Ready Queue, 4 Skill Slots, Move Limit & Step Debt (Instant 7 -> 8 -> 9)
-            Text("Instant 7: Step reached 0. Ready allies appear in the Blue Ready Queue with a gold alarm.", "OwnedReadyBar"),
-            Text("4 Skill Slots: Move (Instant, 0 SP) | Weapon (Delayed, ends turn) | Class (costs SP) | Passive (auto).", "Skills"),
-            WaitEvent(PlotEventIds.MoveUsed, "Select your Assassin and use Sneaky Steps (L-shape Move) to leap closer to the Dummy.", softHighlight: true, cell: new Vector2Int(-1, -1)),
+            // Phase 2: Instant 7 - Reading your Turn, Ready Queue, Tiny Gold Clock & 2 Ways to Select a Unit!
+            Text("Instant 7: The Blue Eye opens and the Clock hand points left - it is now your turn!", "YourEye"),
+            Text("Look at the Blue Ready Queue: portraits here show every ally currently at 0 Steps waiting for orders.", "OwnedReadyBar"),
+            Text("Look at your Assassin's health bar too: the number badge turned into a small gold clock, showing this unit is Ready.", "PlayerUnit0_StepPlate"),
+            WaitEvent(
+                PlotEventIds.UnitSelected,
+                "2 ways to select a ready unit: click the unit directly on its board tile, OR click its portrait in the Blue Ready Queue. Select your Assassin now.",
+                softHighlight: true,
+                targetId: "Unit1",
+                hasSecondCell: true,
+                secondCell: new Vector2Int(-2, 1)),
 
-            // Still Instant 7 after MoveUsed
-            Text("Sneaky Steps is now dimmed: each skill has a per-instant use limit (1 per Instant).", "Skills"),
-            Text("Gold +2 is Step Debt. Acting adds Steps that you must wait out before acting again.", "PlayerUnit0_StepPlate"),
-            WaitEvent(PlotEventIds.WaitPressed, "No targets are in attack range. Click Wait to end Instant 7.", softHighlight: true, targetId: "WaitButton"),
+            // Skill Slots + Tactical Reason for WHERE to leap (non-railroading dual soft-highlight on (0,0) & (0,2) + reactive ConfirmButton!)
+            Text("4 Skill Slots: Sneaky Steps (blue L-shape leaps, Instant) | Dagger Thrust (strikes Left, Right, or Down - never Up) | Limit Break (1 SP, resets Move) | Ambush Passive (2x DMG from the tile directly above).", "Skills"),
+            WaitEvent(
+                PlotEventIds.MoveUsed,
+                "Why leap toward the center? From there, your next L-jump can land directly above the 2-HP Dummy for a 2x DMG Ambush 1-hit kill! Click a blue move tile, then Confirm.",
+                softHighlight: true,
+                cell: new Vector2Int(0, 0),
+                hasSecondCell: true,
+                secondCell: new Vector2Int(0, 2)),
+
+            // Still Instant 7 after MoveUsed: Per-Instant Limit & Step Debt
+            Text("Sneaky Steps is now dimmed: each skill has a per-instant use limit (1 use per Instant).", "Skills"),
+            Text("The gold +2 next to your unit is Step Debt. Acting adds Steps that tick down once the Instant ends.", "PlayerUnit0_StepPlate"),
+            WaitEvent(PlotEventIds.WaitPressed, "The Dummy is still out of Dagger range. Click Wait to close Instant 7.", softHighlight: true, targetId: "WaitButton"),
 
             // Instant 8 (Recap Ghost)
-            Text("Step Debt ticks down each Instant (2 -> 1).", "PlayerUnit0_StepPlate"),
+            Text("Instant 8: Step Debt ticked down from 2 to 1.", "PlayerUnit0_StepPlate"),
             GuidedWait("Click the Clock to reach Instant 9.", "TurnClock"),
 
-            // Phase 3: Free Play Kill with DecisionReactiveCoach (Instant 9+, 1-HP Dummy -> VICTORY!)
-            Text("New Instant: Move limit reset. Leap beside the Dummy and use Dagger Thrust to destroy it!", "Skills"),
+            // Phase 3: Free Play Tactical Finish (Instant 9+, Ambush 2x DMG 1-shot or coached side/blind-spot finish!)
+            Text("Instant 9: Ready again and Move limit reset! Select your Assassin, leap onto the tile directly above the Dummy for a 2x DMG Ambush 1-hit kill (or attack from the side for 1 DMG), and destroy it!", "PlayerUnit0_StepPlate"),
             ReleaseFreePlay()
         });
         plots["C0_S1"] = $"{PlotsDir}/Plot_C0_S1.asset";
@@ -852,10 +883,10 @@ public static class StoryTutorialOverhaulBuilder
         // C0_S2: Skill Timing Lab (Instant / Half-Instant / Non-Instant) vs 3 Moving Tanker-Pattern Dummies + DecisionReactiveCoach
         GetOrCreatePlot("Plot_C0_S2.asset", 0, 2, new List<PlotNode>
         {
-            Text("Next drill: 3 moving Straw Dummies (Tanker move pattern, no attacks). Learn the 3 Skill Timing types."),
-            Text("Instant (Move, Limit Break, Push): resolves right away and the unit stays in the Blue Ready Queue to act again.", "OwnedReadyBar"),
-            Text("Half-Instant (Physician Heal, Triage): resolves right away, then ends that unit's turn for this Instant."),
-            Text("Non-Instant / Delayed (Weapon attacks): locks a tile, ends that unit's turn, and resolves at Instant end - watch if a ready Dummy moves off the tile!"),
+            Text("Next drill: 3 moving Straw Dummies (Tanker move pattern, no attacks). Master the 3 Skill Timing types and watch red Step counters."),
+            Text("Instant (Move, Limit Break, Push): happens right away and the unit stays in the Blue Ready Queue to chain another skill.", "OwnedReadyBar"),
+            Text("Half-Instant (Physician Heal, Triage): happens right away, then ends that unit's turn for this Instant."),
+            Text("Non-Instant (Weapon attacks): locks a tile, ends that unit's turn, and strikes at Instant end - if a Dummy is in the Red Ready Queue, it can walk off your locked tile before the strike lands!", "3"),
             ReleaseFreePlay()
         });
         plots["C0_S2"] = $"{PlotsDir}/Plot_C0_S2.asset";

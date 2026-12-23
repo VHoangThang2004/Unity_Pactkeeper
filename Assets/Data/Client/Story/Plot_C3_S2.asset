@@ -20,7 +20,10 @@ MonoBehaviour:
       fallen.'
     isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -32,7 +35,10 @@ MonoBehaviour:
       the 4-HP Boss Archer.
     isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -43,7 +49,10 @@ MonoBehaviour:
     text: 
     isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0

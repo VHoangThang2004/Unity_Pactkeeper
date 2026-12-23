@@ -40,11 +40,17 @@ public class TutorialSpotlightView : MonoBehaviour
     [SerializeField] private float arrowBobFrequency = 4.6f;
 
     private UnityEngine.UI.Image[] _dimImages;
+    private readonly System.Collections.Generic.List<RectTransform> _extraDimPanels = new();
+    private readonly System.Collections.Generic.List<UnityEngine.UI.Image> _extraDimImages = new();
+    private RectTransform _secondaryFocusFrame;
+    private UnityEngine.UI.Image _secondaryFocusFrameImage;
+    private RectTransform _secondaryPointerArrow;
     private readonly Vector3[] _worldCorners = new Vector3[4];
 
     private bool _isShowing;
     private bool _softDimOnly;
     private bool _hasCurrentHole;
+    private bool _hasSecondaryHole;
     private float _softDimAlpha = 0.35f;
 
     private Vector2 _currentCenter;
@@ -54,18 +60,33 @@ public class TutorialSpotlightView : MonoBehaviour
     private Vector2 _centerVel;
     private Vector2 _sizeVel;
 
+    private Vector2 _currentCenterB;
+    private Vector2 _currentSizeB;
+    private Vector2 _targetCenterB;
+    private Vector2 _targetSizeB;
+    private Vector2 _centerVelB;
+    private Vector2 _sizeVelB;
+
     private float _contractTimer;
 
     public bool IsShowing => _isShowing;
     private bool _showArrowForCurrentTarget = true;
+    private bool _showArrowForSecondaryTarget = true;
 
     public bool IsVisible => _isShowing && gameObject.activeSelf;
+    public bool HasSecondaryHole => _isShowing && _hasSecondaryHole && !_softDimOnly;
 
     public Rect CurrentHoleCanvasRect => new Rect(
         _currentCenter.x - _currentSize.x * 0.5f,
         _currentCenter.y - _currentSize.y * 0.5f,
         _currentSize.x,
         _currentSize.y);
+
+    public Rect SecondaryHoleCanvasRect => new Rect(
+        _currentCenterB.x - _currentSizeB.x * 0.5f,
+        _currentCenterB.y - _currentSizeB.y * 0.5f,
+        _currentSizeB.x,
+        _currentSizeB.y);
 
     private void Awake()
     {
@@ -224,10 +245,13 @@ public class TutorialSpotlightView : MonoBehaviour
 
         _targetCenter = blCenter;
         _targetSize = canvasSize;
+        _hasSecondaryHole = false;
         _isShowing = true;
         _softDimOnly = false;
         _showArrowForCurrentTarget = showArrow;
+        _showArrowForSecondaryTarget = false;
 
+        CollapseExtraDimPanels();
         ApplyDimColor(dimColor);
         SetFrameAndArrowVisible(true);
 
@@ -250,6 +274,217 @@ public class TutorialSpotlightView : MonoBehaviour
     }
 
     /// <summary>
+    /// Focuses TWO undimmed spotlight cutouts simultaneously (e.g. Unit1 portrait in the Blue Ready Queue
+    /// AND the unit's world-space board cell) so players clearly see both ways to select/act.
+    /// </summary>
+    public bool FocusTargetAndWorldCell(TutorialTarget primaryTarget, Vector2Int secondaryCell, Camera fallbackCamera = null, bool instant = false, bool showArrows = true)
+    {
+        if (primaryTarget == null || primaryTarget.RectTransform == null)
+            return FocusWorldCell(secondaryCell, fallbackCamera, instant, showArrows);
+
+        Camera cam = fallbackCamera != null ? fallbackCamera : Camera.main;
+        if (!TryComputeTargetScreenRect(primaryTarget.RectTransform, cam, out Vector2 centerA, out Vector2 sizeA))
+            return FocusWorldCell(secondaryCell, cam, instant, showArrows);
+
+        if (!TryComputeWorldCellScreenRect(secondaryCell, cam, out Vector2 centerB, out Vector2 sizeB))
+        {
+            FocusScreenRect(centerA, sizeA, defaultUiPadding, instant, showArrows);
+            return true;
+        }
+
+        FocusDualScreenRects(centerA, sizeA, defaultUiPadding, centerB, sizeB, defaultCellPadding, instant, showArrows, showArrows);
+        return true;
+    }
+
+    /// <summary>
+    /// Focuses TWO world-space grid cells simultaneously (e.g. two tactical L-jump setup tiles).
+    /// </summary>
+    public bool FocusDualWorldCells(Vector2Int cellA, Vector2Int cellB, Camera cam, bool instant = false, bool showArrows = true)
+    {
+        if (cellA == cellB)
+            return FocusWorldCell(cellA, cam, instant, showArrows);
+
+        if (!TryComputeWorldCellScreenRect(cellA, cam, out Vector2 centerA, out Vector2 sizeA))
+            return false;
+        if (!TryComputeWorldCellScreenRect(cellB, cam, out Vector2 centerB, out Vector2 sizeB))
+        {
+            FocusScreenRect(centerA, sizeA, defaultCellPadding, instant, showArrows);
+            return true;
+        }
+
+        FocusDualScreenRects(centerA, sizeA, defaultCellPadding, centerB, sizeB, defaultCellPadding, instant, showArrows, showArrows);
+        return true;
+    }
+
+    /// <summary>
+    /// Focuses TWO UI TutorialTargets simultaneously.
+    /// </summary>
+    public bool FocusDualTargets(TutorialTarget targetA, TutorialTarget targetB, Camera fallbackCamera = null, bool instant = false, bool showArrows = true)
+    {
+        if (targetA == null || targetA.RectTransform == null)
+            return FocusTarget(targetB, fallbackCamera, null, instant, showArrows);
+        if (targetB == null || targetB.RectTransform == null || targetA == targetB)
+            return FocusTarget(targetA, fallbackCamera, null, instant, showArrows);
+
+        if (!TryComputeTargetScreenRect(targetA.RectTransform, fallbackCamera, out Vector2 centerA, out Vector2 sizeA))
+            return FocusTarget(targetB, fallbackCamera, null, instant, showArrows);
+        if (!TryComputeTargetScreenRect(targetB.RectTransform, fallbackCamera, out Vector2 centerB, out Vector2 sizeB))
+        {
+            FocusScreenRect(centerA, sizeA, defaultUiPadding, instant, showArrows);
+            return true;
+        }
+
+        FocusDualScreenRects(centerA, sizeA, defaultUiPadding, centerB, sizeB, defaultUiPadding, instant, showArrows, showArrows);
+        return true;
+    }
+
+    public void FocusDualScreenRects(
+        Vector2 centerScreenA, Vector2 sizeScreenA, Vector2 paddingA,
+        Vector2 centerScreenB, Vector2 sizeScreenB, Vector2 paddingB,
+        bool instant = false, bool showArrowA = true, bool showArrowB = true)
+    {
+        if (spotlightRoot == null)
+            return;
+
+        if (!gameObject.activeSelf)
+            gameObject.SetActive(true);
+
+        if (!TryScreenRectToCanvasHole(centerScreenA, sizeScreenA, paddingA, out Vector2 blCenterA, out Vector2 canvasSizeA))
+            return;
+        if (!TryScreenRectToCanvasHole(centerScreenB, sizeScreenB, paddingB, out Vector2 blCenterB, out Vector2 canvasSizeB))
+        {
+            FocusScreenRect(centerScreenA, sizeScreenA, paddingA, instant, showArrowA);
+            return;
+        }
+
+        EnsureSecondaryReticleCloned();
+
+        bool wasInactive = !_isShowing || !_hasCurrentHole || _softDimOnly;
+        bool wasSingle = !_hasSecondaryHole;
+
+        _targetCenter = blCenterA;
+        _targetSize = canvasSizeA;
+        _targetCenterB = blCenterB;
+        _targetSizeB = canvasSizeB;
+        _isShowing = true;
+        _softDimOnly = false;
+        _hasSecondaryHole = true;
+        _showArrowForCurrentTarget = showArrowA;
+        _showArrowForSecondaryTarget = showArrowB;
+
+        ApplyDimColor(dimColor);
+        SetFrameAndArrowVisible(true);
+
+        if (wasInactive || instant)
+        {
+            _currentCenter = _targetCenter;
+            _currentSize = _targetSize;
+            _centerVel = Vector2.zero;
+            _sizeVel = Vector2.zero;
+            _hasCurrentHole = true;
+            _contractTimer = instant ? 0f : contractDuration;
+        }
+
+        if (wasInactive || wasSingle || instant)
+        {
+            _currentCenterB = _targetCenterB;
+            _currentSizeB = _targetSizeB;
+            _centerVelB = Vector2.zero;
+            _sizeVelB = Vector2.zero;
+        }
+
+        ApplyGeometryImmediate();
+    }
+
+    private bool TryScreenRectToCanvasHole(Vector2 centerScreen, Vector2 sizeScreen, Vector2 paddingCanvasUnits, out Vector2 blCenter, out Vector2 canvasSize)
+    {
+        blCenter = Vector2.zero;
+        canvasSize = Vector2.zero;
+        if (spotlightRoot == null)
+            return false;
+
+        Camera uiCam = (rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            ? rootCanvas.worldCamera
+            : null;
+
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(spotlightRoot, centerScreen, uiCam, out Vector2 localCenter))
+            return false;
+
+        Rect rootRect = spotlightRoot.rect;
+        blCenter = localCenter + new Vector2(rootRect.width * 0.5f, rootRect.height * 0.5f);
+
+        float scaleX = spotlightRoot.lossyScale.x > 0.0001f ? spotlightRoot.lossyScale.x : 1f;
+        float scaleY = spotlightRoot.lossyScale.y > 0.0001f ? spotlightRoot.lossyScale.y : 1f;
+        canvasSize = new Vector2(
+            Mathf.Max(20f, sizeScreen.x / scaleX) + paddingCanvasUnits.x * 2f,
+            Mathf.Max(20f, sizeScreen.y / scaleY) + paddingCanvasUnits.y * 2f);
+
+        canvasSize.x = Mathf.Min(canvasSize.x, rootRect.width - 8f);
+        canvasSize.y = Mathf.Min(canvasSize.y, rootRect.height - 8f);
+        return true;
+    }
+
+    private void EnsureSecondaryReticleCloned()
+    {
+        if (spotlightRoot == null)
+            return;
+
+        if (_secondaryFocusFrame == null && focusFrame != null)
+        {
+            _secondaryFocusFrame = Instantiate(focusFrame, spotlightRoot);
+            _secondaryFocusFrame.name = "FocusFrame_Secondary";
+            _secondaryFocusFrameImage = _secondaryFocusFrame.GetComponent<UnityEngine.UI.Image>();
+            foreach (var g in _secondaryFocusFrame.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+                g.raycastTarget = false;
+        }
+
+        if (_secondaryPointerArrow == null && pointerArrow != null)
+        {
+            _secondaryPointerArrow = Instantiate(pointerArrow, spotlightRoot);
+            _secondaryPointerArrow.name = "PointerArrow_Secondary";
+            foreach (var g in _secondaryPointerArrow.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+                g.raycastTarget = false;
+        }
+    }
+
+    private RectTransform GetDimPanelAt(int index)
+    {
+        if (index == 0) return dimTop;
+        if (index == 1) return dimBottom;
+        if (index == 2) return dimLeft;
+        if (index == 3) return dimRight;
+
+        int extraIdx = index - 4;
+        while (_extraDimPanels.Count <= extraIdx)
+        {
+            if (dimTop == null || spotlightRoot == null)
+                return null;
+            RectTransform clone = Instantiate(dimTop, spotlightRoot);
+            clone.name = $"DimStrip_Extra_{_extraDimPanels.Count}";
+            clone.SetAsFirstSibling(); // always behind focusFrame & pointerArrow
+            var img = clone.GetComponent<UnityEngine.UI.Image>();
+            if (img != null)
+            {
+                img.raycastTarget = false;
+                img.color = dimColor;
+            }
+            _extraDimPanels.Add(clone);
+            _extraDimImages.Add(img);
+        }
+
+        return _extraDimPanels[extraIdx];
+    }
+
+    private void CollapseExtraDimPanels(int fromExtraIndex = 0)
+    {
+        for (int i = fromExtraIndex; i < _extraDimPanels.Count; i++)
+        {
+            if (_extraDimPanels[i] != null)
+                SetPanelRect(_extraDimPanels[i], 0f, 0f, 0f, 0f);
+        }
+    }
+
+    /// <summary>
     /// Shows only a gentle full-screen translucent dim (no hole, no frame, no arrow) for pure dialogue nodes.
     /// </summary>
     public void SetSoftDimOnly(float alpha = 0.34f)
@@ -261,7 +496,9 @@ public class TutorialSpotlightView : MonoBehaviour
         _softDimOnly = true;
         _softDimAlpha = Mathf.Clamp01(alpha);
         _hasCurrentHole = false;
+        _hasSecondaryHole = false;
 
+        CollapseExtraDimPanels();
         Color c = dimColor;
         c.a = _softDimAlpha;
         ApplyDimColor(c);
@@ -273,6 +510,7 @@ public class TutorialSpotlightView : MonoBehaviour
     {
         _isShowing = false;
         _softDimOnly = false;
+        _hasSecondaryHole = false;
         if (!gameObject.activeInHierarchy)
         {
             _hasCurrentHole = false;
@@ -284,9 +522,11 @@ public class TutorialSpotlightView : MonoBehaviour
     {
         _isShowing = false;
         _hasCurrentHole = false;
+        _hasSecondaryHole = false;
         _softDimOnly = false;
         if (canvasGroup != null)
             canvasGroup.alpha = 0f;
+        CollapseExtraDimPanels();
         SetFrameAndArrowVisible(false);
         if (gameObject.activeSelf)
             gameObject.SetActive(false);
@@ -328,6 +568,11 @@ public class TutorialSpotlightView : MonoBehaviour
         float smooth = Mathf.Max(0.02f, morphSmoothTime);
         _currentCenter = Vector2.SmoothDamp(_currentCenter, _targetCenter, ref _centerVel, smooth, Mathf.Infinity, dt);
         _currentSize = Vector2.SmoothDamp(_currentSize, _targetSize, ref _sizeVel, smooth, Mathf.Infinity, dt);
+        if (_hasSecondaryHole)
+        {
+            _currentCenterB = Vector2.SmoothDamp(_currentCenterB, _targetCenterB, ref _centerVelB, smooth, Mathf.Infinity, dt);
+            _currentSizeB = Vector2.SmoothDamp(_currentSizeB, _targetSizeB, ref _sizeVelB, smooth, Mathf.Infinity, dt);
+        }
 
         if (_contractTimer > 0f)
             _contractTimer = Mathf.Max(0f, _contractTimer - dt);
@@ -374,37 +619,119 @@ public class TutorialSpotlightView : MonoBehaviour
         float yMin = Mathf.Clamp(_currentCenter.y - halfH, 0f, H);
         float yMax = Mathf.Clamp(_currentCenter.y + halfH, 0f, H);
 
-        // Seamless 4-panel partition (zero overlap seams, zero 1px gaps!)
-        SetPanelRect(dimTop,    0f,   yMax, W,                 Mathf.Max(0f, H - yMax));
-        SetPanelRect(dimBottom, 0f,   0f,   W,                 Mathf.Max(0f, yMin));
-        SetPanelRect(dimLeft,   0f,   yMin, Mathf.Max(0f, xMin), Mathf.Max(0f, yMax - yMin));
-        SetPanelRect(dimRight,  xMax, yMin, Mathf.Max(0f, W - xMax), Mathf.Max(0f, yMax - yMin));
+        float breath = Mathf.Sin(Time.unscaledTime * breathFrequency) * breathAmplitude;
 
-        // Breathing 4-corner pixel-art gold reticle hugging the exact hole
+        if (!_hasSecondaryHole)
+        {
+            // Seamless 4-panel partition (zero overlap seams, zero 1px gaps!)
+            SetPanelRect(dimTop,    0f,   yMax, W,                    Mathf.Max(0f, H - yMax));
+            SetPanelRect(dimBottom, 0f,   0f,   W,                    Mathf.Max(0f, yMin));
+            SetPanelRect(dimLeft,   0f,   yMin, Mathf.Max(0f, xMin),  Mathf.Max(0f, yMax - yMin));
+            SetPanelRect(dimRight,  xMax, yMin, Mathf.Max(0f, W - xMax), Mathf.Max(0f, yMax - yMin));
+            CollapseExtraDimPanels();
+
+            PositionReticleAndArrow(focusFrame, focusFrameImage, pointerArrow, xMin, xMax, yMin, yMax, W, H, breath);
+        }
+        else
+        {
+            float halfWB = (_currentSizeB.x * 0.5f) + contractExtra;
+            float halfHB = (_currentSizeB.y * 0.5f) + contractExtra;
+            float bxMin = Mathf.Clamp(_currentCenterB.x - halfWB, 0f, W);
+            float bxMax = Mathf.Clamp(_currentCenterB.x + halfWB, 0f, W);
+            float byMin = Mathf.Clamp(_currentCenterB.y - halfHB, 0f, H);
+            float byMax = Mathf.Clamp(_currentCenterB.y + halfHB, 0f, H);
+
+            // Exact Y-band decomposition for 2 non-blocking cutouts (zero double-darkening seams!)
+            float[] ys = new float[] { 0f, yMin, yMax, byMin, byMax, H };
+            System.Array.Sort(ys);
+
+            int panelIdx = 0;
+            for (int b = 0; b < ys.Length - 1; b++)
+            {
+                float yLo = ys[b];
+                float yHi = ys[b + 1];
+                float bandH = yHi - yLo;
+                if (bandH <= 0.05f) continue;
+
+                float yMid = (yLo + yHi) * 0.5f;
+                bool hasA = (yMid > yMin && yMid < yMax) && (xMax - xMin > 0.05f);
+                bool hasB = (yMid > byMin && yMid < byMax) && (bxMax - bxMin > 0.05f);
+
+                if (!hasA && !hasB)
+                {
+                    SetPanelRect(GetDimPanelAt(panelIdx++), 0f, yLo, W, bandH);
+                }
+                else if (hasA && !hasB)
+                {
+                    if (xMin > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), 0f, yLo, xMin, bandH);
+                    if (W - xMax > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), xMax, yLo, W - xMax, bandH);
+                }
+                else if (!hasA && hasB)
+                {
+                    if (bxMin > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), 0f, yLo, bxMin, bandH);
+                    if (W - bxMax > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), bxMax, yLo, W - bxMax, bandH);
+                }
+                else
+                {
+                    // Both cutouts span this Y-band: sort left-to-right and merge if overlapping horizontally
+                    float firstL = xMin <= bxMin ? xMin : bxMin;
+                    float firstR = xMin <= bxMin ? xMax : bxMax;
+                    float secondL = xMin <= bxMin ? bxMin : xMin;
+                    float secondR = xMin <= bxMin ? bxMax : xMax;
+
+                    if (secondL <= firstR + 0.05f)
+                    {
+                        float mergedR = Mathf.Max(firstR, secondR);
+                        if (firstL > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), 0f, yLo, firstL, bandH);
+                        if (W - mergedR > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), mergedR, yLo, W - mergedR, bandH);
+                    }
+                    else
+                    {
+                        if (firstL > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), 0f, yLo, firstL, bandH);
+                        if (secondL - firstR > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), firstR, yLo, secondL - firstR, bandH);
+                        if (W - secondR > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), secondR, yLo, W - secondR, bandH);
+                    }
+                }
+            }
+
+            // Zero out any unused built-in or extra panels
+            for (int p = panelIdx; p < 4; p++)
+                SetPanelRect(GetDimPanelAt(p), 0f, 0f, 0f, 0f);
+            CollapseExtraDimPanels(Mathf.Max(0, panelIdx - 4));
+
+            PositionReticleAndArrow(focusFrame, focusFrameImage, pointerArrow, xMin, xMax, yMin, yMax, W, H, breath);
+            PositionReticleAndArrow(_secondaryFocusFrame, _secondaryFocusFrameImage, _secondaryPointerArrow, bxMin, bxMax, byMin, byMax, W, H, breath);
+        }
+    }
+
+    private void PositionReticleAndArrow(
+        RectTransform frame,
+        UnityEngine.UI.Image frameImg,
+        RectTransform arrow,
+        float xMin, float xMax, float yMin, float yMax,
+        float W, float H, float breath)
+    {
         float holeW = Mathf.Max(16f, xMax - xMin);
         float holeH = Mathf.Max(16f, yMax - yMin);
         float holeCX = (xMin + xMax) * 0.5f;
         float holeCY = (yMin + yMax) * 0.5f;
 
-        float breath = Mathf.Sin(Time.unscaledTime * breathFrequency) * breathAmplitude;
-
-        if (focusFrame != null)
+        if (frame != null)
         {
-            focusFrame.anchoredPosition = new Vector2(holeCX, holeCY);
-            focusFrame.sizeDelta = new Vector2(holeW + breath * 2f + 6f, holeH + breath * 2f + 6f);
+            frame.anchoredPosition = new Vector2(holeCX, holeCY);
+            frame.sizeDelta = new Vector2(holeW + breath * 2f + 6f, holeH + breath * 2f + 6f);
         }
 
-        if (focusFrameImage != null)
+        if (frameImg != null)
         {
             float pulseAlpha = 0.88f + 0.12f * Mathf.Sin(Time.unscaledTime * breathFrequency);
-            focusFrameImage.color = new Color(1f, 1f, 1f, pulseAlpha);
+            frameImg.color = new Color(1f, 1f, 1f, pulseAlpha);
         }
 
-        // Crisp guiding gold chevron arrow auto-placed on the most spacious side
-        if (pointerArrow != null && pointerArrow.gameObject.activeSelf)
+        if (arrow != null && arrow.gameObject.activeSelf)
         {
             float bob = Mathf.Sin(Time.unscaledTime * arrowBobFrequency) * arrowBobAmplitude;
-            float arrowHalf = Mathf.Max(pointerArrow.sizeDelta.x, pointerArrow.sizeDelta.y) * 0.5f;
+            float arrowHalf = Mathf.Max(arrow.sizeDelta.x, arrow.sizeDelta.y) * 0.5f;
             float offsetDist = arrowGap + arrowHalf + Mathf.Max(0f, breath);
 
             float spaceAbove = H - yMax;
@@ -414,27 +741,23 @@ public class TutorialSpotlightView : MonoBehaviour
 
             if (spaceAbove >= 76f)
             {
-                // Sit above target pointing DOWN (0 deg)
-                pointerArrow.anchoredPosition = new Vector2(holeCX, yMax + offsetDist + bob);
-                pointerArrow.localEulerAngles = Vector3.zero;
+                arrow.anchoredPosition = new Vector2(holeCX, yMax + offsetDist + bob);
+                arrow.localEulerAngles = Vector3.zero;
             }
             else if (spaceBelow >= 76f)
             {
-                // Sit below target pointing UP (180 deg)
-                pointerArrow.anchoredPosition = new Vector2(holeCX, yMin - offsetDist - bob);
-                pointerArrow.localEulerAngles = new Vector3(0f, 0f, 180f);
+                arrow.anchoredPosition = new Vector2(holeCX, yMin - offsetDist - bob);
+                arrow.localEulerAngles = new Vector3(0f, 0f, 180f);
             }
             else if (spaceRight >= spaceLeft)
             {
-                // Sit right of target pointing LEFT (-90 deg)
-                pointerArrow.anchoredPosition = new Vector2(xMax + offsetDist + bob, holeCY);
-                pointerArrow.localEulerAngles = new Vector3(0f, 0f, -90f);
+                arrow.anchoredPosition = new Vector2(xMax + offsetDist + bob, holeCY);
+                arrow.localEulerAngles = new Vector3(0f, 0f, -90f);
             }
             else
             {
-                // Sit left of target pointing RIGHT (90 deg)
-                pointerArrow.anchoredPosition = new Vector2(xMin - offsetDist - bob, holeCY);
-                pointerArrow.localEulerAngles = new Vector3(0f, 0f, 90f);
+                arrow.anchoredPosition = new Vector2(xMin - offsetDist - bob, holeCY);
+                arrow.localEulerAngles = new Vector3(0f, 0f, 90f);
             }
         }
     }
@@ -447,19 +770,32 @@ public class TutorialSpotlightView : MonoBehaviour
         bool arrowVisible = visible && showPointerArrow && _showArrowForCurrentTarget;
         if (pointerArrow != null && pointerArrow.gameObject.activeSelf != arrowVisible)
             pointerArrow.gameObject.SetActive(arrowVisible);
+
+        bool secVisible = visible && _hasSecondaryHole;
+        if (_secondaryFocusFrame != null && _secondaryFocusFrame.gameObject.activeSelf != secVisible)
+            _secondaryFocusFrame.gameObject.SetActive(secVisible);
+
+        bool secArrowVisible = secVisible && showPointerArrow && _showArrowForSecondaryTarget;
+        if (_secondaryPointerArrow != null && _secondaryPointerArrow.gameObject.activeSelf != secArrowVisible)
+            _secondaryPointerArrow.gameObject.SetActive(secArrowVisible);
     }
 
     private void ApplyDimColor(Color color)
     {
         if (_dimImages == null)
             CacheDimImages();
-        if (_dimImages == null)
-            return;
-
-        for (int i = 0; i < _dimImages.Length; i++)
+        if (_dimImages != null)
         {
-            if (_dimImages[i] != null)
-                _dimImages[i].color = color;
+            for (int i = 0; i < _dimImages.Length; i++)
+            {
+                if (_dimImages[i] != null)
+                    _dimImages[i].color = color;
+            }
+        }
+        for (int i = 0; i < _extraDimImages.Count; i++)
+        {
+            if (_extraDimImages[i] != null)
+                _extraDimImages[i].color = color;
         }
     }
 

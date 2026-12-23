@@ -20,7 +20,10 @@ MonoBehaviour:
       instead of spending extra Instants repositioning.'
     isNonBlockingTip: 1
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 4.5

@@ -341,7 +341,7 @@ public class SessionStatsAndStoryTests
                 Assert.AreEqual(8, cfg.playerUnits[0].initialStepOverride, "C0_S1 Assassin starts at initStep=8 (displays 7 at Instant 0, ready at Instant 7).");
                 Assert.AreEqual(1, cfg.aiUnits.Count, "C0_S1 basics drill uses 1 immobile Straw Dummy.");
                 Assert.AreEqual(99, cfg.aiUnits[0].uId, "C0_S1 enemy must be Straw Dummy (uId=99).");
-                Assert.AreEqual(1, cfg.aiUnits[0].maxHP, "C0_S1 Straw Dummy must have 1 HP so first strike finishes the basics drill cleanly.");
+                Assert.AreEqual(2, cfg.aiUnits[0].maxHP, "C0_S1 Straw Dummy must have 2 HP so high-ground Ambush (2x DMG) 1-shots while side hits (1 DMG) teach positioning.");
                 Assert.AreEqual(-1, cfg.aiUnits[0].speed, "C0_S1 Straw Dummy must have speed=-1 (infinite steps).");
                 Assert.AreEqual(0, cfg.challengeRules.maxInstantsLimit, "C0_S1 onboarding must have no timeout fail (maxInstantsLimit=0).");
                 CollectionAssert.AreEqual(new[] { 1, 2 }, cfg.ghostOriginalSteps, "C0_S1 must configure Server Pause Ghosts at original steps [1, 2].");

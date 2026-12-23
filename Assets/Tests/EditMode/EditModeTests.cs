@@ -146,6 +146,21 @@ public class EditModeTests
 
             foreach (var graphic in instance.GetComponentsInChildren<Graphic>(true))
                 Assert.IsFalse(graphic.raycastTarget, $"Graphic '{graphic.name}' must have raycastTarget = false.");
+
+            // Verify dual-hole spotlight (Ready Queue portrait + Board Tile) never blocks raycasts and cleans up on single-hole switch
+            Canvas.ForceUpdateCanvases();
+            instance.FocusDualScreenRects(
+                new Vector2(360f, 980f), new Vector2(84f, 84f), new Vector2(6f, 6f),
+                new Vector2(720f, 600f), new Vector2(80f, 80f), new Vector2(4f, 4f),
+                instant: true);
+            Assert.IsTrue(instance.HasSecondaryHole, "FocusDualScreenRects must activate secondary spotlight cutout.");
+            Assert.Greater(instance.CurrentHoleCanvasRect.width, 20f);
+            Assert.Greater(instance.SecondaryHoleCanvasRect.width, 20f);
+            foreach (var graphic in instance.GetComponentsInChildren<Graphic>(true))
+                Assert.IsFalse(graphic.raycastTarget, $"Cloned dual-spotlight Graphic '{graphic.name}' must have raycastTarget = false.");
+
+            instance.FocusScreenRect(new Vector2(500f, 500f), new Vector2(90f, 90f), new Vector2(6f, 6f), instant: true);
+            Assert.IsFalse(instance.HasSecondaryHole, "Switching back to single-hole FocusScreenRect must deactivate secondary cutout.");
         }
         finally
         {

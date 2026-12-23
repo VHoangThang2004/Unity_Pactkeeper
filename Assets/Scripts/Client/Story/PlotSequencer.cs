@@ -816,8 +816,43 @@ public class PlotSequencer : MonoBehaviour
             matchSession.ownedReadyUnitIds != null &&
             matchSession.ownedReadyUnitIds.Count > 0)
         {
+            bool prevAllow = TutorialContext.AllowGuidedBoardInput;
+            TutorialContext.AllowGuidedBoardInput = true;
             interactionSystem.stateMachine?.GoToUnitSelected(matchSession.ownedReadyUnitIds[0]);
+            TutorialContext.AllowGuidedBoardInput = prevAllow;
         }
+    }
+
+    private bool TryGetPrimaryReadyPlayerUnitCell(out Vector2Int cell)
+    {
+        cell = Vector2Int.zero;
+        if (matchSession == null) return false;
+
+        if (matchSession.ownedReadyUnitIds != null && matchSession.ownedReadyUnitIds.Count > 0)
+        {
+            var readyUnit = matchSession.GetUnitDataById(matchSession.ownedReadyUnitIds[0]);
+            if (readyUnit != null && !readyUnit.IsGhost)
+            {
+                cell = new Vector2Int(readyUnit.CurrentCell.x, readyUnit.CurrentCell.y);
+                return true;
+            }
+        }
+
+        var team = matchSession.GetOwnedTeamData();
+        if (team?.unitIds != null)
+        {
+            for (int i = 0; i < team.unitIds.Count; i++)
+            {
+                var u = matchSession.GetUnitDataById(team.unitIds[i]);
+                if (u != null && !u.IsGhost)
+                {
+                    cell = new Vector2Int(u.CurrentCell.x, u.CurrentCell.y);
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private IEnumerator WaitForReadyTarget(string targetId, float timeout, Action<TutorialTarget> onFound)
@@ -2261,6 +2296,7 @@ public class PlotSequencer : MonoBehaviour
 
         // Open real tactical board & HUD controls cleanly while keeping tutorial plot listening
         TutorialContext.AllowGuidedBoardInput = true;
+        EnsureSpotlight();
         if (blockerPanel != null)
             blockerPanel.SetActive(false);
         if (tutorialButton != null)
@@ -2268,22 +2304,41 @@ public class PlotSequencer : MonoBehaviour
         if (nextButton != null)
             nextButton.gameObject.SetActive(false);
 
-        if (interactionSystem != null &&
-            (interactionSystem.stateMachine?.currentState is LockedInputState ||
-             node.waitEventId == PlotEventIds.WaitPressed))
-            interactionSystem.ForceNoneStateForTutorial();
+        if (interactionSystem != null)
+        {
+            if (interactionSystem.stateMachine?.currentState is LockedInputState ||
+                node.waitEventId == PlotEventIds.WaitPressed ||
+                node.waitEventId == PlotEventIds.UnitSelected)
+            {
+                interactionSystem.ForceNoneStateForTutorial();
+            }
+            else if (interactionSystem.stateMachine?.currentState is UnitSelectedState &&
+                     matchSession != null &&
+                     matchSession.selectedUnitId > 0 &&
+                     matchSession.currentSkillId <= 0)
+            {
+                // Re-enter UnitSelectedState with AllowGuidedBoardInput=true so AutoSelectSkill draws blue Move tiles!
+                interactionSystem.stateMachine.GoToUnitSelected(matchSession.selectedUnitId);
+            }
+        }
 
         TutorialTarget softTarget = null;
         if (node.softHighlightOnly && !string.IsNullOrEmpty(node.tutorialTargetId))
             softTarget = TutorialTargetRegistry.Get(node.tutorialTargetId);
 
+        TutorialTarget secondarySoftTarget = null;
+        if (node.softHighlightOnly && !string.IsNullOrEmpty(node.secondaryTutorialTargetId))
+            secondarySoftTarget = TutorialTargetRegistry.Get(node.secondaryTutorialTargetId);
+
         bool hasSoftCell = node.softHighlightOnly && string.IsNullOrEmpty(node.tutorialTargetId) &&
-                           (node.targetCell.x != 0 || node.targetCell.y != 0 || node.waitEventId == PlotEventIds.MoveUsed || node.waitEventId == PlotEventIds.UnitKilled);
+                           (node.targetCell.x != 0 || node.targetCell.y != 0 || node.hasSecondaryTargetCell || node.waitEventId == PlotEventIds.MoveUsed || node.waitEventId == PlotEventIds.UnitKilled);
 
         if (!string.IsNullOrEmpty(node.text))
         {
             DialogPosition pos = DialogPosition.Top;
-            if (softTarget != null)
+            if (node.waitEventId == PlotEventIds.UnitSelected)
+                pos = DialogPosition.Bottom;
+            else if (softTarget != null)
                 pos = ResolveDialogPositionForTarget(softTarget);
             ShowDialog(node.text, pos, showContinueHint: false);
         }
@@ -2315,19 +2370,88 @@ public class PlotSequencer : MonoBehaviour
             {
                 if (softTarget == null && !string.IsNullOrEmpty(node.tutorialTargetId))
                     softTarget = TutorialTargetRegistry.Get(node.tutorialTargetId);
+                if (secondarySoftTarget == null && !string.IsNullOrEmpty(node.secondaryTutorialTargetId))
+                    secondarySoftTarget = TutorialTargetRegistry.Get(node.secondaryTutorialTargetId);
 
-                if (softTarget != null && softTarget.gameObject.activeInHierarchy)
+                if (node.waitEventId == PlotEventIds.UnitSelected)
                 {
-                    _spotlight.FocusTarget(softTarget, cam);
+                    // Dual-Spotlight BOTH selection methods simultaneously:
+                    //   1) Ready Queue portrait (Unit1)  AND  2) The unit's live board cell!
+                    TutorialTarget rqTarget = softTarget ?? TutorialTargetRegistry.Get("Unit1");
+                    Vector2Int unitCell = node.hasSecondaryTargetCell ? node.secondaryTargetCell : node.targetCell;
+                    if (TryGetPrimaryReadyPlayerUnitCell(out Vector2Int liveCell))
+                        unitCell = liveCell;
+
+                    if (rqTarget != null && rqTarget.gameObject.activeInHierarchy)
+                        _spotlight.FocusTargetAndWorldCell(rqTarget, unitCell, cam);
+                    else
+                        _spotlight.FocusWorldCell(unitCell, cam);
+
+                    if (_dialogBox != null && _dialogBox.IsVisible)
+                        _dialogBox.SetPosition(DialogPosition.Bottom);
+                }
+                else if (node.waitEventId == PlotEventIds.MoveUsed)
+                {
+                    // Reactive 3-State Assistant during open Move step:
+                    //   State A: Unit deselected -> dual-spotlight Ready Queue (Unit1) + Unit board cell!
+                    //   State B: Move tile locked -> spotlight ConfirmButton!
+                    //   State C: Unit selected, choosing tile -> soft-spotlight suggested tactical setup tile(s)!
+                    if (matchSession != null && matchSession.selectedUnitId <= 0)
+                    {
+                        TutorialTarget rqTarget = TutorialTargetRegistry.Get("Unit1");
+                        if (TryGetPrimaryReadyPlayerUnitCell(out Vector2Int liveCell))
+                        {
+                            if (rqTarget != null && rqTarget.gameObject.activeInHierarchy)
+                                _spotlight.FocusTargetAndWorldCell(rqTarget, liveCell, cam);
+                            else
+                                _spotlight.FocusWorldCell(liveCell, cam);
+                        }
+                        if (_dialogBox != null && _dialogBox.IsVisible)
+                            _dialogBox.SetPosition(DialogPosition.Bottom);
+                    }
+                    else if (matchSession != null && matchSession.isTargetLocked)
+                    {
+                        TutorialTarget confirmTarget = TutorialTargetRegistry.Get("ConfirmButton");
+                        if (confirmTarget != null && confirmTarget.gameObject.activeInHierarchy)
+                            _spotlight.FocusTarget(confirmTarget, cam);
+                        if (_dialogBox != null && _dialogBox.IsVisible)
+                            _dialogBox.SetPosition(DialogPosition.Top);
+                    }
+                    else
+                    {
+                        if (_dialogBox != null && _dialogBox.IsVisible)
+                            _dialogBox.SetPosition(DialogPosition.Top);
+
+                        if (node.hasSecondaryTargetCell)
+                            _spotlight.FocusDualWorldCells(node.targetCell, node.secondaryTargetCell, cam);
+                        else if (hasSoftCell)
+                            _spotlight.FocusWorldCell(node.targetCell, cam);
+                    }
+                }
+                else if (softTarget != null && softTarget.gameObject.activeInHierarchy)
+                {
+                    if (secondarySoftTarget != null && secondarySoftTarget.gameObject.activeInHierarchy)
+                        _spotlight.FocusDualTargets(softTarget, secondarySoftTarget, cam);
+                    else if (node.hasSecondaryTargetCell)
+                        _spotlight.FocusTargetAndWorldCell(softTarget, node.secondaryTargetCell, cam);
+                    else
+                        _spotlight.FocusTarget(softTarget, cam);
                 }
                 else if (hasSoftCell)
                 {
-                    var cellUnit = matchSession != null ? matchSession.GetUnitDataAt(new Vector3Int(node.targetCell.x, node.targetCell.y, 0)) : null;
-                    bool allyArrivedForAttack = node.waitEventId == PlotEventIds.UnitDamaged && cellUnit != null && matchSession.IsMyUnit(cellUnit.Id);
-                    if (allyArrivedForAttack)
-                        _spotlight.Hide();
+                    if (node.hasSecondaryTargetCell)
+                    {
+                        _spotlight.FocusDualWorldCells(node.targetCell, node.secondaryTargetCell, cam);
+                    }
                     else
-                        _spotlight.FocusWorldCell(node.targetCell, cam);
+                    {
+                        var cellUnit = matchSession != null ? matchSession.GetUnitDataAt(new Vector3Int(node.targetCell.x, node.targetCell.y, 0)) : null;
+                        bool allyArrivedForAttack = node.waitEventId == PlotEventIds.UnitDamaged && cellUnit != null && matchSession.IsMyUnit(cellUnit.Id);
+                        if (allyArrivedForAttack)
+                            _spotlight.Hide();
+                        else
+                            _spotlight.FocusWorldCell(node.targetCell, cam);
+                    }
                 }
             }
 

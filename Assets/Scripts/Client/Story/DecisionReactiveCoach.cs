@@ -85,6 +85,7 @@ public class DecisionReactiveCoach : MonoBehaviour
         int selectedUnitSP = 0;
         int damagedTargetRemainingHp = -1;
         int damagedTargetMaxHp = -1;
+        bool isBelowEnemyBlindSpot = false;
 
         if (_session != null && evt.UnitId > 0)
         {
@@ -99,6 +100,30 @@ public class DecisionReactiveCoach : MonoBehaviour
             }
         }
 
+        if (_session != null && _chapterId == 0 && _sceneId == 1)
+        {
+            var myTeam = _session.GetOwnedTeamData();
+            var foeTeam = _session.GetEnemyTeamData();
+            if (myTeam?.unitIds != null && foeTeam?.unitIds != null)
+            {
+                for (int i = 0; i < myTeam.unitIds.Count && !isBelowEnemyBlindSpot; i++)
+                {
+                    var ally = _session.GetUnitDataById(myTeam.unitIds[i]);
+                    if (ally == null || ally.IsGhost || ally.UId != 1) continue;
+                    for (int j = 0; j < foeTeam.unitIds.Count; j++)
+                    {
+                        var foe = _session.GetUnitDataById(foeTeam.unitIds[j]);
+                        if (foe == null || foe.IsGhost || foe.CurrentHP <= 0) continue;
+                        if (ally.CurrentCell.x == foe.CurrentCell.x && ally.CurrentCell.y == foe.CurrentCell.y - 1)
+                        {
+                            isBelowEnemyBlindSpot = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
         if (TryEvaluateTip(
             _chapterId,
             _sceneId,
@@ -110,7 +135,8 @@ public class DecisionReactiveCoach : MonoBehaviour
             damagedTargetMaxHp,
             _shownHintKeys,
             out string hintKey,
-            out string tipMessage))
+            out string tipMessage,
+            isBelowEnemyBlindSpot))
         {
             _shownHintKeys.Add(hintKey);
             _sequencer.EnqueueNonBlockingTip(tipMessage, 4.4f);
@@ -133,7 +159,8 @@ public class DecisionReactiveCoach : MonoBehaviour
         int targetMaxHp,
         HashSet<string> shownKeys,
         out string hintKey,
-        out string tipMessage)
+        out string tipMessage,
+        bool isBelowEnemyBlindSpot = false)
     {
         hintKey = null;
         tipMessage = null;
@@ -155,10 +182,24 @@ public class DecisionReactiveCoach : MonoBehaviour
         }
 
         // ---------------------------------------------------------
-        // C0_S1 (Phase 3 - Basic Move + Attack to destroy 1-HP Dummy)
+        // C0_S1 (Phase 3 - Tactical Positioning, Ambush 2x DMG vs 1 DMG Side Hit & Blind Spot)
         // ---------------------------------------------------------
         if (sceneId == 1)
         {
+            if ((evt.EventId == PlotEventIds.MoveUsed || evt.EventId == PlotEventIds.WaitPressed) && isBelowEnemyBlindSpot)
+            {
+                return TryEmit("c0s1_blind_spot",
+                    "Blind spot: Dagger Thrust only strikes Left, Right, or Down - never Up! Use Limit Break (1 SP) or wait 1 turn to leap beside or above the Dummy.",
+                    out hintKey, out tipMessage);
+            }
+
+            if (evt.EventId == PlotEventIds.UnitDamaged && evt.Value == 1 && targetRemainingHp > 0)
+            {
+                return TryEmit("c0s1_side_hit",
+                    "Side attacks deal 1 DMG (1 HP left). Tip: Assassin's Ambush passive deals 2x DMG from the tile directly above - finish the Dummy on your next turn!",
+                    out hintKey, out tipMessage);
+            }
+
             if (evt.EventId == PlotEventIds.SkillLimitReached && unitSP >= 1)
             {
                 return TryEmit("c0s1_limit_break",
@@ -169,7 +210,7 @@ public class DecisionReactiveCoach : MonoBehaviour
             if (evt.EventId == PlotEventIds.WaitPressed && evt.Value > 0)
             {
                 return TryEmit("c0s1_wait_remind",
-                    "Tip: Select your Assassin in the Blue Ready Queue, leap next to the Dummy, and use Dagger Thrust.",
+                    "Tip: Select your Assassin (via board tile or Blue Ready Queue), leap adjacent to the Dummy, and use Dagger Thrust.",
                     out hintKey, out tipMessage);
             }
 

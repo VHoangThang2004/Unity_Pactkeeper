@@ -32,9 +32,14 @@ public class PlotNode
 
     [Header("Target Spotlight (UI or World Target)")]
     public string tutorialTargetId;       // Matches TutorialTarget.targetId (e.g. TurnClock, OwnedReadyBar, PlayerUnit0_StepPlate)
+    [Tooltip("Optional second UI TutorialTarget to spotlight simultaneously alongside tutorialTargetId or targetCell.")]
+    public string secondaryTutorialTargetId;
 
     [Header("World Cell Spotlight")]
     public Vector2Int targetCell;         // World-space grid cell (x, y)
+    [Tooltip("When true, spotlights secondaryTargetCell simultaneously (e.g. Unit1 in Ready Queue + unit's board cell, or 2 tactical move tiles).")]
+    public bool hasSecondaryTargetCell = false;
+    public Vector2Int secondaryTargetCell;
 
     [Header("Event-Driven Control")]
     [Tooltip("Used by WaitForEvent: PlotEventIds value to wait for while the player acts freely (e.g. MoveUsed, WaitPressed, UnitKilled).")]

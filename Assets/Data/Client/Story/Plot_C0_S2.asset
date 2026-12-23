@@ -17,10 +17,13 @@ MonoBehaviour:
   nodes:
   - type: 0
     text: 'Next drill: 3 moving Straw Dummies (Tanker move pattern, no attacks).
-      Learn the 3 Skill Timing types.'
+      Master the 3 Skill Timing types and watch red Step counters.'
     isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -28,11 +31,14 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: 'Instant (Move, Limit Break, Push): resolves right away and the unit stays
-      in the Blue Ready Queue to act again.'
+    text: 'Instant (Move, Limit Break, Push): happens right away and the unit stays
+      in the Blue Ready Queue to chain another skill.'
     isNonBlockingTip: 0
     tutorialTargetId: OwnedReadyBar
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -40,11 +46,14 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: 'Half-Instant (Physician Heal, Triage): resolves right away, then ends
-      that unit''s turn for this Instant.'
+    text: 'Half-Instant (Physician Heal, Triage): happens right away, then ends that
+      unit''s turn for this Instant.'
     isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -52,11 +61,15 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: 'Non-Instant / Delayed (Weapon attacks): locks a tile, ends that unit''s
-      turn, and resolves at Instant end - watch if a ready Dummy moves off the tile!'
+    text: 'Non-Instant (Weapon attacks): locks a tile, ends that unit''s turn, and
+      strikes at Instant end - if a Dummy is in the Red Ready Queue, it can walk
+      off your locked tile before the strike lands!'
     isNonBlockingTip: 0
-    tutorialTargetId: 
+    tutorialTargetId: 3
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -67,7 +80,10 @@ MonoBehaviour:
     text: 
     isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0

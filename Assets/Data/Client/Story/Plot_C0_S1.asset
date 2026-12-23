@@ -19,7 +19,10 @@ MonoBehaviour:
     text: We are at the training yard. Let us get started.
     isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -27,11 +30,15 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Blue = your team (health bar, left Ready Queue, left Eye). Red = enemies
-      (right side).
+    text: Blue represents your side (left Eye, left Ready Queue, blue health bars).
+      Red on the right is the enemy. Both Eyes are closed right now because no unit
+      is ready yet.
     isNonBlockingTip: 0
     tutorialTargetId: YourEye
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -39,11 +46,29 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: The badge number shows Steps left before acting. At 7, this unit is not
+    text: The center Clock shows the current Instant (0). Time only pauses on an
+      Instant when a unit reaches 0 Steps.
+    isNonBlockingTip: 0
+    tutorialTargetId: TurnClock
+    secondaryTutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: Your Assassin's badge shows 7 Steps remaining - still counting down, not
       ready yet.
     isNonBlockingTip: 0
     tutorialTargetId: PlayerUnit0_StepPlate
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -51,10 +76,14 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: The Straw Dummy shows an infinity icon - it never acts. Destroy it to win.
+    text: The 2-HP Straw Dummy shows an infinity icon - it never reaches 0 Steps
+      and never acts.
     isNonBlockingTip: 0
     tutorialTargetId: EnemyUnit0_StepPlate
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -65,7 +94,10 @@ MonoBehaviour:
     text: Time is paused at Instant 0. Click the Clock to advance 1 Instant.
     isNonBlockingTip: 0
     tutorialTargetId: TurnClock
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -73,10 +105,14 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Each flowing Instant subtracts 1 Step from all active units (7 -> 6).
+    text: 'Instant 1: 1 Instant passed, so your Assassin ticked down from 7 to 6
+      Steps - still not ready.'
     isNonBlockingTip: 0
     tutorialTargetId: PlayerUnit0_StepPlate
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -84,10 +120,13 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 11
-    text: Click the Clock again to let time flow until your unit reaches 0 Steps.
+    text: Click the Clock again to let time flow until your Assassin reaches 0 Steps.
     isNonBlockingTip: 0
     tutorialTargetId: TurnClock
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -95,11 +134,29 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: 'Instant 7: Step reached 0. Ready allies appear in the Blue Ready Queue
-      with a gold alarm.'
+    text: 'Instant 7: The Blue Eye opens and the Clock hand points left - it is now
+      your turn!'
+    isNonBlockingTip: 0
+    tutorialTargetId: YourEye
+    secondaryTutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: 'Look at the Blue Ready Queue: portraits here show every ally currently
+      at 0 Steps waiting for orders.'
     isNonBlockingTip: 0
     tutorialTargetId: OwnedReadyBar
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -107,11 +164,14 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: '4 Skill Slots: Move (Instant, 0 SP) | Weapon (Delayed, ends turn) | Class
-      (costs SP) | Passive (auto).'
+    text: 'Look at your Assassin''s health bar too: the number badge turned into
+      a small gold clock, showing this unit is Ready.'
     isNonBlockingTip: 0
-    tutorialTargetId: Skills
+    tutorialTargetId: PlayerUnit0_StepPlate
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -119,11 +179,46 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 12
-    text: Select your Assassin and use Sneaky Steps (L-shape Move) to leap closer
-      to the Dummy.
+    text: '2 ways to select a ready unit: click the unit directly on its board tile,
+      OR click its portrait in the Blue Ready Queue. Select your Assassin now.'
+    isNonBlockingTip: 0
+    tutorialTargetId: Unit1
+    secondaryTutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 1
+    secondaryTargetCell: {x: -2, y: 1}
+    waitEventId: UnitSelected
+    softHighlightOnly: 1
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: '4 Skill Slots: Sneaky Steps (blue L-shape leaps, Instant) | Dagger Thrust
+      (strikes Left, Right, or Down - never Up) | Limit Break (1 SP, resets Move)
+      | Ambush Passive (2x DMG from the tile directly above).'
+    isNonBlockingTip: 0
+    tutorialTargetId: Skills
+    secondaryTutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: Why leap toward the center? From there, your next L-jump can land directly
+      above the 2-HP Dummy for a 2x DMG Ambush 1-hit kill! Click a blue move tile,
+      then Confirm.
     isNonBlockingTip: 0
     tutorialTargetId: 
-    targetCell: {x: -1, y: -1}
+    secondaryTutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 1
+    secondaryTargetCell: {x: 0, y: 2}
     waitEventId: MoveUsed
     softHighlightOnly: 1
     delay: 0
@@ -132,10 +227,13 @@ MonoBehaviour:
     slideSprite: {fileID: 0}
   - type: 0
     text: 'Sneaky Steps is now dimmed: each skill has a per-instant use limit (1
-      per Instant).'
+      use per Instant).'
     isNonBlockingTip: 0
     tutorialTargetId: Skills
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -143,11 +241,14 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Gold +2 is Step Debt. Acting adds Steps that you must wait out before acting
-      again.
+    text: The gold +2 next to your unit is Step Debt. Acting adds Steps that tick
+      down once the Instant ends.
     isNonBlockingTip: 0
     tutorialTargetId: PlayerUnit0_StepPlate
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -155,10 +256,13 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 12
-    text: No targets are in attack range. Click Wait to end Instant 7.
+    text: The Dummy is still out of Dagger range. Click Wait to close Instant 7.
     isNonBlockingTip: 0
     tutorialTargetId: WaitButton
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: WaitPressed
     softHighlightOnly: 1
     delay: 0
@@ -166,10 +270,13 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Step Debt ticks down each Instant (2 -> 1).
+    text: 'Instant 8: Step Debt ticked down from 2 to 1.'
     isNonBlockingTip: 0
     tutorialTargetId: PlayerUnit0_StepPlate
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -180,7 +287,10 @@ MonoBehaviour:
     text: Click the Clock to reach Instant 9.
     isNonBlockingTip: 0
     tutorialTargetId: TurnClock
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -188,11 +298,15 @@ MonoBehaviour:
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: 'New Instant: Move limit reset. Leap beside the Dummy and use Dagger Thrust
-      to destroy it!'
+    text: 'Instant 9: Ready again and Move limit reset! Select your Assassin, leap
+      onto the tile directly above the Dummy for a 2x DMG Ambush 1-hit kill (or attack
+      from the side for 1 DMG), and destroy it!'
     isNonBlockingTip: 0
-    tutorialTargetId: Skills
+    tutorialTargetId: PlayerUnit0_StepPlate
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0
@@ -203,7 +317,10 @@ MonoBehaviour:
     text: 
     isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
     targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
     waitEventId: 
     softHighlightOnly: 0
     delay: 0

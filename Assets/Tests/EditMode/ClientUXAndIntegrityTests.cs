@@ -545,11 +545,31 @@ public class ClientUXAndIntegrityTests
 
         var shown = new HashSet<string>();
 
-        // 1. C0_S1: Clicking dimmed Move with >= 1 SP prompts Limit Break (one-shot only)
+        // 1. C0_S1: Side hit (1 DMG on 2-HP Dummy), blind-spot below Dummy, and Limit Break coaching (one-shot only)
+        bool emittedSide = DecisionReactiveCoach.TryEvaluateTip(
+            0, 1,
+            new PlotEvent { EventId = PlotEventIds.UnitDamaged, Value = 1 },
+            unitUId: 99, isEnemyUnit: true, unitSP: 0, targetRemainingHp: 1, targetMaxHp: 2,
+            shown, out string kSide, out string mSide);
+        Assert.IsTrue(emittedSide);
+        Assert.AreEqual("c0s1_side_hit", kSide);
+        StringAssert.Contains("Ambush", mSide);
+        shown.Add(kSide);
+
+        bool emittedBlind = DecisionReactiveCoach.TryEvaluateTip(
+            0, 1,
+            new PlotEvent { EventId = PlotEventIds.MoveUsed, SkillId = 1001 },
+            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 3, targetMaxHp: 3,
+            shown, out string kBlind, out string mBlind, isBelowEnemyBlindSpot: true);
+        Assert.IsTrue(emittedBlind);
+        Assert.AreEqual("c0s1_blind_spot", kBlind);
+        StringAssert.Contains("never Up", mBlind);
+        shown.Add(kBlind);
+
         bool emittedLb = DecisionReactiveCoach.TryEvaluateTip(
             0, 1,
             new PlotEvent { EventId = PlotEventIds.SkillLimitReached, SkillId = 1001 },
-            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 1, targetMaxHp: 1,
+            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 2, targetMaxHp: 2,
             shown, out string kLb, out string mLb);
         Assert.IsTrue(emittedLb);
         Assert.AreEqual("c0s1_limit_break", kLb);
@@ -559,7 +579,7 @@ public class ClientUXAndIntegrityTests
         bool repeatLb = DecisionReactiveCoach.TryEvaluateTip(
             0, 1,
             new PlotEvent { EventId = PlotEventIds.SkillLimitReached, SkillId = 1001 },
-            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 1, targetMaxHp: 1,
+            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 2, targetMaxHp: 2,
             shown, out _, out _);
         Assert.IsFalse(repeatLb, "One-shot coaching tip must not repeat after being shown.");
 
