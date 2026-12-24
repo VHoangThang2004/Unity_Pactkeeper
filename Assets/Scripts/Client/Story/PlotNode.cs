@@ -12,9 +12,8 @@ public enum PlotNodeType
     InspectCellClick,   // Highlight a world-space grid cell, fires HandleTileClick and advances immediately
     GuidedDrag,         // Highlight a draggable UI target, player starts dragging to advance
     GuidedDrop,         // Highlight a drop destination UI target, player drops dragged item to advance
-    ReleaseToFreePlay,  // End guided tutorial blocking and hand control to free tactical combat
-    GuidedWaitAdvance,  // Highlight TurnClock / UI target, player clicks -> sends real Server Wait -> flows to next Ghost or Real Paused Instant
-    WaitForEvent,       // Unlock real tactical control (with optional non-blocking soft spotlight) until waitEventId fires
+    ReleaseToFreePlay = 10, // End guided tutorial blocking and hand control to free tactical combat
+    WaitForEvent = 12,      // Unlock real tactical control (with optional non-blocking soft spotlight) until waitEventId fires
 }
 
 [System.Serializable]

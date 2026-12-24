@@ -182,35 +182,42 @@ public class DecisionReactiveCoach : MonoBehaviour
         }
 
         // ---------------------------------------------------------
-        // C0_S1 (Phase 3 - Tactical Positioning, Ambush 2x DMG vs 1 DMG Side Hit & Blind Spot)
+        // C0_S1 (Instant 15 Finisher Puzzle: 3-HP Dummy at 2 HP, < 16 Instants via Move -> Limit Break -> Move -> Ambush 2x DMG)
         // ---------------------------------------------------------
         if (sceneId == 1)
         {
+            if (evt.EventId == PlotEventIds.SkillUsed && evt.SkillId == 3001)
+            {
+                return TryEmit("c0s1_used_limit_break",
+                    "Sneaky Steps reset! Now leap onto the tile directly above the Dummy and strike downward with Dagger Thrust for 2x DMG Ambush!",
+                    out hintKey, out tipMessage);
+            }
+
             if ((evt.EventId == PlotEventIds.MoveUsed || evt.EventId == PlotEventIds.WaitPressed) && isBelowEnemyBlindSpot)
             {
                 return TryEmit("c0s1_blind_spot",
-                    "Blind spot: Dagger Thrust only strikes Left, Right, or Down - never Up! Use Limit Break (1 SP) or wait 1 turn to leap beside or above the Dummy.",
+                    "Blind spot: Dagger Thrust only strikes Left, Right, or Down - never Up! Use Limit Break (1 SP) to leap above the Dummy.",
                     out hintKey, out tipMessage);
             }
 
             if (evt.EventId == PlotEventIds.UnitDamaged && evt.Value == 1 && targetRemainingHp > 0)
             {
                 return TryEmit("c0s1_side_hit",
-                    "Side attacks deal 1 DMG (1 HP left). Tip: Assassin's Ambush passive deals 2x DMG from the tile directly above - finish the Dummy on your next turn!",
+                    "Side attacks deal 1 DMG. Remember: Assassin's Ambush passive deals 2x DMG from the tile directly above!",
                     out hintKey, out tipMessage);
             }
 
-            if (evt.EventId == PlotEventIds.SkillLimitReached && unitSP >= 1)
+            if ((evt.EventId == PlotEventIds.SkillLimitReached || evt.EventId == PlotEventIds.MoveUsed) && unitSP >= 1)
             {
                 return TryEmit("c0s1_limit_break",
-                    "Move limit reached (1/Instant). Use Limit Break (1 SP) if you want an extra leap, or press Wait.",
+                    "1st leap done! Cast Limit Break (1 SP, Instant) to reset Sneaky Steps, then leap onto the tile directly above the Dummy!",
                     out hintKey, out tipMessage);
             }
 
             if (evt.EventId == PlotEventIds.WaitPressed && evt.Value > 0)
             {
                 return TryEmit("c0s1_wait_remind",
-                    "Tip: Select your Assassin (via board tile or Blue Ready Queue), leap adjacent to the Dummy, and use Dagger Thrust.",
+                    "Final Instant! Select your Assassin, use Limit Break + Sneaky Steps to reach the tile above the Dummy, and strike with Dagger Thrust.",
                     out hintKey, out tipMessage);
             }
 

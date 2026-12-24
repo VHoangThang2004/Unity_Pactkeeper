@@ -335,7 +335,7 @@ public class ServerMatchSession : MonoBehaviour
 
         loadouts.Add(encounter.ToAITeamLoadout());
         Debug.Log($"[MatchSession] Story AI team — {encounter.aiUnits.Count} units, " +
-                  $"aiMode={encounter.GetEffectiveAIMode()}");
+                  $"alwaysWait={encounter.alwaysWait}");
 
         return true;
     }
@@ -689,7 +689,7 @@ public class ServerMatchSession : MonoBehaviour
     }
     public UnitData GetUnitAt(Vector3Int cell)
     {
-        return units.Find(u => !u.IsGhost && u.CurrentCell.x == cell.x && u.CurrentCell.y == cell.y);
+        return units.Find(u => u.CurrentCell.x == cell.x && u.CurrentCell.y == cell.y);
     }
     public List<UnitData> GetUnitsAt(List<Vector3Int> cells)
     {
@@ -723,7 +723,7 @@ public class ServerMatchSession : MonoBehaviour
         var occupied = new HashSet<Vector3Int>();
         foreach (var u in units)
         {
-            if (u.Id != excludeUnitId && !u.IsGhost)
+            if (u.Id != excludeUnitId)
                 occupied.Add(u.CurrentCell);
         }
         return occupied;

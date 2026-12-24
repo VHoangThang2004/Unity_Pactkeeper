@@ -239,7 +239,7 @@ public class PlayModeTests
 
             var warrior = new UnitData { Id = 1, UId = 3, CurrentHP = 3, MaxHP = 3, CurrentStep = 9, CurrentCell = new Vector3Int(-2, 0, 0) };
             var ghost = new UnitData { Id = 2, UId = UnitData.GhostUId, CurrentHP = 1, MaxHP = 1, CurrentStep = 0, CurrentCell = new Vector3Int(-999, -999, 0) };
-            var dummy = new UnitData { Id = 3, UId = 99, CurrentHP = 1, MaxHP = 1, CurrentStep = SpeedConfig.InfiniteStep, CurrentCell = new Vector3Int(1, 0, 0) };
+            var dummy = new UnitData { Id = 3, UId = 99, CurrentHP = 1, MaxHP = 1, CurrentStep = 9999, CurrentCell = new Vector3Int(1, 0, 0) };
 
             session.units = new System.Collections.Generic.List<UnitData> { warrior, ghost, dummy };
             session.teams = new System.Collections.Generic.List<TeamData>

@@ -88,18 +88,16 @@ public class StoryEncounterConfig : ScriptableObject
     public bool waitForClientTutorialComplete = false;
 
     [Header("Tutorial Pause Ghosts (Optional)")]
-    [Tooltip("Server-only invisible Ghost units with these original steps (e.g. [1, 2] pauses at Instant 0 and Instant 1). Client never spawns them or shows them in Ready Queue; each ghost retires after its paused instant ends.")]
-    public List<int> ghostOriginalSteps = new();
-
-    [Tooltip("When true, the first time a player unit finishes a paused instant with step debt >= 2, the server spawns one 1-step Ghost so the very next instant pauses for a Step-Debt countdown recap.")]
-    public bool pauseOneInstantAfterFirstDebt = false;
+    [Tooltip("Server-only invisible Ghost units with these starting steps (e.g. [1, 2, 9] pauses at Clock 0, 1, 8). Client never spawns them or shows them in Ready Queue; once a Ghost reaches 0, it stays in ReadyUnitIds without pausing future instants.")]
+    [UnityEngine.Serialization.FormerlySerializedAs("ghostOriginalSteps")]
+    public List<int> ghostInitialSteps = new();
 
     public StoryAIMode GetEffectiveAIMode()
     {
-        if (aiMode == StoryAIMode.ScriptedThenTactical && scriptedActions != null && scriptedActions.Count > 0)
-            return StoryAIMode.ScriptedThenTactical;
+        if (aiMode != StoryAIMode.AlwaysWait)
+            return aiMode;
 
-        return StoryAIMode.Tactical;
+        return alwaysWait ? StoryAIMode.AlwaysWait : StoryAIMode.Tactical;
     }
 
     public bool HasPresetPlayerLoadout => playerUnits != null && playerUnits.Count > 0;

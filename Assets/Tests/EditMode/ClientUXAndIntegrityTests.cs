@@ -477,7 +477,7 @@ public class ClientUXAndIntegrityTests
         var plate = instance.GetComponentInChildren<StepPlate>(true);
         Assert.IsNotNull(plate, "UnitCanvas.prefab must contain a StepPlate component.");
 
-        plate.Show(SpeedConfig.InfiniteStep, 0, false);
+        plate.Show(9999, 0, false);
         Assert.IsTrue(plate.IsShowingInfinity, "Steps > 100 must render the infinity glyph.");
 
         plate.Show(9, 0, false);
@@ -546,15 +546,15 @@ public class ClientUXAndIntegrityTests
         var shown = new HashSet<string>();
 
         // 1. C0_S1: Side hit (1 DMG on 2-HP Dummy), blind-spot below Dummy, and Limit Break coaching (one-shot only)
-        bool emittedSide = DecisionReactiveCoach.TryEvaluateTip(
+        bool emittedUsedLb = DecisionReactiveCoach.TryEvaluateTip(
             0, 1,
-            new PlotEvent { EventId = PlotEventIds.UnitDamaged, Value = 1 },
-            unitUId: 99, isEnemyUnit: true, unitSP: 0, targetRemainingHp: 1, targetMaxHp: 2,
-            shown, out string kSide, out string mSide);
-        Assert.IsTrue(emittedSide);
-        Assert.AreEqual("c0s1_side_hit", kSide);
-        StringAssert.Contains("Ambush", mSide);
-        shown.Add(kSide);
+            new PlotEvent { EventId = PlotEventIds.SkillUsed, SkillId = 3001 },
+            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 2, targetMaxHp: 3,
+            shown, out string kUsedLb, out string mUsedLb);
+        Assert.IsTrue(emittedUsedLb);
+        Assert.AreEqual("c0s1_used_limit_break", kUsedLb);
+        StringAssert.Contains("Ambush", mUsedLb);
+        shown.Add(kUsedLb);
 
         bool emittedBlind = DecisionReactiveCoach.TryEvaluateTip(
             0, 1,

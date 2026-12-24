@@ -178,17 +178,15 @@ public class ClientVisualController : MonoBehaviour
         int smallest = int.MaxValue;
         foreach (UnitData unit in session.units)
         {
-            if (unit.IsGhost) continue;
             int steps = session.StepsAfterConfirm(unit);
-            if (steps > 0 && steps <= StepPlate.InfiniteStepThreshold) smallest = Mathf.Min(smallest, steps);
+            if (steps > 0) smallest = Mathf.Min(smallest, steps);
         }
 
         foreach (ClientUnit sceneUnit in scene.GetAllSceneUnits())
         {
             if (sceneUnit == null || sceneUnit.StepPlate == null) continue;
             UnitData unit = session.GetUnitDataById(sceneUnit.unitId);
-            int unitSteps = unit != null ? session.StepsAfterConfirm(unit) : -1;
-            sceneUnit.StepPlate.SetNextUp(unit != null && unitSteps > 0 && unitSteps <= StepPlate.InfiniteStepThreshold && unitSteps == smallest);
+            sceneUnit.StepPlate.SetNextUp(unit != null && session.StepsAfterConfirm(unit) == smallest);
         }
     }
 
@@ -578,10 +576,8 @@ public class ClientVisualController : MonoBehaviour
 
         if (lastLog.Contains("paused"))
         {
-            bool leftActs = session.ownedReadyUnitIds.Count > 0;
-            bool rightActs = session.enemyReadyUnitIds.Count > 0;
-            Debug.Log($"Timeline paused, playing eye sequence (leftActs={leftActs}, rightActs={rightActs}, time flowed {fromInstant} → {timeline.currentInstant})");
-            yield return scene.eyesCanvasUI.PlayEyeSequence(leftActs, rightActs, session.IsMyTurn(),
+            Debug.Log($"Timeline paused, playing eye sequence (time flowed {fromInstant} → {timeline.currentInstant})");
+            yield return scene.eyesCanvasUI.PlayEyeSequence(!session.GetOwnedTeamData().isInstantEnded, !session.GetEnemyTeamData().isInstantEnded, session.IsMyTurn(),
                 myInstantStatus, enemyInstantStatus, fromInstant, timeline.currentInstant, OnClockTick);
         }
         else
@@ -644,8 +640,7 @@ public class ClientVisualController : MonoBehaviour
             if (turnClock != null)
             {
                 bool bothDone = session.GetOwnedTeamData()?.isInstantEnded == true && session.GetEnemyTeamData()?.isInstantEnded == true;
-                bool hasRealReady = session.ownedReadyUnitIds.Count > 0 || session.enemyReadyUnitIds.Count > 0;
-                bool someoneDecides = session.Timeline.isPaused && session.InstantsLeftToFlow == 0 && !bothDone && hasRealReady
+                bool someoneDecides = session.Timeline.isPaused && session.InstantsLeftToFlow == 0 && !bothDone
                     && (scene.eyesCanvasUI == null || !scene.eyesCanvasUI.IsPlaying || scene.eyesCanvasUI.TurnCalled);
                 turnClock.Show(session.Timeline.currentInstant - session.InstantsLeftToFlow, session.Timeline.maxInstant,
                     someoneDecides ? session.IsMyTurn() : (bool?)null, busy: session.SyncState != SyncStateValue.Idle);

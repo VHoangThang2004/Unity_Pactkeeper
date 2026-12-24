@@ -146,7 +146,13 @@ public class ServerAIController : MonoBehaviour
 
         StoryAIMode mode = encounterConfig != null
             ? encounterConfig.GetEffectiveAIMode()
-            : StoryAIMode.Tactical;
+            : StoryAIMode.AlwaysWait;
+
+        if (mode == StoryAIMode.AlwaysWait)
+        {
+            SendWait();
+            return;
+        }
 
         int maxActionsBudget = GetMaxActionsForCurrentInstant();
         if (_actionsThisInstant >= maxActionsBudget)
@@ -285,8 +291,6 @@ public class ServerAIController : MonoBehaviour
             if (!session.ReadyUnitIds.Contains(unitId)) continue;
             var unit = session.GetUnitByUnitId(unitId);
             if (unit == null) continue;
-            if (unit.Speed < 0 || unit.CurrentStep >= SpeedConfig.InfiniteStep) continue;
-            if (unit.WeaponSkillId <= 0 && unit.ClassSkillId <= 0 && unit.TrinketSkillId <= 0 && unit.MovementSkillId <= 0) continue;
 
             // Evaluate Weapon, Class, Trinket, and Movement safely (ignoring -1 slots)
             EvaluateSkillSlot(unit, unit.WeaponSkillId, SkillSlot.Weapon, ref bestScore, ref bestUnitId, ref bestSkill, ref bestTarget);

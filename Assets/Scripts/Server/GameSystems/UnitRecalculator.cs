@@ -95,7 +95,6 @@ public static class UnitRecalculator
     {
         foreach (var unit in session.units)
         {
-            if (unit.IsGhost) continue;
             var activeEffects = session.GetUnitActiveEffects(unit.Id);
             Recalculate(unit, activeEffects, session);
             session.SyncEffectViews(unit);

@@ -59,10 +59,10 @@ public class ServerSpawnManager : MonoBehaviour
         if (teamId == 0)
         {
             var encounter = session.GetStoryEncounter();
-            if (encounter?.ghostOriginalSteps != null && encounter.ghostOriginalSteps.Count > 0)
+            if (encounter?.ghostInitialSteps != null && encounter.ghostInitialSteps.Count > 0)
             {
-                for (int i = 0; i < encounter.ghostOriginalSteps.Count; i++)
-                    SpawnGhostUnit(0, encounter.ghostOriginalSteps[i]);
+                for (int i = 0; i < encounter.ghostInitialSteps.Count; i++)
+                    SpawnGhostUnit(0, encounter.ghostInitialSteps[i]);
             }
         }
 
@@ -70,11 +70,11 @@ public class ServerSpawnManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Spawns an invisible server-only Ghost unit that only carries a step countdown so the server
-    /// pauses cleanly at exact instants (e.g. Instant 0, Instant 1, or Step-Debt recap) without altering ClientController.
-    /// ClientSpawner and ReadyQueue ignore UnitData.GhostUId (-999).
+    /// Spawns an invisible server-only Ghost unit with a fixed starting step so the server's native
+    /// UpdateReadyQueue() automatically pauses once when that Ghost reaches 0 Steps.
+    /// Placed off-board at (-999, -999, 0); ClientSpawner and ReadyQueue filter out UnitData.GhostUId (-999).
     /// </summary>
-    public UnitData SpawnGhostUnit(int teamNumber, int originalStep)
+    public UnitData SpawnGhostUnit(int teamNumber, int initialStep)
     {
         TeamData team = session.GetTeamDataByTeamId(teamNumber);
         if (team == null)
@@ -91,11 +91,11 @@ public class ServerSpawnManager : MonoBehaviour
             CurrentHP = 1,
             MaxHP = 1,
             BaseMaxHP = 1,
-            CurrentStep = Mathf.Max(0, originalStep),
+            CurrentStep = Mathf.Max(0, initialStep),
             StepAlt = false,
-            CurrentStepBase = SpeedConfig.InfiniteStep,
-            Speed = -1,
-            BaseSpeed = -1,
+            CurrentStepBase = 9999,
+            Speed = 100,
+            BaseSpeed = 100,
             MaxSkillPoint = 0,
             BaseMaxSkillPoint = 0,
             CurrentSkillPoint = 0,
@@ -112,7 +112,7 @@ public class ServerSpawnManager : MonoBehaviour
 
         team.unitIds.Add(ghost.Id);
         session.units.Add(ghost);
-        Debug.Log($"[SpawnManager] Spawned Pause Ghost Id={ghost.Id} team={teamNumber} originalStep={ghost.CurrentStep}");
+        Debug.Log($"[SpawnManager] Spawned Pause Ghost Id={ghost.Id} team={teamNumber} initialStep={ghost.CurrentStep}");
         return ghost;
     }
 
@@ -133,6 +133,7 @@ public class ServerSpawnManager : MonoBehaviour
 
         Vector2Int stepRange = speedConfig.GetStepRange(loadout.Speed);
         int startingStep = loadout.InitialStepOverride >= 0 ? loadout.InitialStepOverride : stepRange.x;
+        int startingStepBase = startingStep > 100 ? startingStep : stepRange.y;
         int startingHP = loadout.CurrentHP > 0 ? Mathf.Min(loadout.CurrentHP, loadout.MaxHP) : loadout.MaxHP;
         int startingSP = Mathf.Clamp(loadout.CurrentSkillPoint, 0, loadout.MaxSkillPoint);
 
@@ -144,7 +145,7 @@ public class ServerSpawnManager : MonoBehaviour
             CurrentHP = startingHP,
             CurrentStep = startingStep,
             StepAlt = true,
-            CurrentStepBase = stepRange.y,
+            CurrentStepBase = startingStepBase,
             Speed = loadout.Speed,
             MaxHP = loadout.MaxHP,
             MaxSkillPoint = loadout.MaxSkillPoint,

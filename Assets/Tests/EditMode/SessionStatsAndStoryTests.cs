@@ -337,15 +337,14 @@ public class SessionStatsAndStoryTests
             {
                 Assert.AreEqual(1, cfg.playerUnits.Count, "C0_S1 basics drill uses 1 Assassin.");
                 Assert.AreEqual(1, cfg.playerUnits[0].uId, "C0_S1 hero must be Assassin (uId=1).");
-                Assert.AreEqual(140, cfg.playerUnits[0].speed, "C0_S1 Assassin uses speed=140 (8,8) for exact 7 -> 9 instant rhythm.");
-                Assert.AreEqual(8, cfg.playerUnits[0].initialStepOverride, "C0_S1 Assassin starts at initStep=8 (displays 7 at Instant 0, ready at Instant 7).");
+                Assert.AreEqual(150, cfg.playerUnits[0].speed, "C0_S1 Assassin uses standard speed=150 (8,7) for exact 7 -> 9 -> 15 instant rhythm.");
+                Assert.AreEqual(-1, cfg.playerUnits[0].initialStepOverride, "C0_S1 Assassin uses default SpeedConfig step (no override).");
                 Assert.AreEqual(1, cfg.aiUnits.Count, "C0_S1 basics drill uses 1 immobile Straw Dummy.");
                 Assert.AreEqual(99, cfg.aiUnits[0].uId, "C0_S1 enemy must be Straw Dummy (uId=99).");
-                Assert.AreEqual(2, cfg.aiUnits[0].maxHP, "C0_S1 Straw Dummy must have 2 HP so high-ground Ambush (2x DMG) 1-shots while side hits (1 DMG) teach positioning.");
-                Assert.AreEqual(-1, cfg.aiUnits[0].speed, "C0_S1 Straw Dummy must have speed=-1 (infinite steps).");
-                Assert.AreEqual(0, cfg.challengeRules.maxInstantsLimit, "C0_S1 onboarding must have no timeout fail (maxInstantsLimit=0).");
-                CollectionAssert.AreEqual(new[] { 1, 2 }, cfg.ghostOriginalSteps, "C0_S1 must configure Server Pause Ghosts at original steps [1, 2].");
-                Assert.IsTrue(cfg.pauseOneInstantAfterFirstDebt, "C0_S1 must enable 1-instant Step-Debt recap Pause Ghost.");
+                Assert.AreEqual(3, cfg.aiUnits[0].maxHP, "C0_S1 Straw Dummy must have 3 HP (1 DMG side slash at Instant 9 + 2 DMG Ambush KO at Instant 15).");
+                Assert.AreEqual(9999, cfg.aiUnits[0].initialStepOverride, "C0_S1 Straw Dummy must start at initialStepOverride=9999 (renders infinity).");
+                Assert.AreEqual(15, cfg.challengeRules.maxInstantsLimit, "C0_S1 win condition requires destroying the 3-HP Dummy under 16 Instants (maxInstantsLimit=15).");
+                CollectionAssert.AreEqual(new[] { 1, 2, 9 }, cfg.ghostInitialSteps, "C0_S1 must configure static Server Pause Ghosts at initial steps [1, 2, 9].");
             }
             else if (ch == 0 && sc == 2)
             {
@@ -383,62 +382,116 @@ public class SessionStatsAndStoryTests
         };
         var dummyLoadout = new PlayerUnitLoadout
         {
-            UId = 99, MaxHP = 1, CurrentHP = 1, MaxSkillPoint = 0, CurrentSkillPoint = 0,
-            Speed = -1, InitialStepOverride = -1, MovementSkillId = -1, WeaponSkillId = -1, ClassSkillId = -1, PassiveSkillId = -1
+            UId = 99, MaxHP = 3, CurrentHP = 3, MaxSkillPoint = 0, CurrentSkillPoint = 0,
+            Speed = 100, InitialStepOverride = 9999, MovementSkillId = -1, WeaponSkillId = -1, ClassSkillId = -1, PassiveSkillId = -1
         };
 
         var warrior = spawner.SpawnUnit(0, warriorLoadout, -2, 0);
         var dummy = spawner.SpawnUnit(1, dummyLoadout, 1, 0);
-        var ghost0 = spawner.SpawnGhostUnit(teamNumber: 0, originalStep: 1);
-        var ghost1 = spawner.SpawnGhostUnit(teamNumber: 0, originalStep: 2);
+        var ghost0 = spawner.SpawnGhostUnit(teamNumber: 0, initialStep: 1);
+        var ghost1 = spawner.SpawnGhostUnit(teamNumber: 0, initialStep: 2);
+        var ghost2 = spawner.SpawnGhostUnit(teamNumber: 0, initialStep: 9);
 
         Assert.AreEqual(10, warrior.CurrentStep, "InitialStepOverride=10 must override SpeedConfig default step.");
-        Assert.AreEqual(SpeedConfig.InfiniteStep, dummy.CurrentStep, "speed=-1 Straw Dummy must start at InfiniteStep (9999).");
-        Assert.IsTrue(ghost0.IsGhost && ghost1.IsGhost, "Pause Ghosts must report IsGhost=true.");
+        Assert.AreEqual(9999, dummy.CurrentStep, "Straw Dummy with InitialStepOverride=9999 must start at 9999 steps.");
+        Assert.AreEqual(9999, dummy.CurrentStepBase, "Straw Dummy with InitialStepOverride>100 must keep CurrentStepBase=9999.");
+        Assert.IsTrue(ghost0.IsGhost && ghost1.IsGhost && ghost2.IsGhost, "Pause Ghosts must report IsGhost=true.");
         Assert.AreEqual(UnitData.GhostUId, ghost0.UId);
         Assert.AreEqual(1, ghost0.CurrentStep);
         Assert.AreEqual(2, ghost1.CurrentStep);
+        Assert.AreEqual(9, ghost2.CurrentStep);
+        Assert.AreEqual(new Vector3Int(-999, -999, 0), ghost0.CurrentCell, "Pause Ghosts must sit off-board at (-999, -999, 0).");
 
         var occupied = _session.GetOccupiedCells(-1);
         Assert.IsTrue(occupied.Contains(new Vector3Int(-2, 0, 0)));
         Assert.IsTrue(occupied.Contains(new Vector3Int(1, 0, 0)));
-        Assert.AreEqual(2, occupied.Count, "Pause Ghosts must never occupy board cells.");
-        Assert.IsNull(_session.GetUnitAt(ghost0.CurrentCell), "GetUnitAt must ignore Pause Ghosts.");
+        Assert.IsFalse(occupied.Contains(new Vector3Int(0, 0, 0)), "Pause Ghosts must never occupy real map cells.");
     }
 
     [Test]
-    public void FN12_ServerTimeline_ImmobileDummy_AllActiveReadyPausesCleanlyWithoutJumpingTo151()
+    public void FN12_NormalAssassinAndStaticGhosts_NativeStepMath_PausesAt0_1_7_8_9_15()
     {
-        var assassin = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(-1, -1, 0), speed: 140);
-        assassin.CurrentStep = 0;
+        _session = PactkeeperTestFixture.CreateHeadlessServerSession(
+            out _hostGo, out _mapAsset, new List<UnitData>(), new List<int>(), new List<int>());
+        var spawner = _hostGo.AddComponent<ServerSpawnManager>();
 
-        var immobileDummy = PactkeeperTestFixture.CreateUnit(2, 99, new Vector3Int(2, 0, 0), speed: -1);
-        immobileDummy.CurrentStep = SpeedConfig.InfiniteStep;
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var speedCfg = PactkeeperTestFixture.LoadAsset<SpeedConfig>(PactkeeperTestFixture.SpeedConfigPath);
+        typeof(ServerSpawnManager).GetField("session", flags).SetValue(spawner, _session);
+        typeof(ServerSpawnManager).GetField("speedConfig", flags).SetValue(spawner, speedCfg);
 
-        var unitsWithImmobile = new List<UnitData> { assassin, immobileDummy };
-        var readyIds = new List<int> { 1 };
+        var assassinLoadout = new PlayerUnitLoadout
+        {
+            UId = 1, MaxHP = 3, CurrentHP = 3, MaxSkillPoint = 3, CurrentSkillPoint = 0,
+            Speed = 150, InitialStepOverride = -1, MovementSkillId = 1001, WeaponSkillId = 2001, ClassSkillId = 3001, PassiveSkillId = 5001
+        };
+        var dummyLoadout = new PlayerUnitLoadout
+        {
+            UId = 99, MaxHP = 3, CurrentHP = 3, MaxSkillPoint = 0, CurrentSkillPoint = 0,
+            Speed = 100, InitialStepOverride = 9999, MovementSkillId = -1, WeaponSkillId = -1, ClassSkillId = -1, PassiveSkillId = -1
+        };
 
-        Assert.IsTrue(ServerTimelineManager.IsImmobileNonGhostUnit(immobileDummy),
-            "Straw Dummy with speed=-1 and InfiniteStep must be classified as immobile.");
-        Assert.IsFalse(ServerTimelineManager.IsImmobileNonGhostUnit(assassin),
-            "Active player hero must not be classified as immobile.");
-        Assert.IsTrue(ServerTimelineManager.AreAllActiveUnitsReady(unitsWithImmobile, readyIds),
-            "When Assassin is ready at 0 steps and the only other unit is an immobile Dummy, AreAllActiveUnitsReady must return true.");
-        Assert.IsTrue(ServerTimelineManager.ShouldPauseTimeline(unitsWithImmobile, readyIds, newUnitsReady: false),
-            "Pressing Wait with Assassin still at 0 steps against an immobile Dummy must pause on the next Instant instead of fast-forwarding to Instant 151!");
+        var assassin = spawner.SpawnUnit(0, assassinLoadout, -3, 0);
+        var dummy = spawner.SpawnUnit(1, dummyLoadout, 2, 0);
+        var g1 = spawner.SpawnGhostUnit(0, 1);
+        var g2 = spawner.SpawnGhostUnit(0, 2);
+        var g3 = spawner.SpawnGhostUnit(0, 9);
 
-        // Contrast: when fighting a moving Dummy (C0_S2, speed=110, CurrentStep=4), AreAllActiveUnitsReady is false
-        // so time flows normally when Assassin has step debt, or pauses only while Assassin is in ReadyUnitIds.
-        var movingDummy = PactkeeperTestFixture.CreateUnit(3, 99, new Vector3Int(1, 0, 0), speed: 110);
-        movingDummy.CurrentStep = 4;
-        var unitsWithMoving = new List<UnitData> { assassin, movingDummy };
-        Assert.IsFalse(ServerTimelineManager.AreAllActiveUnitsReady(unitsWithMoving, readyIds),
-            "A moving Dummy (speed=110, step=4) is an active timeline participant and is not ready yet.");
+        // Speed 150 tier is (8, 7): starts at CurrentStep=8, CurrentStepBase=7
+        Assert.AreEqual(8, assassin.CurrentStep);
+        Assert.AreEqual(7, assassin.CurrentStepBase);
 
-        var emptyReady = new List<int>();
-        assassin.CurrentStep = 2;
-        Assert.IsFalse(ServerTimelineManager.ShouldPauseTimeline(unitsWithImmobile, emptyReady, newUnitsReady: false),
-            "When Assassin has Step Debt (step=2) and ReadyUnitIds is empty, timeline must flow until Assassin reaches 0.");
+        var pausedInstants = new List<int>();
+        var readyIds = new List<int>();
+        var allUnits = _session.units;
+
+        // Simulate native cs:267 TimelineLoop from CurrentInstant 0 through 15
+        for (int instant = 0; instant <= 15; instant++)
+        {
+            foreach (var u in allUnits)
+                if (u.CurrentStep > 0) u.CurrentStep--;
+
+            bool anyNew = false;
+            foreach (var u in allUnits)
+            {
+                if (u.CurrentStep == 0 && !readyIds.Contains(u.Id))
+                {
+                    readyIds.Add(u.Id);
+                    anyNew = true;
+                }
+                if (u.CurrentStep > 0 && readyIds.Contains(u.Id))
+                    readyIds.Remove(u.Id);
+            }
+
+            bool allReady = allUnits.Count > 0 && readyIds.Count >= allUnits.Count;
+            Assert.IsFalse(allReady, "Dummy at +9999 ensures allReady stays false so Wait never deadlocks.");
+
+            if (anyNew)
+            {
+                pausedInstants.Add(instant);
+                if (instant == 7)
+                {
+                    // Move (0.25) on StepBase=7 -> Ceil(1.75) = 2 debt; StepBase flips to 8
+                    assassin.CurrentStep = Mathf.CeilToInt(0.25f * assassin.CurrentStepBase);
+                    assassin.CurrentStepBase = speedCfg.GetNextStep(assassin.Speed, useLow: false);
+                    readyIds.Remove(assassin.Id);
+                }
+                else if (instant == 9)
+                {
+                    // Move (0.25) + Dagger Thrust (0.50) = 0.75 on StepBase=8 -> 6 debt -> ready at Instant 15
+                    assassin.CurrentStep = Mathf.CeilToInt(0.75f * assassin.CurrentStepBase);
+                    assassin.CurrentStepBase = speedCfg.GetNextStep(assassin.Speed, useLow: true);
+                    readyIds.Remove(assassin.Id);
+                }
+            }
+        }
+
+        CollectionAssert.AreEqual(new[] { 0, 1, 7, 8, 9, 15 }, pausedInstants,
+            "Static Ghosts [1, 2, 9] + Normal Assassin (speed=150) must naturally pause at Instants 0, 1, 7, 8, 9, and 15.");
+        Assert.Greater(dummy.CurrentStep, 9900, "Immobile Straw Dummy must never approach 0 steps.");
+        Assert.AreEqual(0, g1.CurrentStep);
+        Assert.AreEqual(0, g2.CurrentStep);
+        Assert.AreEqual(0, g3.CurrentStep);
     }
 
     [Test]

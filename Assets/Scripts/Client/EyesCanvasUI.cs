@@ -310,18 +310,6 @@ public class EyesCanvasUI : MonoBehaviour
         InstantStatus myInstantStatus = null, InstantStatus enemyInstantStatus = null,
         int fromInstant = -1, int toInstant = -1, System.Action<int> onTick = null)
     {
-        bool anyRealActor = leftActs || rightActs;
-        bool willFlow = turnClock != null && fromInstant >= 0 && toInstant > fromInstant;
-
-        // Ghost-only pause at initial Instant 0 (no real actors, no flow): keep board bright and eyes closed.
-        if (!anyRealActor && !willFlow)
-        {
-            myInstantStatus?.UpdateInstantStatus(false);
-            enemyInstantStatus?.UpdateInstantStatus(false);
-            if (turnClock != null && toInstant >= 0) turnClock.SetInstant(toInstant);
-            yield break;
-        }
-
         IsPlaying = true;
         Debug.Log($"[EyesCanvasUI] Pause sequence: leftActs={leftActs} rightActs={rightActs} leftDecides={leftDecides} flow {fromInstant}→{toInstant}");
 
@@ -336,29 +324,16 @@ public class EyesCanvasUI : MonoBehaviour
             rootCanvasGroup.blocksRaycasts = true;
         }
 
-        if (!anyRealActor)
-        {
-            // Ghost-only step tick (e.g. Instant 0 -> 1 or Step-Debt 9 -> 10):
-            // Flow TurnClock & StepPlates cleanly without surfacing/opening fake eyes!
-            myInstantStatus?.UpdateInstantStatus(false);
-            enemyInstantStatus?.UpdateInstantStatus(false);
-            yield return TimeFlow(fromInstant, toInstant, onTick);
-            yield return Land();
-            if (flowed) yield return LiftClock(1f, 0f);
-        }
-        else
-        {
-            yield return BackgroundFades(true);                    // 1. dim, blur the sides
-            yield return TimeFlow(fromInstant, toInstant, onTick); // 2. time flows
-            yield return Land();                                    // 3. land
-            yield return Surface(leftActs, rightActs);              // 4. eyes surface
-            yield return OpenEyes(leftActs, rightActs);             // 5. acting eyes open
-            myInstantStatus?.UpdateInstantStatus(leftActs);
-            enemyInstantStatus?.UpdateInstantStatus(rightActs);
-            yield return TurnCall(leftDecides);                     // 6. turn call (the deciding team always has ready units)
-            if (flowed) StartCoroutine(ClockHome());                // 7. brighten, the clock flies home meanwhile
-            yield return BackgroundFades(false);
-        }
+        yield return BackgroundFades(true);                    // 1. dim, blur the sides
+        yield return TimeFlow(fromInstant, toInstant, onTick); // 2. time flows
+        yield return Land();                                    // 3. land
+        yield return Surface(leftActs, rightActs);              // 4. eyes surface
+        yield return OpenEyes(leftActs, rightActs);             // 5. acting eyes open
+        myInstantStatus?.UpdateInstantStatus(leftActs);
+        enemyInstantStatus?.UpdateInstantStatus(rightActs);
+        yield return TurnCall(leftDecides);                     // 6. turn call (the deciding team always has ready units)
+        if (flowed) StartCoroutine(ClockHome());                // 7. brighten, the clock flies home meanwhile
+        yield return BackgroundFades(false);
 
         HideAll();
         RestoreLayout();

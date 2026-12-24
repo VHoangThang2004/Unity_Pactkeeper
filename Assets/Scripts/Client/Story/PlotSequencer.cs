@@ -934,7 +934,6 @@ public class PlotSequencer : MonoBehaviour
             if (n.type == PlotNodeType.GuidedCellClick ||
                 n.type == PlotNodeType.GuidedRightClick ||
                 n.type == PlotNodeType.GuidedLeftClick ||
-                n.type == PlotNodeType.GuidedWaitAdvance ||
                 n.type == PlotNodeType.WaitForEvent)
                 return true;
         }
@@ -1070,7 +1069,7 @@ public class PlotSequencer : MonoBehaviour
                              (_currentIndex + 1 < plot.nodes.Count) &&
                              (plot.nodes[_currentIndex + 1].type == PlotNodeType.GuidedDrop);
             _currentIndex++;
-            if (!skipDelay && node.type != PlotNodeType.AutoAdvance && node.type != PlotNodeType.WaitForEvent && node.type != PlotNodeType.GuidedWaitAdvance)
+            if (!skipDelay && node.type != PlotNodeType.AutoAdvance && node.type != PlotNodeType.WaitForEvent)
                 yield return new WaitForSeconds(0.15f);
         }
 
@@ -1179,10 +1178,6 @@ public class PlotSequencer : MonoBehaviour
 
             case PlotNodeType.ReleaseToFreePlay:
                 yield return StartCoroutine(RunReleaseToFreePlay(node));
-                break;
-
-            case PlotNodeType.GuidedWaitAdvance:
-                yield return StartCoroutine(RunGuidedWaitAdvance(node));
                 break;
 
             case PlotNodeType.WaitForEvent:
@@ -1373,7 +1368,12 @@ public class PlotSequencer : MonoBehaviour
                     {
                         _tokenAtLastDecision = matchSession.CurrentToken;
                         _resolveCountAtLastDecision = matchSession.CompletedResolveCount;
-                        if (isWaitTarget)
+                        bool closesPlayerInstant = isWaitTarget ||
+                            (isConfirmTarget &&
+                             matchSession.ownedReadyUnitIds != null &&
+                             matchSession.ownedReadyUnitIds.Count <= 1 &&
+                             DecisionReactiveCoach.ClassifySkillTiming(matchSession.currentSkillId) is CoachingSkillTiming.NonInstant or CoachingSkillTiming.HalfInstant);
+                        if (closesPlayerInstant)
                         {
                             _instantAtLastWaitDecision = matchSession.Timeline.currentInstant;
                             _awaitNextPausedInstantAfterWait = true;
@@ -1556,11 +1556,14 @@ public class PlotSequencer : MonoBehaviour
         }
 
         if (interactionSystem != null && interactionSystem.stateMachine != null &&
-            interactionSystem.stateMachine.currentState is not UnitSelectedState &&
+            (interactionSystem.stateMachine.currentState is not UnitSelectedState || (matchSession != null && matchSession.currentSkillId <= 0)) &&
             matchSession != null && matchSession.ownedReadyUnitIds != null && matchSession.ownedReadyUnitIds.Count > 0)
         {
             int uId = matchSession.selectedUnitId != -1 ? matchSession.selectedUnitId : matchSession.ownedReadyUnitIds[0];
+            bool prevAllow = TutorialContext.AllowGuidedBoardInput;
+            TutorialContext.AllowGuidedBoardInput = true;
             interactionSystem.stateMachine.GoToUnitSelected(uId);
+            TutorialContext.AllowGuidedBoardInput = prevAllow;
         }
 
         yield return null;
@@ -1589,7 +1592,10 @@ public class PlotSequencer : MonoBehaviour
                     if (matchSession != null && matchSession.ownedReadyUnitIds != null && matchSession.ownedReadyUnitIds.Count > 0)
                     {
                         int uId = matchSession.selectedUnitId != -1 ? matchSession.selectedUnitId : matchSession.ownedReadyUnitIds[0];
+                        bool prevAllow = TutorialContext.AllowGuidedBoardInput;
+                        TutorialContext.AllowGuidedBoardInput = true;
                         interactionSystem.stateMachine.GoToUnitSelected(uId);
+                        TutorialContext.AllowGuidedBoardInput = prevAllow;
                     }
                     else
                     {
@@ -2198,88 +2204,6 @@ public class PlotSequencer : MonoBehaviour
         }
         Debug.Log("[PlotSequencer] Tutorial released control to free tactical combat vs AI.");
         _onReleasedToFreePlay?.Invoke();
-    }
-
-    // -------------------------------------------------------
-    // GuidedWaitAdvance - Highlight TurnClock/UI, click -> sends real Server Wait -> advances to next Ghost/Real Paused Instant
-    // -------------------------------------------------------
-
-    IEnumerator RunGuidedWaitAdvance(PlotNode node)
-    {
-        EnsureBattleReferences();
-        HideOverlaysKeepBlocker();
-
-        if (blockerPanel != null)
-            blockerPanel.SetActive(true);
-        interactionSystem?.ForceLockedInputState();
-
-        TutorialTarget target = null;
-        if (!string.IsNullOrEmpty(node.tutorialTargetId))
-            yield return StartCoroutine(WaitForReadyTarget(node.tutorialTargetId, node.targetWaitTimeout, t => target = t));
-
-        DialogPosition pos = target != null
-            ? ResolveDialogPositionForTarget(target)
-            : ResolveDefaultDialogPosition();
-
-        if (!string.IsNullOrEmpty(node.text))
-            ShowDialog(node.text, pos, showContinueHint: target == null);
-
-        _waitingForInput = true;
-        UnityEngine.Events.UnityAction onAdvance = () =>
-        {
-            if (!_waitingForInput) return;
-            if (_dialogBox != null && _dialogBox.TryFastForwardTypewriter())
-                return;
-
-            if (matchSession != null)
-            {
-                _tokenAtLastDecision = matchSession.CurrentToken;
-                _resolveCountAtLastDecision = matchSession.CompletedResolveCount;
-                _instantAtLastWaitDecision = matchSession.Timeline.currentInstant;
-                _awaitNextPausedInstantAfterWait = true;
-            }
-
-            if (interactionSystem != null)
-            {
-                interactionSystem.ForceNoneStateForTutorial();
-                interactionSystem.HandleWait();
-                interactionSystem.ForceLockedInputState();
-            }
-
-            _waitingForInput = false;
-        };
-
-        if (target != null)
-        {
-            PositionButtonHighlight(target);
-            var btn = tutorialButton != null ? tutorialButton.GetComponent<Button>() : null;
-            if (btn != null)
-            {
-                btn.onClick.RemoveAllListeners();
-                btn.onClick.AddListener(onAdvance);
-            }
-            BindDialogPanelClick(onAdvance);
-        }
-        else
-        {
-            if (nextButton != null)
-            {
-                nextButton.gameObject.SetActive(true);
-                nextButton.onClick.RemoveAllListeners();
-                nextButton.onClick.AddListener(onAdvance);
-            }
-            BindDialogPanelClick(onAdvance);
-        }
-
-        while (_waitingForInput)
-        {
-            if (target != null)
-                PositionButtonHighlight(target);
-            yield return null;
-        }
-
-        HideOverlaysKeepBlocker();
-        yield return StartCoroutine(WaitForBattleUIStable());
     }
 
     // -------------------------------------------------------

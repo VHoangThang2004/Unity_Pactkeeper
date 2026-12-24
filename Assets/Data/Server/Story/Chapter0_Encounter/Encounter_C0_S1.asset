@@ -26,8 +26,8 @@ MonoBehaviour:
     currentHP: 3
     maxSkillPoint: 3
     currentSkillPoint: 0
-    speed: 140
-    initialStepOverride: 8
+    speed: 150
+    initialStepOverride: -1
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
@@ -40,12 +40,12 @@ MonoBehaviour:
     weaponSkillId: -1
     classSkillId: -1
     trinketSkillId: -1
-    maxHP: 2
-    currentHP: 2
+    maxHP: 3
+    currentHP: 3
     maxSkillPoint: 0
     currentSkillPoint: 0
-    speed: -1
-    initialStepOverride: -1
+    speed: 100
+    initialStepOverride: 9999
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
@@ -56,8 +56,7 @@ MonoBehaviour:
   behaviorProfile: 0
   scriptedActions: []
   challengeRules:
-    maxInstantsLimit: 0
+    maxInstantsLimit: 15
     maxAllyDeathsAllowed: -1
   waitForClientTutorialComplete: 0
-  ghostOriginalSteps: 0100000002000000
-  pauseOneInstantAfterFirstDebt: 1
+  ghostInitialSteps: 010000000200000009000000

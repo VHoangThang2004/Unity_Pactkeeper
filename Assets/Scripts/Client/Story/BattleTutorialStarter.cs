@@ -447,10 +447,11 @@ public class BattleTutorialStarter : MonoBehaviour
             _replayUI.NotifySceneReady();
 
         EnsureObjectivePanelShown();
-        ApplyC0S1ProgressiveHudDimming(chapterId, sceneId);
+        if (_hasPlotSteps)
+            ApplyC0S1ProgressiveHudDimming(chapterId, sceneId);
         CreateDemoSkipButtonIfEligible(chapterId, sceneId);
 
-        if (chapterId == 0 && (sceneId == 1 || sceneId == 2 || sceneId == 3) && sequencer != null)
+        if (_hasPlotSteps && chapterId == 0 && (sceneId == 1 || sceneId == 2 || sceneId == 3) && sequencer != null)
         {
             _reactiveCoach = GetComponent<DecisionReactiveCoach>() ?? gameObject.AddComponent<DecisionReactiveCoach>();
             _reactiveCoach.Configure(controller != null ? controller.session : null, sequencer, chapterId, sceneId);
@@ -1095,7 +1096,7 @@ public class BattleTutorialStarter : MonoBehaviour
         if (ch == 0)
         {
             if (sc == 1)
-                return "Basics Cleared! You learned the battle HUD, Timeline Clock, Movement, Step Debt, and Weapon Attacks.";
+                return "Training Yard Cleared! You destroyed the 3-HP Straw Dummy before Instant 16 using Limit Break and Ambush.";
             if (sc == 2)
                 return "Skill Timing Cleared! You mastered Instant, Half-Instant, and Non-Instant skills against moving Dummies.";
             if (sc == 3)
@@ -1118,7 +1119,7 @@ public class BattleTutorialStarter : MonoBehaviour
         if (ch == 0)
         {
             if (sc == 1)
-                return "Objective: Destroy the Training Dummy.";
+                return "Objective: Destroy the 3-HP Training Dummy before Instant 16 (within 15 Instants).";
             if (sc == 2)
                 return "Objective: Destroy all 3 moving Straw Dummies using Instant, Half-Instant, and Non-Instant skills.";
             if (sc == 3)
