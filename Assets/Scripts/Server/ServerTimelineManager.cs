@@ -217,7 +217,9 @@ public class ServerTimelineManager : MonoBehaviour
 
             // Flowing instants are computed back to back with no broadcast and no delay: the next paused-instant
             // snapshot carries the final state, and the client shows the whole flow as one "time flows" beat.
-            bool allReady = session.units.Count > 0 && session.ReadyUnitIds.Count >= session.units.Count;
+            // Units that never act (training dummies, 9999 Steps) don't count, so a player who waits with a ready unit gets the next pause.
+            int actors = session.units.FindAll(u => u.CurrentStep <= 100).Count;
+            bool allReady = actors > 0 && session.ReadyUnitIds.Count >= actors;
             if (!newUnitsReady && !allReady)
             {
                 session.CurrentInstant++;
@@ -290,6 +292,8 @@ public class ServerTimelineManager : MonoBehaviour
     {
         var allUnits = session.GetAllUnits();
         if (allUnits == null || allUnits.Count == 0) return true;
+        // Puzzle maps with a goal tile have no enemy: only the tile (or losing everyone) ends the battle
+        if (HasGoal) return GoalReached() || CountAliveRealUnits(session.GetTeamDataByTeamId(0)) == 0;
         int firstTeam = -1;
         for (int i = 0; i < allUnits.Count; i++)
         {
@@ -300,6 +304,10 @@ public class ServerTimelineManager : MonoBehaviour
         }
         return true;
     }
+
+    private bool HasGoal => isPvE && session.MapAsset != null && session.MapAsset.HasGoal;
+    private bool GoalReached() => HasGoal && session.units.Exists(u =>
+        !u.IsGhost && session.GetTeamIdByUnitId(u.Id) == 0 && session.MapAsset.IsGoal(u.CurrentCell));
 
     private int CountAliveRealUnits(TeamData team)
     {
@@ -327,6 +335,7 @@ public class ServerTimelineManager : MonoBehaviour
             if (gen != timelineGenerationId) yield break;
             if (!TeamHasReady(0) && !TeamHasReady(1)) yield break;
             if (teams[0].isInstantEnded && teams[1].isInstantEnded) yield break;
+            if (GoalReached()) yield break; // the caller ends the match
             yield return HandleTeamTurn(session.CurrentTeamTurnId, gen);
         }
     }
@@ -1174,7 +1183,7 @@ public class ServerTimelineManager : MonoBehaviour
             if (winCondition == WinCondition.EliminateAll)
             {
                 // PvE: only wins if opponent is fully eliminated
-                if (team1Units == 0 && team0Units > 0)
+                if (team1Units == 0 && team0Units > 0 && (!HasGoal || GoalReached()))
                     winnerId = MatchIdentityRegistry.GetPlayerId(teams[0].clientId);
                 else if (team0Units == 0 && team1Units > 0)
                     winnerId = MatchIdentityRegistry.GetPlayerId(teams[1].clientId);

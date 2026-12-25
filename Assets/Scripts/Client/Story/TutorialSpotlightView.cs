@@ -73,6 +73,17 @@ public class TutorialSpotlightView : MonoBehaviour
     private bool _showArrowForCurrentTarget = true;
     private bool _showArrowForSecondaryTarget = true;
 
+    // Tiles 3, 4... of FocusWorldCells. They don't glide like the first two
+    private readonly System.Collections.Generic.List<Rect> _extraHoles = new();
+    private readonly System.Collections.Generic.List<RectTransform> _extraFrames = new();
+    private readonly System.Collections.Generic.List<Rect> _holes = new();
+    private readonly System.Collections.Generic.List<float> _bandEdges = new();
+
+    private TutorialMouseIcon _mouse;
+
+    /// <summary>The mouse button the player must press on the target. Its picture is shown beside the frame.</summary>
+    public TutorialMouseIcon.Press Press { get; set; }
+
     public bool IsVisible => _isShowing && gameObject.activeSelf;
     public bool HasSecondaryHole => _isShowing && _hasSecondaryHole && !_softDimOnly;
 
@@ -338,6 +349,23 @@ public class TutorialSpotlightView : MonoBehaviour
         return true;
     }
 
+    /// <summary>Focuses any number of world-space grid cells together, without arrows when there are several.</summary>
+    public void FocusWorldCells(System.Collections.Generic.IReadOnlyList<Vector2Int> cells, Camera cam)
+    {
+        if (cells.Count == 1)
+        {
+            FocusWorldCell(cells[0], cam);
+            return;
+        }
+
+        FocusDualWorldCells(cells[0], cells[1], cam, showArrows: false);
+        for (int i = 2; i < cells.Count; i++)
+            if (TryComputeWorldCellScreenRect(cells[i], cam, out Vector2 center, out Vector2 size) &&
+                TryScreenRectToCanvasHole(center, size, defaultCellPadding, out Vector2 holeCenter, out Vector2 holeSize))
+                _extraHoles.Add(new Rect(holeCenter - holeSize * 0.5f, holeSize));
+        ApplyGeometryImmediate();
+    }
+
     public void FocusDualScreenRects(
         Vector2 centerScreenA, Vector2 sizeScreenA, Vector2 paddingA,
         Vector2 centerScreenB, Vector2 sizeScreenB, Vector2 paddingB,
@@ -358,6 +386,7 @@ public class TutorialSpotlightView : MonoBehaviour
         }
 
         EnsureSecondaryReticleCloned();
+        _extraHoles.Clear();
 
         bool wasInactive = !_isShowing || !_hasCurrentHole || _softDimOnly;
         bool wasSingle = !_hasSecondaryHole;
@@ -634,64 +663,39 @@ public class TutorialSpotlightView : MonoBehaviour
         }
         else
         {
-            float halfWB = (_currentSizeB.x * 0.5f) + contractExtra;
-            float halfHB = (_currentSizeB.y * 0.5f) + contractExtra;
-            float bxMin = Mathf.Clamp(_currentCenterB.x - halfWB, 0f, W);
-            float bxMax = Mathf.Clamp(_currentCenterB.x + halfWB, 0f, W);
-            float byMin = Mathf.Clamp(_currentCenterB.y - halfHB, 0f, H);
-            float byMax = Mathf.Clamp(_currentCenterB.y + halfHB, 0f, H);
+            _holes.Clear();
+            _holes.Add(Rect.MinMaxRect(xMin, yMin, xMax, yMax));
+            _holes.Add(ToHole(new Rect(_currentCenterB - _currentSizeB * 0.5f, _currentSizeB), contractExtra, W, H));
+            foreach (Rect extra in _extraHoles)
+                _holes.Add(ToHole(extra, contractExtra, W, H));
 
-            // Exact Y-band decomposition for 2 non-blocking cutouts (zero double-darkening seams!)
-            float[] ys = new float[] { 0f, yMin, yMax, byMin, byMax, H };
-            System.Array.Sort(ys);
+            // Cut the screen into horizontal bands at every hole edge; in a band, darken everything between the holes
+            _bandEdges.Clear();
+            _bandEdges.Add(0f);
+            _bandEdges.Add(H);
+            foreach (Rect hole in _holes)
+            {
+                _bandEdges.Add(hole.yMin);
+                _bandEdges.Add(hole.yMax);
+            }
+            _bandEdges.Sort();
+            _holes.Sort((l, r) => l.xMin.CompareTo(r.xMin));
 
             int panelIdx = 0;
-            for (int b = 0; b < ys.Length - 1; b++)
+            for (int i = 0; i < _bandEdges.Count - 1; i++)
             {
-                float yLo = ys[b];
-                float yHi = ys[b + 1];
-                float bandH = yHi - yLo;
+                float yLo = _bandEdges[i];
+                float bandH = _bandEdges[i + 1] - yLo;
                 if (bandH <= 0.05f) continue;
 
-                float yMid = (yLo + yHi) * 0.5f;
-                bool hasA = (yMid > yMin && yMid < yMax) && (xMax - xMin > 0.05f);
-                bool hasB = (yMid > byMin && yMid < byMax) && (bxMax - bxMin > 0.05f);
-
-                if (!hasA && !hasB)
+                float x = 0f;
+                foreach (Rect hole in _holes)
                 {
-                    SetPanelRect(GetDimPanelAt(panelIdx++), 0f, yLo, W, bandH);
+                    if (hole.yMin > yLo + 0.01f || hole.yMax < yLo + bandH - 0.01f) continue;
+                    if (hole.xMin - x > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), x, yLo, hole.xMin - x, bandH);
+                    x = Mathf.Max(x, hole.xMax);
                 }
-                else if (hasA && !hasB)
-                {
-                    if (xMin > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), 0f, yLo, xMin, bandH);
-                    if (W - xMax > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), xMax, yLo, W - xMax, bandH);
-                }
-                else if (!hasA && hasB)
-                {
-                    if (bxMin > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), 0f, yLo, bxMin, bandH);
-                    if (W - bxMax > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), bxMax, yLo, W - bxMax, bandH);
-                }
-                else
-                {
-                    // Both cutouts span this Y-band: sort left-to-right and merge if overlapping horizontally
-                    float firstL = xMin <= bxMin ? xMin : bxMin;
-                    float firstR = xMin <= bxMin ? xMax : bxMax;
-                    float secondL = xMin <= bxMin ? bxMin : xMin;
-                    float secondR = xMin <= bxMin ? bxMax : xMax;
-
-                    if (secondL <= firstR + 0.05f)
-                    {
-                        float mergedR = Mathf.Max(firstR, secondR);
-                        if (firstL > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), 0f, yLo, firstL, bandH);
-                        if (W - mergedR > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), mergedR, yLo, W - mergedR, bandH);
-                    }
-                    else
-                    {
-                        if (firstL > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), 0f, yLo, firstL, bandH);
-                        if (secondL - firstR > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), firstR, yLo, secondL - firstR, bandH);
-                        if (W - secondR > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), secondR, yLo, W - secondR, bandH);
-                    }
-                }
+                if (W - x > 0.05f) SetPanelRect(GetDimPanelAt(panelIdx++), x, yLo, W - x, bandH);
             }
 
             // Zero out any unused built-in or extra panels
@@ -700,8 +704,47 @@ public class TutorialSpotlightView : MonoBehaviour
             CollapseExtraDimPanels(Mathf.Max(0, panelIdx - 4));
 
             PositionReticleAndArrow(focusFrame, focusFrameImage, pointerArrow, xMin, xMax, yMin, yMax, W, H, breath);
-            PositionReticleAndArrow(_secondaryFocusFrame, _secondaryFocusFrameImage, _secondaryPointerArrow, bxMin, bxMax, byMin, byMax, W, H, breath);
+            Rect b = ToHole(new Rect(_currentCenterB - _currentSizeB * 0.5f, _currentSizeB), contractExtra, W, H);
+            PositionReticleAndArrow(_secondaryFocusFrame, _secondaryFocusFrameImage, _secondaryPointerArrow, b.xMin, b.xMax, b.yMin, b.yMax, W, H, breath);
         }
+
+        for (int i = 0; i < Mathf.Max(_extraHoles.Count, _extraFrames.Count); i++)
+        {
+            if (i == _extraFrames.Count) _extraFrames.Add(Instantiate(focusFrame, spotlightRoot));
+            bool used = _hasSecondaryHole && i < _extraHoles.Count;
+            _extraFrames[i].gameObject.SetActive(used);
+            if (!used) continue;
+            Rect hole = ToHole(_extraHoles[i], contractExtra, W, H);
+            PositionReticleAndArrow(_extraFrames[i], null, null, hole.xMin, hole.xMax, hole.yMin, hole.yMax, W, H, breath);
+        }
+
+        PositionMouse(xMin, xMax, yMin, yMax, W, H);
+    }
+
+    private static Rect ToHole(Rect target, float grow, float W, float H) => Rect.MinMaxRect(
+        Mathf.Clamp(target.xMin - grow, 0f, W), Mathf.Clamp(target.yMin - grow, 0f, H),
+        Mathf.Clamp(target.xMax + grow, 0f, W), Mathf.Clamp(target.yMax + grow, 0f, H));
+
+    // The arrow is above when there is room, else below. The mouse goes on the other side, or beside the frame if it doesn't fit there
+    private void PositionMouse(float xMin, float xMax, float yMin, float yMax, float W, float H)
+    {
+        if (_mouse == null)
+        {
+            if (Press == TutorialMouseIcon.Press.None) return;
+            _mouse = TutorialMouseIcon.Create(spotlightRoot, 3f);
+            var created = (RectTransform)_mouse.transform;
+            created.anchorMin = created.anchorMax = Vector2.zero;
+        }
+        _mouse.Show(Press);
+
+        var rect = (RectTransform)_mouse.transform;
+        float gapX = 20f + rect.sizeDelta.x * 0.5f, gapY = 20f + rect.sizeDelta.y * 0.5f; // room for the glow
+        bool arrowAbove = H - yMax >= 76f;
+        Vector2 at = new Vector2((xMin + xMax) * 0.5f, (yMin + yMax) * 0.5f);
+        if (arrowAbove && yMin >= 2f * gapY) at.y = yMin - gapY;
+        else if (W - xMax >= 2f * gapX) at.x = xMax + gapX;
+        else at.x = xMin - gapX;
+        rect.anchoredPosition = at;
     }
 
     private void PositionReticleAndArrow(
@@ -770,6 +813,14 @@ public class TutorialSpotlightView : MonoBehaviour
         bool arrowVisible = visible && showPointerArrow && _showArrowForCurrentTarget;
         if (pointerArrow != null && pointerArrow.gameObject.activeSelf != arrowVisible)
             pointerArrow.gameObject.SetActive(arrowVisible);
+
+        if (!visible)
+        {
+            foreach (RectTransform frame in _extraFrames)
+                frame.gameObject.SetActive(false);
+            if (_mouse != null)
+                _mouse.Show(TutorialMouseIcon.Press.None);
+        }
 
         bool secVisible = visible && _hasSecondaryHole;
         if (_secondaryFocusFrame != null && _secondaryFocusFrame.gameObject.activeSelf != secVisible)

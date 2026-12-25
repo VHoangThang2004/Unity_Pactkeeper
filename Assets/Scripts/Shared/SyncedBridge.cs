@@ -89,9 +89,9 @@ public class SyncedBridge : NetworkBehaviour
     // -------------------------------------------------------
 
     [ClientRpc]
-    public void PrepInfoClientRpc(string mapId, int teamId, float secondsLeft, bool otherReady, ClientRpcParams clientRpcParams = default)
+    public void PrepInfoClientRpc(string mapId, int teamId, float secondsLeft, bool otherReady, LineupData lineup, ClientRpcParams clientRpcParams = default)
     {
-        client?.OnPrepInfo(mapId, teamId, secondsLeft, otherReady);
+        client?.OnPrepInfo(mapId, teamId, secondsLeft, otherReady, lineup);
     }
 
     [ClientRpc]

@@ -14,46 +14,147 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::PlotConfig
   chapterId: 1
   sceneId: 1
+  goalText: Defeat all enemies
+  missTip: Look at the enemy's Steps before you move next to them.
   nodes:
   - type: 0
-    text: 'Chapter 1-1: Border Patrol. Defeat both enemy units.'
+    text: A real enemy at last, Commander. This one hits back.
     isNonBlockingTip: 0
     tutorialTargetId: 
     secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
     hasSecondaryTargetCell: 0
     secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: 2, y: 0}
     waitEventId: 
     softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Your Warrior starts injured (3/4 HP). Use Paladin's Guard! (1 SP) to protect
-      your frontline while Warrior builds Assault momentum.
+    text: Red Steps belong to the enemy. At 0, they act, just like we do.
     isNonBlockingTip: 0
-    tutorialTargetId: 
+    tutorialTargetId: EnemyUnit0_StepPlate
     secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
     hasSecondaryTargetCell: 0
     secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
     waitEventId: 
     softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
-  - type: 10
+  - type: 0
+    text: So count before you walk up to them. Whoever is ready first swings first.
+    isNonBlockingTip: 0
+    tutorialTargetId: PlayerUnit0_StepPlate
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
     text: 
     isNonBlockingTip: 0
     tutorialTargetId: 
     secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
     hasSecondaryTargetCell: 0
     secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: TimeFlowed
+    softHighlightOnly: 0
+    hintText: Select the Warrior, move, then press Wait.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: When this red eye opens, it's the enemy's turn. No peeking needed, it's
+      right here.
+    isNonBlockingTip: 0
+    tutorialTargetId: EnemyEye
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
     waitEventId: 
     softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: BattleWon
+    softHighlightOnly: 0
+    hintText: Hit when your Steps are lower. Step away when theirs are.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 5
+    text: One down. They looked surprised. I like that look.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 

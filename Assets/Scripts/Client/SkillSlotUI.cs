@@ -124,6 +124,8 @@ public class SkillSlotUI : MonoBehaviour
         EnsureHoverTooltip();
         UnitData unit = session.GetUnitDataById(session.selectedUnitId);
         int skillId = GetSkillId();
+        // Chapter 0 hands out skills one by one: what he doesn't have yet is not shown
+        transform.parent.gameObject.SetActive(skillId > 0 || !TutorialContext.IsGuidedBattleTutorial);
         SkillDefinition skill = skillId > 0 ? scene.skillLibrary.Get(skillId) : null;
         var availability = SkillAvailabilityChecker.Evaluate(session, scene, unit, skillId, slotType);
 
@@ -165,31 +167,16 @@ public class SkillSlotUI : MonoBehaviour
     private static void SetWidth(RectTransform rect, float width) => rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
 
     // The icon with 60% less colour and a little lighter, so it stays readable.
-    // Copied through the graphics card, because icon textures can't be read directly
     private static Sprite Faded(Sprite art)
     {
         if (art == null) return null;
         if (fadedIcons.TryGetValue(art, out Sprite faded) && faded != null) return faded;
 
-        var rt = RenderTexture.GetTemporary(art.texture.width, art.texture.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-        Graphics.Blit(art.texture, rt);
-        var before = RenderTexture.active;
-        RenderTexture.active = rt;
-        var copy = new Texture2D((int)art.rect.width, (int)art.rect.height, TextureFormat.RGBA32, false) { filterMode = art.texture.filterMode };
-        copy.ReadPixels(art.rect, 0, 0, false);
-        RenderTexture.active = before;
-        RenderTexture.ReleaseTemporary(rt);
-
-        var pixels = copy.GetPixels32();
-        for (int i = 0; i < pixels.Length; i++)
+        return fadedIcons[art] = UIBuild.Repaint(art, p =>
         {
-            Color32 p = pixels[i];
             float grey = 0.3f * p.r + 0.59f * p.g + 0.11f * p.b;
             byte Soft(byte c) => (byte)Mathf.Lerp(Mathf.Lerp(c, grey, 0.6f), 150f, 0.3f);
-            pixels[i] = new Color32(Soft(p.r), Soft(p.g), Soft(p.b), p.a);
-        }
-        copy.SetPixels32(pixels);
-        copy.Apply();
-        return fadedIcons[art] = Sprite.Create(copy, new Rect(0, 0, copy.width, copy.height), new Vector2(0.5f, 0.5f), art.pixelsPerUnit);
+            return new Color32(Soft(p.r), Soft(p.g), Soft(p.b), p.a);
+        });
     }
 }

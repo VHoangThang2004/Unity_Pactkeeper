@@ -14,40 +14,68 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::PlotConfig
   chapterId: 0
   sceneId: 4
+  goalText: Reach the marked tile
+  missTip: So close! And still so far. Fewer jumps, Commander.
   nodes:
   - type: 0
-    text: 'The ambush is broken, Varek. Welcome back to the Sanctum - from here, we rebuild our decimated vanguard and prepare to push into the Borderlands.'
+    text: 'Now you can lose, too: if Instant 5 begins and you are not there, it''s
+      over. No tips this time!'
+    isNonBlockingTip: 0
+    tutorialTargetId: GoalPanel
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: 
+    isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
-    delay: 0.3
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: -1, y: -1}
+    waitEventId: BattleWon
+    softHighlightOnly: 0
+    hintText: The nearest tile is not always the fastest way.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
     targetWaitTimeout: 10
-  - type: 0
-    text: 'The Sanctum treasury has granted you 1,600 Starter Gems! Let us visit the Gacha Hall to summon new allies and upgraded armaments.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 0.3
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Click Gacha to enter the Summon Hall.'
-    tutorialTargetId: C0S4_GACHA
-    targetCell: {x: 0, y: 0}
-    delay: 0.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Perform a 10x Summon (1,500 Gems) to recruit a new ally and unlock Tier-2 class weapons with bonus stats!'
-    tutorialTargetId: C0S4_ROLL10
-    targetCell: {x: 0, y: 0}
-    delay: 0.5
-    targetWaitTimeout: 15
-  - type: 1
-    text: 'Magnificent! Druid and Tier-2 gear have joined your roster - weapons like Sharp Dagger (+5 Speed) let units act earlier on the Timeline, while reinforced arms boost HP.'
-    tutorialTargetId: C0S4_CLOSE_RESULT
-    targetCell: {x: 0, y: 0}
-    delay: 0.4
-    targetWaitTimeout: 60
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 5
-    text: 'Now return from the Summon Hall so we can muster your squad in the Unit List!'
-    tutorialTargetId: C0S4_BACK
+    text: The long way was the short one. I knew that. Of course.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
-    delay: 0.5
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}

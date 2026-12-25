@@ -58,12 +58,39 @@ MonoBehaviour:
     m_guid: 15cef65f8a297084f9f7149c5d91a665
   - m_enabled: 1
     m_path: Assets/Scenes/StoryScenes/C0_S4.unity
-    m_guid: 6931be719d0f4a345b40d0873e7cfd85
+    m_guid: 6021e871762fef048a5902e9cc19c559
   - m_enabled: 1
     m_path: Assets/Scenes/StoryScenes/C0_S5.unity
-    m_guid: ab33643473f595d47b3c3253f7924f24
+    m_guid: 6a1f859a04570794d93fd3166043733b
   - m_enabled: 1
     m_path: Assets/Scenes/StoryScenes/C0_S6.unity
+    m_guid: 412d0cdf91511d64c87c49b68525824c
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C0_S7.unity
+    m_guid: efeb99570c1e9e6409db0768057ab593
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C0_S8.unity
+    m_guid: 27003bfd97af3d14ba95e5cae1f95d17
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C0_S9.unity
+    m_guid: ee68ea56dbc5cfb48acca2b0655de1f3
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C0_S10.unity
+    m_guid: 40a929bb0d7de2b4d97a6f4f50cd5d62
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C0_S11.unity
+    m_guid: a0597485bfbebec428329cf0baf72543
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C0_S12.unity
+    m_guid: 5f29e69a12e7ca947aab44a1c09de656
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C0_S13.unity
+    m_guid: 6931be719d0f4a345b40d0873e7cfd85
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C0_S14.unity
+    m_guid: ab33643473f595d47b3c3253f7924f24
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C0_S15.unity
     m_guid: c5c49c460faa667419d31034af0f924e
   - m_enabled: 1
     m_path: Assets/Scenes/StoryScenes/C1_S1.unity
@@ -74,6 +101,12 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/Scenes/StoryScenes/C1_S3.unity
     m_guid: e1000000a1534a51bd4c550000000103
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C1_S4.unity
+    m_guid: a964af7fc520ca64dbae86ce02a96ad7
+  - m_enabled: 1
+    m_path: Assets/Scenes/StoryScenes/C1_S5.unity
+    m_guid: 1d44e71f40da2a546bd8d5f0242e929d
   - m_enabled: 1
     m_path: Assets/Scenes/StoryScenes/C2_S1.unity
     m_guid: e1000000a2514a51bd4c550000000201
@@ -257,7 +290,7 @@ MonoBehaviour:
     - line: '|   loadStoreDebugModeEnabled: 0'
     - line: '|   visionOSBundleVersion: 1.0'
     - line: '|   tvOSBundleVersion: 1.0'
-    - line: '|   bundleVersion: 0.914'
+    - line: '|   bundleVersion: 0.915'
     - line: '|   preloadedAssets:'
     - line: '|   - {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100,
         type: 3}'

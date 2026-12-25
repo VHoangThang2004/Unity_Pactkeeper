@@ -14,46 +14,47 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::PlotConfig
   chapterId: 1
   sceneId: 3
+  goalText: Defeat all enemies
+  missTip: 'Try other tiles: the Tank in the gap, the Archer 2 tiles from whoever
+    walks in.'
   nodes:
-  - type: 0
-    text: 'Chapter 1-3: Bridgehead Clash. Defeat all 3 enemies with at most 1 ally
-      fallen.'
-    isNonBlockingTip: 0
-    tutorialTargetId: 
-    secondaryTutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    hasSecondaryTargetCell: 0
-    secondaryTargetCell: {x: 0, y: 0}
-    waitEventId: 
-    softHighlightOnly: 0
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 0
-    text: Eliminate the 2-HP flankers first, then surround the 4-HP Boss Paladin.
-    isNonBlockingTip: 0
-    tutorialTargetId: 
-    secondaryTutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    hasSecondaryTargetCell: 0
-    secondaryTargetCell: {x: 0, y: 0}
-    waitEventId: 
-    softHighlightOnly: 0
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 10
+  - type: 12
     text: 
     isNonBlockingTip: 0
     tutorialTargetId: 
     secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
     hasSecondaryTargetCell: 0
     secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: BattleWon
+    softHighlightOnly: 0
+    hintText: The Archer hits 2 tiles away in a straight line. Keep the Tank between
+      them and the enemy.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 5
+    text: They ran into the Tank. Twice. Good spot, Commander.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
     waitEventId: 
     softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 

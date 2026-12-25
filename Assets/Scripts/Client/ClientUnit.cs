@@ -92,6 +92,9 @@ public class ClientUnit : MonoBehaviour
         MirrorX(UnitAnimator != null ? UnitAnimator.transform : null);
     }
 
+    /// <summary>A plain picture on the board, without a match (battle setup).</summary>
+    public void ShowAsPreview(bool mine) => Face(mine);
+
     /// <summary>Turns toward a world position; straight up/down keeps the current facing.</summary>
     public void FaceToward(Vector3 worldPos)
     {

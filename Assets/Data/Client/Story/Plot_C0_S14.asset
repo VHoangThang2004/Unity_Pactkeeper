@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d56cce9b854dbe4eb4d220d3699184f, type: 3}
+  m_Name: Plot_C0_S14
+  m_EditorClassIdentifier: Client::PlotConfig
+  chapterId: 0
+  sceneId: 14
+  nodes:
+  - type: 0
+    text: 'Even with the Heavenly Eye, a Pactkeeper cannot march into war with an incomplete formation.'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 3
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'Look at our active Combat Lineup - the ambush left open slots in our vanguard that must be reinforced.'
+    tutorialTargetId: C0S3_0
+    targetCell: {x: 0, y: 0}
+    delay: 3
+    targetWaitTimeout: 10
+  - type: 8
+    text: 'Drag a reserve unit from the roster below to bind them into your active squad.'
+    tutorialTargetId: C0S3_2
+    targetCell: {x: 0, y: 0}
+    delay: 3
+    targetWaitTimeout: 10
+  - type: 9
+    text: 'Drop the unit into the open formation slot to complete our vanguard.'
+    tutorialTargetId: C0S3_1
+    targetCell: {x: 0, y: 0}
+    delay: 3
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'Well formed, Commander. A balanced 5-unit formation is half the victory before the Heavenly Eye even opens.'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 3
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'Now let us inspect a unit''s armaments and combat skills before our campaign begins.'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 3
+    targetWaitTimeout: 10
+  - type: 5
+    text: 
+    tutorialTargetId: C0S3_4
+    targetCell: {x: 0, y: 0}
+    delay: 4
+    targetWaitTimeout: 10

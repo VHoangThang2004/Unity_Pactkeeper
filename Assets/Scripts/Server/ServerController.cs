@@ -176,15 +176,27 @@ public class ServerController : MonoBehaviour, ISyncedBridgeServer
         yield return new WaitUntil(() =>
             NetworkManager.Singleton.ConnectedClientsIds.Count(id => id != NetworkManager.Singleton.LocalClientId) >= humanTeams);
 
-        prepDeadline = Time.time + session.matchConfig.prepDuration;
+        bool lineup = session.LineupEncounter() != null; // story: lent units, and as much time as the player wants
+        prepDeadline = lineup ? float.PositiveInfinity : Time.time + session.matchConfig.prepDuration;
         inPrep = true;
-        Debug.Log($"[ServerController] PrepPhase start — {session.matchConfig.prepDuration}s.");
+        Debug.Log($"[ServerController] PrepPhase start — {(lineup ? "no time limit" : session.matchConfig.prepDuration + "s")}.");
 
-        yield return new WaitUntil(() => readyTeams.Count >= humanTeams || Time.time >= prepDeadline);
+        float alone = 0f;
+        while (readyTeams.Count < humanTeams && Time.time < prepDeadline)
+        {
+            alone = NetworkManager.Singleton.ConnectedClientsIds.Any(id => id != NetworkManager.Singleton.LocalClientId) ? 0f : alone + Time.deltaTime;
+            if (lineup && alone > 60f) // without a time limit nothing else would end this match
+            {
+                yield return StartCoroutine(Shutdown("the player left during setup"));
+                yield return new WaitWhile(() => true);
+            }
+            yield return null;
+        }
 
         inPrep = false;
         Debug.Log($"[ServerController] PrepPhase end — ready={readyTeams.Count}/{humanTeams} timeout={Time.time >= prepDeadline}");
         bridge.PrepEndedClientRpc();
+        if (lineup) yield break; // nothing was saved
 
         // Let in-flight formation/equipment saves land, then pull the edited loadouts
         yield return new WaitForSeconds(2f);
@@ -199,7 +211,7 @@ public class ServerController : MonoBehaviour, ISyncedBridgeServer
         if (teamId < 0) return;
 
         session.SetPlacement(teamId, uIds, spawnIndices);
-        if (ready) readyTeams.Add(teamId);
+        if (ready && session.PrepPlacements[teamId].Count > 0) readyTeams.Add(teamId);
         else readyTeams.Remove(teamId); // the player took it back while time is left
         Debug.Log($"[ServerController] Prep submit team={teamId} units={uIds.Length} ready={ready}");
     }
@@ -210,7 +222,7 @@ public class ServerController : MonoBehaviour, ISyncedBridgeServer
         {
             int teamId = session.TeamIdForPlayer(MatchIdentityRegistry.GetPlayerId(clientId));
             bridge.PrepInfoClientRpc(session.ResolveMapId(), teamId, prepDeadline - Time.time,
-                readyTeams.Any(t => t != teamId),
+                readyTeams.Any(t => t != teamId), session.LineupInfo(),
                 new ClientRpcParams { Send = new ClientRpcSendParams { TargetClientIds = new[] { clientId } } });
             return;
         }
@@ -245,6 +257,12 @@ public class ServerController : MonoBehaviour, ISyncedBridgeServer
     public void HandleForfeit(ulong clientId)
     {
         Debug.Log($"[ServerController] Forfeit requested by clientId={clientId}");
+        if (inPrep && session.LineupEncounter() != null) // no battle to lose yet
+        {
+            bridge.StoryMatchEndedClientRpc(false, "You left before the battle.", 0, 0);
+            backendClient.EndMatch("left during setup");
+            return;
+        }
         timeline?.ForfeitMatch(clientId);
     }
 

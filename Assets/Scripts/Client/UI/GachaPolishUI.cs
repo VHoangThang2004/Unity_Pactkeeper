@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Client-side visual & UX polish controller for 9_Gacha:
 ///   - Restyles the 5 bottom buttons (Pull 1 silver-rimmed, Pull 10 gold-rimmed + "SAVE 100" ribbon,
-///     compact wood/bronze History & Rates, gilded Inspect Unit button) in-place so C0_S4 tutorial targets stay intact
+///     compact wood/bronze History & Rates, gilded Inspect Unit button) in-place so C0_S13 tutorial targets stay intact
 ///   - Soft dark gradient vignette behind featured banner description text
 ///   - Top-corner dark ribbon timer + Pity Counter pill ("Guaranteed Featured: X / 50")
 /// </summary>

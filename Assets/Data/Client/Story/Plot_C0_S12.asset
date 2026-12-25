@@ -1,0 +1,468 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d56cce9b854dbe4eb4d220d3699184f, type: 3}
+  m_Name: Plot_C0_S12
+  m_EditorClassIdentifier: Client::PlotConfig
+  chapterId: 0
+  sceneId: 12
+  goalText: Break the dummy
+  missTip: A hit lands when the Instant ends. Who stands there by then?
+  nodes:
+  - type: 0
+    text: Last lesson, Commander. 3 HP, two units, not much time.
+    isNonBlockingTip: 0
+    tutorialTargetId: GoalPanel
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: He could swing now, but he'd be back at Instant 7. Too late! Let him rest.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 3
+    text: The Assassin can't rest over there. Bring him closer.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 1
+    targetCell: {x: 0, y: 2}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 1
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: ConfirmButton
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 1
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: WaitButton
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: He needs a tile above the dummy. None of these is.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: 2, y: 1}
+    - {x: -1, y: 0}
+    - {x: -2, y: 1}
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: This one is so close! If only the dummy stood one tile further...
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: 2, y: 1}
+    - {x: 2, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 13
+    text: Do you see it too?
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: I see it! Let me try.
+    choiceB: Show me.
+    choiceSkip: 2
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: Bold! If it fails, we start over. Good luck, Commander.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: 2, y: 1}
+    - {x: 2, y: 0}
+    waitEventId: BattleWon
+    softHighlightOnly: 0
+    hintText: Strike the empty tile first, then push the dummy onto it.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 3
+    text: Jump above the empty tile.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 1
+    targetCell: {x: 2, y: 1}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 1
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: ConfirmButton
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 3
+    text: Now strike it. The hit lands when the Instant ends, remember?
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 1
+    targetCell: {x: 2, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 1
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: ConfirmButton
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 6
+    text: Time for a delivery!
+    isNonBlockingTip: 0
+    tutorialTargetId: CSKILL
+    secondaryTutorialTargetId: 
+    selectUId: 3
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 1
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: ConfirmButton
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 3
+    text: 2 damage is waiting there. We need 1 more, so step closer.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 3
+    targetCell: {x: 1, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 1
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: ConfirmButton
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 3
+    text: Now he may swing!
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 3
+    targetCell: {x: 2, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 1
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: ConfirmButton
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: BattleWon
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 5
+    text: Two units, one moment. The dummy never saw it coming. Mostly because it
+      has no eyes.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}

@@ -25,6 +25,9 @@ public static class PlotEventIds
     public const string AllyLowHP           = "AllyLowHP";
     public const string AllyFallen          = "AllyFallen";
     public const string BattleWon           = "BattleWon";
+    public const string TargetAimed         = "TargetAimed";
+    public const string CardClosed          = "CardClosed";
+    public const string PrepShown           = "PrepShown"; // battle setup is open: these lines play before the match
 }
 
 /// <summary>

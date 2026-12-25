@@ -187,8 +187,9 @@ public class SharedCoreAndRegistryTests
         string[] expectedMaps =
         {
             "MD_PVP_001",
-            "MD_PVE_C0S1", "MD_PVE_C0S2", "MD_PVE_C0S3",
-            "MD_PVE_C1S1", "MD_PVE_C1S2", "MD_PVE_C1S3",
+            "MD_PVE_C0S1", "MD_PVE_C0S2", "MD_PVE_C0S3", "MD_PVE_C0S4", "MD_PVE_C0S5", "MD_PVE_C0S6",
+            "MD_PVE_C0S7", "MD_PVE_C0S8", "MD_PVE_C0S9", "MD_PVE_C0S10", "MD_PVE_C0S11", "MD_PVE_C0S12",
+            "MD_PVE_C1S1", "MD_PVE_C1S2", "MD_PVE_C1S3", "MD_PVE_C1S4", "MD_PVE_C1S5",
             "MD_PVE_C2S1", "MD_PVE_C2S2",
             "MD_PVE_C3S1", "MD_PVE_C3S2",
             "MD_PVE_C4S1"

@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d56cce9b854dbe4eb4d220d3699184f, type: 3}
+  m_Name: Plot_C0_S13
+  m_EditorClassIdentifier: Client::PlotConfig
+  chapterId: 0
+  sceneId: 13
+  nodes:
+  - type: 0
+    text: 'Training is over, Commander. Welcome back to the Sanctum - from here, we rebuild our decimated vanguard and prepare to push into the Borderlands.'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0.3
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'The Sanctum treasury has granted you 1,600 Starter Gems! Let us visit the Gacha Hall to summon new allies and upgraded armaments.'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0.3
+    targetWaitTimeout: 10
+  - type: 1
+    text: 'Click Gacha to enter the Summon Hall.'
+    tutorialTargetId: C0S4_GACHA
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10
+  - type: 1
+    text: 'Perform a 10x Summon (1,500 Gems) to recruit a new ally and unlock Tier-2 class weapons with bonus stats!'
+    tutorialTargetId: C0S4_ROLL10
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 15
+  - type: 1
+    text: 'Magnificent! Druid and Tier-2 gear have joined your roster - weapons like Sharp Dagger (+5 Speed) let units act earlier on the Timeline, while reinforced arms boost HP.'
+    tutorialTargetId: C0S4_CLOSE_RESULT
+    targetCell: {x: 0, y: 0}
+    delay: 0.4
+    targetWaitTimeout: 60
+  - type: 5
+    text: 'Now return from the Summon Hall so we can muster your squad in the Unit List!'
+    tutorialTargetId: C0S4_BACK
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10

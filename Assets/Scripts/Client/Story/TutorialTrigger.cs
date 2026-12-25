@@ -23,6 +23,7 @@ public class TutorialTrigger : MonoBehaviour
 
     // Continuous state-change trackers (for multi-instant event emission)
     private int _lastPausedInstant = -1;
+    private bool _wasTargetLocked = false;
     private int _lastSelectedUnitId = -1;
     private int _initialAllyCount = -1;
     private int _lastEnemyCount = -1;
@@ -155,6 +156,13 @@ public class TutorialTrigger : MonoBehaviour
                     RemainingEnemies = enemyCount
                 });
             }
+        }
+
+        if (session.isTargetLocked != _wasTargetLocked)
+        {
+            _wasTargetLocked = session.isTargetLocked;
+            if (_wasTargetLocked)
+                PlotDirector.Emit(new PlotEvent { EventId = PlotEventIds.TargetAimed, Instant = curInstant, UnitId = session.selectedUnitId, SkillId = session.currentSkillId });
         }
 
         // 5. Track owned unit skill usage (MoveUsed, AttackQueued, SkillLimitReached, StepDebtIncurred)

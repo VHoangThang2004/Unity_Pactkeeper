@@ -8,7 +8,7 @@ public class ServerAIController : MonoBehaviour
     [SerializeField] private ServerMatchSession session;
     [SerializeField] private StoryEncounterConfig encounterConfig;
 
-    private const int AI_TEAM_ID = 1;
+    private int myTeamId = 1; // always 1 in the game; tests also let the AI play the player's side
     private const int MAX_ACTIONS_PER_INSTANT = 12;
 
     private Coroutine watchCoroutine;
@@ -58,7 +58,7 @@ public class ServerAIController : MonoBehaviour
 
             if (timeline == null || session == null) continue;
             if (!timeline.IsWaitingForDecision) continue;
-            if (timeline.CurrentDecisionTeamId != AI_TEAM_ID) continue;
+            if (timeline.CurrentDecisionTeamId != myTeamId) continue;
 
             // Refresh encounter if tutorial phase switched dynamically
             RefreshEncounterConfig();
@@ -88,7 +88,7 @@ public class ServerAIController : MonoBehaviour
 
     private int GetMaxActionsForCurrentInstant()
     {
-        var aiTeam = session?.GetTeamDataByTeamId(AI_TEAM_ID);
+        var aiTeam = session?.GetTeamDataByTeamId(myTeamId);
         int aiCount = aiTeam?.unitIds != null ? aiTeam.unitIds.Count : 1;
         return Mathf.Clamp(Mathf.Max(MAX_ACTIONS_PER_INSTANT, aiCount * 4), 12, 24);
     }
@@ -98,7 +98,7 @@ public class ServerAIController : MonoBehaviour
         if (unit == null || encounterConfig?.aiUnits == null || encounterConfig.aiUnits.Count == 0)
             return null;
 
-        var aiTeam = session?.GetTeamDataByTeamId(AI_TEAM_ID);
+        var aiTeam = session?.GetTeamDataByTeamId(myTeamId);
         if (aiTeam?.unitIds != null)
         {
             int slotIdx = aiTeam.unitIds.IndexOf(unit.Id);
@@ -201,7 +201,7 @@ public class ServerAIController : MonoBehaviour
         if (encounterConfig?.scriptedActions == null || encounterConfig.scriptedActions.Count == 0)
             return false;
 
-        var aiTeam = session.GetTeamDataByTeamId(AI_TEAM_ID);
+        var aiTeam = session.GetTeamDataByTeamId(myTeamId);
         if (aiTeam == null) return false;
 
         for (int i = 0; i < encounterConfig.scriptedActions.Count; i++)
@@ -277,7 +277,7 @@ public class ServerAIController : MonoBehaviour
 
     private bool TryExecuteTacticalAction()
     {
-        var aiTeam = session.GetTeamDataByTeamId(AI_TEAM_ID);
+        var aiTeam = session.GetTeamDataByTeamId(myTeamId);
         if (aiTeam == null || session.skillLibrary == null || session.effectRegistry == null)
             return false;
 
@@ -555,13 +555,13 @@ public class ServerAIController : MonoBehaviour
         if (session.Map == null || !session.Map.IsWalkable(cell.x, cell.y))
             return false;
         var occ = session.GetUnitAt(cell);
-        return occ != null && session.GetTeamIdByUnitId(occ.Id) != AI_TEAM_ID;
+        return occ != null && session.GetTeamIdByUnitId(occ.Id) != myTeamId;
     }
 
     private float ScoreTriageCell(UnitData unit, Vector3Int targetCell)
     {
         var ally = session.GetUnitAt(targetCell);
-        if (ally == null || ally.Id == unit.Id || session.GetTeamIdByUnitId(ally.Id) != AI_TEAM_ID)
+        if (ally == null || ally.Id == unit.Id || session.GetTeamIdByUnitId(ally.Id) != myTeamId)
             return -1f;
 
         if (ally.CurrentStep <= 0)
@@ -576,7 +576,7 @@ public class ServerAIController : MonoBehaviour
     private float ScorePushCell(UnitData unit, Vector3Int targetCell)
     {
         var hit = session.GetUnitAt(targetCell);
-        if (hit == null || session.GetTeamIdByUnitId(hit.Id) == AI_TEAM_ID)
+        if (hit == null || session.GetTeamIdByUnitId(hit.Id) == myTeamId)
             return -1f;
 
         Vector3Int pushedCell = OffsetRecalculator.RecalculateNewTargetCell(unit.CurrentCell, targetCell, targetCell);
@@ -600,7 +600,7 @@ public class ServerAIController : MonoBehaviour
     private float ScorePullCell(UnitData unit, Vector3Int targetCell)
     {
         var hit = session.GetUnitAt(targetCell);
-        if (hit == null || session.GetTeamIdByUnitId(hit.Id) == AI_TEAM_ID)
+        if (hit == null || session.GetTeamIdByUnitId(hit.Id) == myTeamId)
             return -1f;
 
         if (!CanPullTargetCloser(unit.CurrentCell, targetCell))
@@ -665,7 +665,7 @@ public class ServerAIController : MonoBehaviour
             if (targetUnit == null) continue;
 
             int teamId = session.GetTeamIdByUnitId(targetUnit.Id);
-            if (teamId == AI_TEAM_ID)
+            if (teamId == myTeamId)
             {
                 score -= 60f; // Avoid friendly fire
                 continue;
@@ -720,7 +720,7 @@ public class ServerAIController : MonoBehaviour
         for (int i = 0; i < affected.Count; i++)
         {
             var ally = session.GetUnitAt(affected[i]);
-            if (ally == null || session.GetTeamIdByUnitId(ally.Id) != AI_TEAM_ID) continue;
+            if (ally == null || session.GetTeamIdByUnitId(ally.Id) != myTeamId) continue;
             int missing = ally.MaxHP - ally.CurrentHP;
             if (missing > 0)
             {
@@ -800,7 +800,7 @@ public class ServerAIController : MonoBehaviour
         if (unit.WeaponSkillId <= 0 || session.skillLibrary == null || session.Map == null)
             return int.MaxValue;
 
-        var playerTeam = session.GetTeamDataByTeamId(0);
+        var playerTeam = session.GetTeamDataByTeamId(1 - myTeamId);
         if (playerTeam == null || playerTeam.unitIds == null || playerTeam.unitIds.Count == 0)
             return int.MaxValue;
 
@@ -861,7 +861,7 @@ public class ServerAIController : MonoBehaviour
                 continue;
 
             var occ = session.GetUnitAt(candidateTarget);
-            if (occ != null && session.GetTeamIdByUnitId(occ.Id) != AI_TEAM_ID)
+            if (occ != null && session.GetTeamIdByUnitId(occ.Id) != myTeamId)
                 enemiesInReach++;
         }
 
@@ -930,7 +930,7 @@ public class ServerAIController : MonoBehaviour
             {
                 if (cells[c].z != 1) continue;
                 var occ = session.GetUnitAt(new Vector3Int(cells[c].x, cells[c].y, 0));
-                if (occ != null && session.GetTeamIdByUnitId(occ.Id) != AI_TEAM_ID)
+                if (occ != null && session.GetTeamIdByUnitId(occ.Id) != myTeamId)
                     return true;
             }
         }
@@ -946,7 +946,7 @@ public class ServerAIController : MonoBehaviour
 
     private UnitData GetNearestEnemyUnit(Vector3Int fromCell)
     {
-        var playerTeam = session.GetTeamDataByTeamId(0);
+        var playerTeam = session.GetTeamDataByTeamId(1 - myTeamId);
         if (playerTeam == null) return null;
 
         UnitData best = null;
@@ -1022,7 +1022,7 @@ public class ServerAIController : MonoBehaviour
                 for (int i = 0; i < affected.Count; i++)
                 {
                     var hitUnit = session.GetUnitAt(affected[i]);
-                    if (hitUnit == null || session.GetTeamIdByUnitId(hitUnit.Id) == AI_TEAM_ID)
+                    if (hitUnit == null || session.GetTeamIdByUnitId(hitUnit.Id) == myTeamId)
                         continue;
 
                     int estDamage = EstimateAttackDamage(unit, hitUnit, dmgEffect.baseValue, affected[i]);
@@ -1071,7 +1071,7 @@ public class ServerAIController : MonoBehaviour
 
     private bool BlocksReadyTeammateAttackOrigin(UnitData movingUnit, Vector3Int destCell)
     {
-        var aiTeam = session?.GetTeamDataByTeamId(AI_TEAM_ID);
+        var aiTeam = session?.GetTeamDataByTeamId(myTeamId);
         if (aiTeam?.unitIds == null) return false;
 
         for (int i = 0; i < aiTeam.unitIds.Count; i++)

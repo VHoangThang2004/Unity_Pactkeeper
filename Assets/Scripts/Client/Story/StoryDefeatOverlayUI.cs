@@ -79,7 +79,8 @@ public class StoryDefeatOverlayUI : MonoBehaviour
         string clearConditionSummary = null,
         int maxInstants = 150,
         int maxAllyDeathsAllowed = -1,
-        bool isTimeUp = false)
+        bool isTimeUp = false,
+        string tip = null)
     {
         int effectiveMaxInstants = maxInstants > 0 ? maxInstants : 150;
         bool useTimeUp = isTimeUp || ShouldShowTimeUpBanner(instantsUsed, effectiveMaxInstants, unitsLost);
@@ -102,7 +103,7 @@ public class StoryDefeatOverlayUI : MonoBehaviour
         {
             if (useTimeUp)
             {
-                reasonText.text = $"Instant limit reached ({effectiveMaxInstants} Instants). Try a faster route!";
+                reasonText.text = $"Time's up: Instant {effectiveMaxInstants + 1}. {(string.IsNullOrEmpty(tip) ? "Try a faster route!" : tip)}";
             }
             else
             {

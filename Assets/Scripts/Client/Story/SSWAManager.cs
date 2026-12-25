@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// Chapter 0 Scene 4 - Main Menu -> Gacha Summon tutorial (Dialogue type).
 /// Phase 1: Loads 3_MainMenu additively, highlights the Gacha button (C0S4_GACHA).
 /// Phase 2: When the player clicks Gacha, swaps additive subscene to 9_Gacha,
-///          binds C0S4_ROLL10 and C0S4_BACK (C0S4_CLOSE_RESULT is on the mailbox reveal), and completes C0_S4 -> C0_S5.
+///          binds C0S4_ROLL10 and C0S4_BACK (C0S4_CLOSE_RESULT is on the mailbox reveal), and completes C0_S13 -> C0_S14.
 /// </summary>
 public class StorySceneWithAdditiveManager : MonoBehaviour
 {
@@ -36,7 +36,7 @@ public class StorySceneWithAdditiveManager : MonoBehaviour
         replayUI.PrepareUI(deferUntilReady: true);
 
         // Sync current story progress with backend BEFORE loading 3_MainMenu additively
-        // so the one-time C0_S4 Starter Gems (+1,600) grant is committed before MainMenuManager.FetchProfile().
+        // so the one-time C0_S13 Starter Gems (+1,600) grant is committed before MainMenuManager.FetchProfile().
         if (config != null && PlayerSession.IsLoggedIn)
         {
             yield return StartCoroutine(StoryClient.GetCurrent(config, _ => { }));

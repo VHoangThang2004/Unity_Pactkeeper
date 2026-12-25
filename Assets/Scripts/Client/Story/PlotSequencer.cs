@@ -188,8 +188,9 @@ public class PlotSequencer : MonoBehaviour
 
     private DialogPosition ResolveDialogPositionForScreenY(float targetScreenY)
     {
+        // The card is in the middle: normally the box goes above it, but not over a target at the top (the clock)
         if (IsInspectCardActive())
-            return DialogPosition.Top;
+            return targetScreenY > Screen.height * 0.8f ? DialogPosition.BottomEdge : DialogPosition.Top;
 
         float screenMid = Screen.height * 0.5f;
         if (targetScreenY < screenMid)
@@ -456,6 +457,30 @@ public class PlotSequencer : MonoBehaviour
         return true;
     }
 
+    private bool IsBattleWon()
+    {
+        if (matchSession == null) return false;
+        if (TutorialContext.HasBattleEnded) return true;
+        bool hasGoal = matchSession.MapAsset != null && matchSession.MapAsset.HasGoal; // no enemy on such a map
+        return !hasGoal && AreAllEnemiesDefeated();
+    }
+
+    private void SelectReadyUnit(int uId)
+    {
+        if (matchSession == null || interactionSystem == null || matchSession.ownedReadyUnitIds == null) return;
+        foreach (int id in matchSession.ownedReadyUnitIds)
+        {
+            var unit = matchSession.GetUnitDataById(id);
+            if (unit == null || unit.UId != uId) continue;
+            if (matchSession.selectedUnitId == id && interactionSystem.stateMachine?.currentState is UnitSelectedState) return;
+            bool prevAllow = TutorialContext.AllowGuidedBoardInput;
+            TutorialContext.AllowGuidedBoardInput = true;
+            interactionSystem.stateMachine?.GoToUnitSelected(id);
+            TutorialContext.AllowGuidedBoardInput = prevAllow;
+            return;
+        }
+    }
+
     private IEnumerator WaitForLoadingScreensHidden()
     {
         float waited = 0f;
@@ -543,7 +568,7 @@ public class PlotSequencer : MonoBehaviour
                                IsEyeSequencePlaying() ||
                                interactionSystem.decisionSpamRoutine != null;
 
-            // If the battle already ended via real kill (e.g. C0_S3 enemy died 3 -> 0 HP),
+            // If the battle already ended via real kill (e.g. the enemy died 3 -> 0 HP),
             // wait strictly for combat/KO visuals and eye animations to settle — do not wait for another turn.
             bool busy = TutorialContext.HasBattleEnded
                 ? visualsBusy
@@ -595,7 +620,8 @@ public class PlotSequencer : MonoBehaviour
             blockerPanel.SetActive(true);
         interactionSystem?.ForceLockedInputState();
 
-        bool expectsVictoryKill = TutorialContext.HasBattleEnded || AreAllEnemiesDefeated();
+        // _awaitNextPausedInstantAfterWait: the last click ended the Instant, so the queued attacks still have to land
+        bool expectsVictoryKill = TutorialContext.HasBattleEnded || AreAllEnemiesDefeated() || _awaitNextPausedInstantAfterWait;
         bool expectsCombatResolve = _resolveCountAtLastDecision >= 0 && matchSession.CompletedResolveCount <= _resolveCountAtLastDecision;
         int resolveBaseline = _resolveCountAtLastDecision >= 0
             ? _resolveCountAtLastDecision
@@ -799,7 +825,8 @@ public class PlotSequencer : MonoBehaviour
             matchSession.Timeline.isPaused &&
             matchSession.IsMyTurn();
 
-        if (canShowWait && interactionSystem.stateMachine?.currentState is LockedInputState)
+        // Wait only exists when no unit is selected
+        if (canShowWait && interactionSystem.stateMachine?.currentState is LockedInputState or UnitSelectedState)
             interactionSystem.ForceNoneStateForTutorial();
     }
 
@@ -966,7 +993,7 @@ public class PlotSequencer : MonoBehaviour
     // -------------------------------------------------------
     // Multi-plot entry point - for scenes like C0_S1 where
     // different plots start on different game triggers.
-    // C0_S2/C0_S3 use StartPlot() directly - this is additive only.
+    // Other scenes use StartPlot() directly - this is additive only.
     // -------------------------------------------------------
 
     [System.Serializable]
@@ -1030,6 +1057,17 @@ public class PlotSequencer : MonoBehaviour
         }
     }
 
+    private bool _outsideMatch; // battle setup and menus: there is no turn to wait for
+
+    /// <summary>Lines over the battle setup or a menu, where no match runs.</summary>
+    public IEnumerator PlayOutsideMatch(PlotConfig lines)
+    {
+        _outsideMatch = true;
+        SetAllowSkip(false); // Skip ends the whole scene, and whoever called this would wait forever
+        yield return StartCoroutine(RunPlotConfig(lines));
+        _outsideMatch = false;
+    }
+
     IEnumerator RunPlotConfig(PlotConfig config)
     {
         _plotRunning = true;
@@ -1045,6 +1083,12 @@ public class PlotSequencer : MonoBehaviour
         while (_currentIndex < plot.nodes.Count)
         {
             PlotNode node = plot.nodes[_currentIndex];
+            // The player may win earlier than the script expects: only the closing line is left then
+            if (node.type != PlotNodeType.CompleteAndExit && IsBattleWon())
+            {
+                _currentIndex++;
+                continue;
+            }
             if (!string.IsNullOrEmpty(node.slideId) && HasShownChapter0IntroSlides)
             {
                 _currentIndex++;
@@ -1125,14 +1169,27 @@ public class PlotSequencer : MonoBehaviour
     IEnumerator RunNode(PlotNode node)
     {
         EnsureBattleReferences();
-        bool skipStableWait = node.isNonBlockingTip ||
+        bool skipStableWait = _outsideMatch ||
+                              node.isNonBlockingTip ||
                               node.type == PlotNodeType.ReleaseToFreePlay ||
                               node.type == PlotNodeType.CompleteAndExit ||
-                              node.type == PlotNodeType.WaitForEvent;
+                              (node.type == PlotNodeType.WaitForEvent && node.selectUId <= 0); // a selection needs the player's turn
         if (!skipStableWait && (ContainsInteractiveBattleNodes(plot) || matchSession != null || FindAnyObjectByType<ClientMatchSession>() != null))
         {
             yield return StartCoroutine(WaitForBattleUIStable());
         }
+        if (node.selectUId > 0)
+            SelectReadyUnit(node.selectUId);
+
+        EnsureSpotlight();
+        if (_spotlight != null)
+            _spotlight.Press = node.type switch
+            {
+                PlotNodeType.GuidedRightClick => TutorialMouseIcon.Press.Right,
+                PlotNodeType.GuidedClick or PlotNodeType.GuidedLeftClick or PlotNodeType.GuidedCellClick or PlotNodeType.InspectCellClick => TutorialMouseIcon.Press.Left,
+                PlotNodeType.CompleteAndExit when !string.IsNullOrEmpty(node.tutorialTargetId) => TutorialMouseIcon.Press.Left,
+                _ => TutorialMouseIcon.Press.None
+            };
 
         switch (node.type)
         {
@@ -1183,7 +1240,52 @@ public class PlotSequencer : MonoBehaviour
             case PlotNodeType.WaitForEvent:
                 yield return StartCoroutine(RunWaitForEvent(node));
                 break;
+
+            case PlotNodeType.Choice:
+                yield return StartCoroutine(RunChoice(node));
+                break;
         }
+    }
+
+    // -------------------------------------------------------
+    // Choice - two answers under Reinhardt's line
+    // -------------------------------------------------------
+
+    IEnumerator RunChoice(PlotNode node)
+    {
+        HideAll();
+        if (blockerPanel != null)
+            blockerPanel.SetActive(true);
+        ShowDialog(node.text, DialogPosition.Top);
+
+        var root = new GameObject("PlotChoice", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        root.transform.SetParent(transform, false); // dies with the scene
+        var canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 1010; // over the blocker (1000) and the dialog box (1005)
+        var scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 0.5f;
+
+        int picked = -1;
+        string[] answers = { node.choiceA, node.choiceB };
+        for (int i = 0; i < answers.Length; i++)
+        {
+            int answer = i;
+            Image box = UIBuild.Box($"Answer{i}", root.transform, 0f, 0f, 420f, 76f, new Color32(0x3A, 0x26, 0x18, 0xFF), new Color32(0xE2, 0xB8, 0x5C, 0xFF), 4f);
+            box.rectTransform.anchorMin = box.rectTransform.anchorMax = box.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            box.rectTransform.anchoredPosition = new Vector2(i == 0 ? -260f : 180f, 150f); // right under the dialog box, which sits 40 to the left
+            UIBuild.Text("Label", box.transform, 14f, 8f, 392f, 60f, answers[i], 28f, new Color32(0xF3, 0xE5, 0xC8, 0xFF), TextAlignmentOptions.Center);
+            UIBuild.Button(box, () => picked = answer);
+        }
+
+        while (picked < 0)
+            yield return null;
+        Destroy(root);
+        HideAll();
+        if (picked == 1)
+            _currentIndex += node.choiceSkip;
     }
 
     // -------------------------------------------------------
@@ -1238,7 +1340,7 @@ public class PlotSequencer : MonoBehaviour
         {
             PositionTargetHighlight(target);
         }
-        else if (!IsSlideOverlayActive() && IsInspectCardActive())
+        else if (!TryFocusTiles(node) && !IsSlideOverlayActive() && IsInspectCardActive())
         {
             FocusInspectCardWithSpotlight();
         }
@@ -1268,9 +1370,12 @@ public class PlotSequencer : MonoBehaviour
         {
             if (target != null)
             {
-                PositionTargetHighlight(target);
+                if (node.hasSecondaryTargetCell && _spotlight != null)
+                    _spotlight.FocusTargetAndWorldCell(target, node.secondaryTargetCell, gameCamera != null ? gameCamera : Camera.main);
+                else
+                    PositionTargetHighlight(target);
             }
-            else if (!IsSlideOverlayActive())
+            else if (!TryFocusTiles(node) && !IsSlideOverlayActive())
             {
                 if (IsInspectCardActive())
                 {
@@ -1290,6 +1395,23 @@ public class PlotSequencer : MonoBehaviour
         }
 
         HideAll();
+    }
+
+    /// <summary>Spotlights the tiles a text box talks about. False = it has none.</summary>
+    private bool TryFocusTiles(PlotNode node)
+    {
+        if (_spotlight == null || node.spotlightTiles == null || node.spotlightTiles.Length == 0)
+            return false;
+
+        var cam = gameCamera != null ? gameCamera : Camera.main;
+        _spotlight.FocusWorldCells(node.spotlightTiles, cam);
+        if (_dialogBox != null && _dialogBox.IsVisible)
+        {
+            // Several tiles can be anywhere on the board, so the box stays below it, over the skill bar
+            TutorialSpotlightView.TryComputeWorldCellScreenRect(node.spotlightTiles[0], cam, out Vector2 center, out _);
+            _dialogBox.SetPosition(node.spotlightTiles.Length > 1 ? DialogPosition.BottomEdge : ResolveDialogPositionForScreenY(center.y));
+        }
+        return true;
     }
 
     private void FocusInspectCardWithSpotlight()
@@ -1372,7 +1494,8 @@ public class PlotSequencer : MonoBehaviour
                             (isConfirmTarget &&
                              matchSession.ownedReadyUnitIds != null &&
                              matchSession.ownedReadyUnitIds.Count <= 1 &&
-                             DecisionReactiveCoach.ClassifySkillTiming(matchSession.currentSkillId) is CoachingSkillTiming.NonInstant or CoachingSkillTiming.HalfInstant);
+                             !matchSession.HasReadyGhostForMyTeam() && // a ready ghost keeps the turn open: the player still has to Wait
+                             matchSession.currentSkillId is (>= 2001 and <= 2006) or 3005); // attacks, Heal and Triage end the unit's turn
                         if (closesPlayerInstant)
                         {
                             _instantAtLastWaitDecision = matchSession.Timeline.currentInstant;
@@ -1380,7 +1503,10 @@ public class PlotSequencer : MonoBehaviour
                         }
                     }
                 }
+                bool prevAllow = TutorialContext.AllowGuidedBoardInput;
+                TutorialContext.AllowGuidedBoardInput = true; // selecting a unit also picks its first skill, like in a normal battle
                 persistent.Invoke();
+                TutorialContext.AllowGuidedBoardInput = prevAllow;
                 if (TutorialContext.IsGuidedBattleTutorial && (isWaitTarget || isConfirmTarget))
                     interactionSystem?.ForceLockedInputState();
                 _waitingForInput = false;
@@ -2210,6 +2336,8 @@ public class PlotSequencer : MonoBehaviour
     // WaitForEvent - Open real tactical agency (with optional soft spotlight) until event fires
     // -------------------------------------------------------
 
+    private const float HintDelay = 10f;
+
     IEnumerator RunWaitForEvent(PlotNode node)
     {
         EnsureBattleReferences();
@@ -2268,11 +2396,19 @@ public class PlotSequencer : MonoBehaviour
         }
 
         bool eventReceived = false;
+        float quiet = 0f; // seconds without any player action, only counted while it is the player's turn
+        bool hintShown = false;
         Action<PlotEvent> onEvent = evt =>
         {
             if (eventReceived) return;
             if (evt.EventId == node.waitEventId || evt.EventId == PlotEventIds.BattleWon)
                 eventReceived = true;
+            quiet = 0f;
+            if (hintShown)
+            {
+                hintShown = false;
+                HideAll();
+            }
         };
 
         PlotDirector.OnEvent += onEvent;
@@ -2288,6 +2424,19 @@ public class PlotSequencer : MonoBehaviour
                 interactionSystem.stateMachine?.currentState is LockedInputState)
             {
                 interactionSystem.ForceNoneStateForTutorial();
+            }
+
+            if (!string.IsNullOrEmpty(node.hintText) && matchSession != null &&
+                matchSession.SyncState == SyncStateValue.Idle && matchSession.Timeline.isPaused && matchSession.IsMyTurn())
+            {
+                quiet += Time.deltaTime;
+                if (!hintShown && quiet >= HintDelay)
+                {
+                    hintShown = true;
+                    ShowDialog(node.hintText, DialogPosition.Top);
+                }
+                if (hintShown && quiet >= HintDelay * 2f && _spotlight != null && node.spotlightTiles != null && node.spotlightTiles.Length > 0)
+                    _spotlight.FocusWorldCells(node.spotlightTiles, cam);
             }
 
             if (node.softHighlightOnly && _spotlight != null)
@@ -2360,6 +2509,10 @@ public class PlotSequencer : MonoBehaviour
                         _spotlight.FocusTargetAndWorldCell(softTarget, node.secondaryTargetCell, cam);
                     else
                         _spotlight.FocusTarget(softTarget, cam);
+                }
+                else if (softTarget != null)
+                {
+                    _spotlight.Hide(); // e.g. a skill slot while no unit is selected
                 }
                 else if (hasSoftCell)
                 {

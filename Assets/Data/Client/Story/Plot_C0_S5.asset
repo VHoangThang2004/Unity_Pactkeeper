@@ -14,46 +14,129 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::PlotConfig
   chapterId: 0
   sceneId: 5
+  goalText: Break the dummy
+  missTip: 
   nodes:
   - type: 0
-    text: 'Even with the Heavenly Eye, a Pactkeeper cannot march into war with an incomplete formation.'
+    text: This is a dummy. It has 1 HP and no plans for today.
+    isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
-    delay: 3
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: 0, y: 0}
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 0
-    text: 'Look at our active Combat Lineup - the ambush left open slots in our vanguard that must be reinforced.'
-    tutorialTargetId: C0S3_0
+    text: And this is his dagger. Choose it, then a tile next to him.
+    isNonBlockingTip: 0
+    tutorialTargetId: WSKILL
+    secondaryTutorialTargetId: 
+    selectUId: 1
     targetCell: {x: 0, y: 0}
-    delay: 3
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
     targetWaitTimeout: 10
-  - type: 8
-    text: 'Drag a reserve unit from the roster below to bind them into your active squad.'
-    tutorialTargetId: C0S3_2
-    targetCell: {x: 0, y: 0}
-    delay: 3
-    targetWaitTimeout: 10
-  - type: 9
-    text: 'Drop the unit into the open formation slot to complete our vanguard.'
-    tutorialTargetId: C0S3_1
-    targetCell: {x: 0, y: 0}
-    delay: 3
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Well formed, Varek. A balanced 5-unit formation is half the victory before the Heavenly Eye even opens.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 3
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'Now let us inspect a unit''s armaments and combat skills before our campaign begins.'
-    tutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    delay: 3
-    targetWaitTimeout: 10
-  - type: 5
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
     text: 
-    tutorialTargetId: C0S3_4
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
-    delay: 4
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: TargetAimed
+    softHighlightOnly: 0
+    hintText: Select him, choose the dagger, then the dummy's tile.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: See it blinking? 4 Steps. Hitting costs more than jumping, and it ends
+      his turn.
+    isNonBlockingTip: 0
+    tutorialTargetId: PlayerUnit0_StepPlate
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: 0, y: 0}
+    waitEventId: BattleWon
+    softHighlightOnly: 0
+    hintText: Aim at the dummy, then confirm.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 5
+    text: An attack lands when the Instant ends. The dummy ended with it.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}

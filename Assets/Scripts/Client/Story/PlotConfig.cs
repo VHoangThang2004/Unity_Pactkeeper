@@ -15,6 +15,12 @@ public class PlotConfig : ScriptableObject
     public int chapterId;
     public int sceneId;
 
+    [Header("Goal and tip (Chapter 0 and 1 battles)")]
+    [Tooltip("Goal panel: \"Win: <this>\". Empty = the normal objective panel.")]
+    public string goalText;
+    [Tooltip("Reinhardt's tip on the defeat screen.")]
+    public string missTip;
+
     [Header("Nodes")]
     public List<PlotNode> nodes = new();
 }

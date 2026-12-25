@@ -52,13 +52,30 @@ public class FormationPrepManager : MonoBehaviour
     private readonly Dictionary<string, UnitContainer> listItems = new();
     private bool saving, dirty;
 
+    // Story battles with lent units: nothing is loaded or saved, the server sends units and enemies
+    private LineupData lineup;
+    private bool Lent => lineup.pick > 0;
+    private readonly Dictionary<string, UnitLoadoutStore> lentStores = new();
+    private readonly List<GameObject> enemyGhosts = new();
+    private static readonly Dictionary<string, Dictionary<int, int>> lastLineups = new(); // map -> (spawn index -> uId): kept for Retry
+    private string mapId;
+    private bool askedAboutFewer;
+    private TextMeshProUGUI countText;
+    private static readonly Color CountColor = new Color32(0xFF, 0xE9, 0xB0, 255), FullColor = new Color32(0xFF, 0xD2, 0x4A, 255);
+
+    /// <summary>The board, the units and the buttons are there.</summary>
+    public bool IsShown => IsActive && panel.activeSelf;
+    /// <summary>The player already chose a lineup here, before a Retry.</summary>
+    public bool IsRetry { get; private set; }
+
     private int boardPressIndex = -1;
     private OwnedUnitDto boardPressUnit;
     private Vector2 boardPressPosition;
     private bool boardDragging;
     private GameObject boardDragVisual;
 
-    int MaxUnits => Mathf.Min(maxUnits, spawns.Length);
+    int MaxUnits => Mathf.Min(Lent ? lineup.pick : maxUnits, spawns.Length);
+    int CanPlace => Mathf.Min(MaxUnits, ownedUnits.Count);
 
     void Awake()
     {
@@ -69,7 +86,8 @@ public class FormationPrepManager : MonoBehaviour
     void Update()
     {
         if (!IsActive) return;
-        scene.visualController.TurnClock.Show(Mathf.CeilToInt(Mathf.Max(0f, deadline - Time.time)), Mathf.CeilToInt(total), null, false);
+        if (Lent) scene.visualController.TurnClock.Show(0, 1, null, false); // no countdown
+        else scene.visualController.TurnClock.Show(Mathf.CeilToInt(Mathf.Max(0f, deadline - Time.time)), Mathf.CeilToInt(total), null, false);
         if (!ready) TrackBoardPointer();
     }
 
@@ -77,14 +95,17 @@ public class FormationPrepManager : MonoBehaviour
     // Server-driven lifecycle
     // -------------------------------------------------------
 
-    public void Begin(string mapId, int teamId, float secondsLeft)
+    public void Begin(string mapId, int teamId, float secondsLeft, LineupData lineup)
     {
         IsActive = true;
+        this.lineup = lineup;
+        this.mapId = mapId;
+        askedAboutFewer = false;
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayPreBattleBGM();
         total = secondsLeft;
         ready = otherReady = false;
-        SyncTimer(secondsLeft, false);
+        SyncTimer(secondsLeft, Lent); // story enemies are always ready
         readyButton.GetComponentInChildren<TMP_Text>().text = "Confirm";
         ShowEyes();
         StartCoroutine(BeginSequence(mapId, teamId));
@@ -93,6 +114,7 @@ public class FormationPrepManager : MonoBehaviour
     public void SyncTimer(float secondsLeft, bool otherReady)
     {
         deadline = Time.time + secondsLeft;
+        otherReady |= Lent;
         if (this.otherReady == otherReady) return;
         this.otherReady = otherReady;
         ShowEyes();
@@ -116,10 +138,32 @@ public class FormationPrepManager : MonoBehaviour
 
         spawns = session.MapAsset.teamSpawns[teamId].positions;
         // Highlight own spawn points with the map's range tile (same look as move range in battle)
+        MarkStartTiles();
+        if (Lent) scene.cameraController.CenterOn(Vector3.zero); // the enemies matter as much as the start tiles
+        else if (spawns.Length > 0) scene.cameraController.CenterOn(CellWorld(spawns[0]));
+
+        if (Lent) SetUpLentUnits();
+        else yield return LoadOwnUnits();
+        if (!IsActive) yield break;
+
+        BuildUnitList();
+        BuildUnitPanel();
+        BuildCount();
+        Refresh();
+        scene.loadingScreen.Hide();
+        panel.SetActive(true);
+        RequestSave();
+    }
+
+    void MarkStartTiles()
+    {
+        scene.rangeTilemap.ClearAllTiles();
         foreach (var s in spawns)
             scene.rangeTilemap.SetTile((Vector3Int)s, scene.mapPrefab.rangeTileBase);
-        if (spawns.Length > 0) scene.cameraController.CenterOn(CellWorld(spawns[0]));
+    }
 
+    IEnumerator LoadOwnUnits()
+    {
         List<int> formation = new();
         yield return FormationApi.GetOwnedUnits(backendConfig, u => ownedUnits = u ?? new List<OwnedUnitDto>());
         yield return FormationApi.GetFormation(backendConfig, f => formation = f);
@@ -131,14 +175,57 @@ public class FormationPrepManager : MonoBehaviour
             var unit = ownedUnits.Find(u => u.unitDefinitionUId == formation[i]);
             if (unit != null) placed[i] = unit;
         }
-
-        BuildUnitList();
-        BuildUnitPanel();
-        Refresh();
-        scene.loadingScreen.Hide();
-        panel.SetActive(true);
-        RequestSave();
     }
+
+    // Starts empty: choosing is the point. After a Retry the last choice stands there again
+    void SetUpLentUnits()
+    {
+        ownedUnits = new List<OwnedUnitDto>();
+        foreach (UnitData u in lineup.roster) ownedUnits.Add(Lend(u, $"lent{u.UId}"));
+        for (int i = 0; i < lineup.enemies.Length; i++)
+        {
+            UnitData u = lineup.enemies[i];
+            OwnedUnitDto unit = Lend(u, $"enemy{i}");
+            var prefab = scene.unitPrefabRegistry.Get(u.UId);
+            if (prefab == null) continue;
+            var ghost = Instantiate(prefab, scene.movableTilemap.GetCellCenterWorld(u.CurrentCell), Quaternion.identity);
+            ghost.name = unit.ownedUnitId;
+            ghost.GetComponent<ClientUnit>().ShowAsPreview(false);
+            FillBars(ghost, u.MaxHP, u.MaxHP, u.CurrentSkillPoint, u.MaxSkillPoint, BarType.EnemyHP);
+            enemyGhosts.Add(ghost);
+        }
+
+        IsRetry = lastLineups.TryGetValue(mapId, out var last);
+        if (!IsRetry) return;
+        foreach (var (idx, uId) in last)
+        {
+            var unit = ownedUnits.Find(u => u.unitDefinitionUId == uId);
+            if (unit != null && idx < spawns.Length && placed.Count < MaxUnits) placed[idx] = unit;
+        }
+    }
+
+    OwnedUnitDto Lend(UnitData u, string id)
+    {
+        lentStores[id] = UnitLoadoutStore.Lent(u, id);
+        return lentStores[id].data.Units[0];
+    }
+
+    UnitLoadoutStore StoreOf(string ownedUnitId) => Lent ? lentStores[ownedUnitId] : store;
+
+    // "Units 2/3" right above Confirm, so it is seen before confirming and stays while a unit is open
+    void BuildCount()
+    {
+        if (countText != null) return;
+        var plate = UIBuild.Box("UnitCount", readyButton.transform, 0, 0, 190, 50, new Color32(0x3A, 0x26, 0x18, 255), new Color32(0x7A, 0x54, 0x26, 255), 3);
+        RectTransform rt = plate.rectTransform;
+        (rt.anchorMin, rt.anchorMax, rt.pivot, rt.anchoredPosition) = (new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0f), new Vector2(0f, 8f));
+        countText = UIBuild.Text("Text", plate.transform, 6, 5, 178, 40, "", 30, CountColor, TextAlignmentOptions.Center);
+    }
+
+    // What Reinhardt's lines point at
+    public GameObject CountBox => countText.transform.parent.gameObject;
+    public GameObject ConfirmBox => readyButton.gameObject;
+    public GameObject UnitList => unitListContainer.GetComponentInParent<ScrollRect>(true).transform.parent.gameObject;
 
     public void End()
     {
@@ -149,15 +236,13 @@ public class FormationPrepManager : MonoBehaviour
         scene.InspectCard.Close();
 
         foreach (var g in ghosts.Values) Destroy(g);
+        foreach (var g in enemyGhosts) Destroy(g);
+        enemyGhosts.Clear();
         if (scene.rangeTilemap != null) scene.rangeTilemap.ClearAllTiles();
         foreach (var item in listItems.Values) Destroy(item.gameObject);
         ghosts.Clear(); listItems.Clear(); placed.Clear();
         panel.SetActive(false);
     }
-
-    // -------------------------------------------------------
-    // Unit list + drag/drop
-    // -------------------------------------------------------
 
     // -------------------------------------------------------
     // One unit's skills, in the bottom bar
@@ -168,35 +253,62 @@ public class FormationPrepManager : MonoBehaviour
         if (unitPanel != null) return;
         weaponRegistry.Init();
         trinketRegistry.Init();
-        store = new UnitLoadoutStore(this, backendConfig);
-        store.Changed += ShowGhostBars;
-        StartCoroutine(store.Load(ok =>
+        if (!Lent)
         {
-            if (!ok) CombatActionNoticeUI.Show("Could not load your items", CombatNoticeTone.Warning);
-            ShowGhostBars();
-        }));
+            store = new UnitLoadoutStore(this, backendConfig);
+            store.Changed += ShowGhostBars;
+            StartCoroutine(store.Load(ok =>
+            {
+                if (!ok) CombatActionNoticeUI.Show("Could not load your items", CombatNoticeTone.Warning);
+                ShowGhostBars();
+            }));
+        }
 
         unitListRoot = unitListContainer.GetComponentInParent<ScrollRect>(true).transform.parent.gameObject;
         var place = (RectTransform)unitListRoot.transform;
         var bar = new GameObject("UnitBar", typeof(RectTransform)).GetComponent<RectTransform>();
         bar.SetParent(place.parent, false);
         (bar.anchorMin, bar.anchorMax, bar.pivot, bar.anchoredPosition, bar.sizeDelta) = (place.anchorMin, place.anchorMax, place.pivot, place.anchoredPosition, place.sizeDelta);
-        unitPanel = PrepUnitPanel.Create(bar, (RectTransform)battleSkillPanel.parent, readyButton, scene, store, weaponRegistry, trinketRegistry, CloseUnit);
+        unitPanel = PrepUnitPanel.Create(bar, (RectTransform)battleSkillPanel.parent, readyButton, scene, weaponRegistry, trinketRegistry, CloseUnit);
         unitPanel.gameObject.SetActive(false);
     }
 
     public void OpenUnit(string ownedUnitId)
     {
         if (!IsActive || unitPanel == null) return;
-        if (!store.data.Units.Any(u => u.ownedUnitId == ownedUnitId))
+        UnitLoadoutStore from = StoreOf(ownedUnitId);
+        if (!from.data.Units.Any(u => u.ownedUnitId == ownedUnitId))
         {
             CombatActionNoticeUI.Show("Still loading your items", CombatNoticeTone.Warning);
             return;
         }
         unitListRoot.SetActive(false);
-        unitPanel.Show(ownedUnitId);
+        unitPanel.Show(ownedUnitId, from, enemy: false);
         scene.InspectCard.ShowNumbersFor(unitPanel.ShownUnitData);
         if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.CardSlide);
+        MarkStartTiles(); // an enemy's reach may still be shown
+    }
+
+    // Its skills in the bottom bar, and on the board every tile it could hit after one move
+    void OpenEnemy(int index)
+    {
+        string id = $"enemy{index}";
+        UnitData enemy = lineup.enemies[index];
+        OpenUnit(id);
+        unitPanel.Show(id, lentStores[id], enemy: true);
+        foreach (Vector3Int cell in Danger(enemy, scene.skillLibrary, c => scene.movableTilemap.HasTile(c)))
+            scene.rangeTilemap.SetTile(cell, scene.mapPrefab.enemyRangeTileBase);
+    }
+
+    /// <summary>Every tile this unit could hit in one turn: attack from where it stands, or after one move.</summary>
+    public static HashSet<Vector3Int> Danger(UnitData unit, SkillLibrary skills, Func<Vector3Int, bool> onBoard)
+    {
+        IEnumerable<Vector3Int> Reach(int skillId, Vector3Int from) =>
+            !skills.Exists(skillId) || skills.Get(skillId).targetPattern == null ? Enumerable.Empty<Vector3Int>()
+            : skills.Get(skillId).targetPattern.cells.Select(c => from + (Vector3Int)c).Where(onBoard);
+
+        return Reach(unit.MovementSkillId, unit.CurrentCell).Append(unit.CurrentCell)
+            .SelectMany(from => Reach(unit.WeaponSkillId, from)).ToHashSet();
     }
 
     void CloseUnit()
@@ -204,6 +316,7 @@ public class FormationPrepManager : MonoBehaviour
         unitPanel.gameObject.SetActive(false);
         unitListRoot.SetActive(true);
         scene.InspectCard.Close();
+        MarkStartTiles();
         if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.Cancel);
     }
 
@@ -242,7 +355,7 @@ public class FormationPrepManager : MonoBehaviour
 
         if (target < 0)
         {
-            if (current < 0 || placed.Count <= 1)
+            if (current < 0 || (placed.Count <= 1 && !Lent))
             {
                 Refresh();
                 return;
@@ -263,6 +376,7 @@ public class FormationPrepManager : MonoBehaviour
             {
                 if (AudioManager.Instance != null)
                     AudioManager.Instance.PlayUI(UISfxType.Error);
+                CombatActionNoticeUI.Show($"Only {MaxUnits} units here. Swap one out.", CombatNoticeTone.Warning);
                 Refresh();
                 return;
             }
@@ -295,6 +409,12 @@ public class FormationPrepManager : MonoBehaviour
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
 
         int idx = SpawnIndexAt(pos);
+        if (idx < 0 && Lent)
+        {
+            Vector3Int cell = CellAt(pos);
+            int enemy = Array.FindIndex(lineup.enemies, e => e.CurrentCell == cell);
+            if (enemy >= 0) OpenEnemy(enemy);
+        }
         if (idx < 0 || !placed.TryGetValue(idx, out var unit)) return;
 
         boardPressIndex = idx;
@@ -332,24 +452,29 @@ public class FormationPrepManager : MonoBehaviour
 
     }
 
-    // The units on the board are plain pictures with no battle data: their HP and SP bars are filled from the loadout (full, as the battle starts)
+    // The units on the board are plain pictures with no battle data: their HP and SP bars are filled from the loadout (full HP and no SP, as the battle starts)
     void ShowGhostBars()
     {
-        if (store == null) return;
+        if (store == null && !Lent) return;
         foreach (var (idx, ghost) in ghosts)
         {
             if (ghost == null || !placed.TryGetValue(idx, out var unit)) continue;
-            UnitGradeStatsDto s = store.data.Stats(unit.unitDefinitionUId);
+            UnitGradeStatsDto s = StoreOf(unit.ownedUnitId).data.Stats(unit.unitDefinitionUId);
             if (s.maxHP <= 0) continue; // items not loaded yet
+            FillBars(ghost, s.maxHP, s.maxHP, 0, s.maxSkillPoint, BarType.AllyHP);
+        }
+    }
+
+    static void FillBars(GameObject ghost, int curHp, int maxHp, int curSp, int maxSp, BarType type)
+    {
             var hp = ghost.GetComponentInChildren<UnitBar>(true);
             if (hp != null)
             {
-                hp.Init(s.maxHP, BarType.AllyHP);
-                hp.UpdateValue(s.maxHP, s.maxHP);
+                hp.Init(maxHp, type);
+                hp.UpdateValue(curHp, maxHp);
             }
             var sp = ghost.GetComponentInChildren<SkillPointBar>(true);
-            if (sp != null) sp.Show(s.maxSkillPoint, s.maxSkillPoint, -1, 1);
-        }
+            if (sp != null) sp.Show(curSp, maxSp, -1, 1);
     }
 
     void ClearBoardPointer()
@@ -369,6 +494,12 @@ public class FormationPrepManager : MonoBehaviour
     void OnClickReady()
     {
         if (placed.Count == 0) return;
+        if (!ready && placed.Count < CanPlace && !askedAboutFewer)
+        {
+            askedAboutFewer = true;
+            CombatActionNoticeUI.Show($"You can still place {CanPlace - placed.Count} more. Confirm again to start anyway.", CombatNoticeTone.Warning);
+            return;
+        }
         ready = !ready;
         readyButton.GetComponentInChildren<TMP_Text>().text = ready ? "Change" : "Confirm";
         ShowEyes();
@@ -411,6 +542,8 @@ public class FormationPrepManager : MonoBehaviour
             item.gameObject.SetActive(!placed.Values.Any(u => u.ownedUnitId == id));
 
         readyButton.interactable = placed.Count > 0;
+        countText.text = $"Units {placed.Count}/{CanPlace}";
+        countText.color = placed.Count >= CanPlace ? FullColor : CountColor;
     }
 
     // -------------------------------------------------------
@@ -434,7 +567,8 @@ public class FormationPrepManager : MonoBehaviour
             int[] indices = ordered.Select(p => p.Key).ToArray();
             bool readyNow = ready;
 
-            yield return FormationApi.SaveFormation(backendConfig, uIds.ToList());
+            if (Lent && readyNow) lastLineups[mapId] = placed.ToDictionary(p => p.Key, p => p.Value.unitDefinitionUId);
+            if (!Lent) yield return FormationApi.SaveFormation(backendConfig, uIds.ToList());
             if (IsActive) scene.controller.bridge.SubmitPrepServerRpc(uIds, indices, readyNow);
         }
         saving = false;
@@ -481,9 +615,14 @@ public class FormationPrepManager : MonoBehaviour
 
     int SpawnIndexAt(Vector2 screenPos)
     {
+        Vector3Int cell = CellAt(screenPos);
+        return Array.FindIndex(spawns, s => s.x == cell.x && s.y == cell.y);
+    }
+
+    Vector3Int CellAt(Vector2 screenPos)
+    {
         Vector3 world = scene.cam.ScreenToWorldPoint(screenPos);
         world.z = 0;
-        Vector3Int cell = scene.movableTilemap.WorldToCell(world);
-        return Array.FindIndex(spawns, s => s.x == cell.x && s.y == cell.y);
+        return scene.movableTilemap.WorldToCell(world);
     }
 }

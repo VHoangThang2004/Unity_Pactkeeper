@@ -277,7 +277,7 @@ public class SessionStatsAndStoryTests
     // ---------------------------------------------------------
 
     [Test]
-    public void FN12_StoryEncounterRegistry_AllElevenCampaignStagesExist()
+    public void FN12_StoryEncounterRegistry_AllCampaignStagesExist()
     {
         var reg = PactkeeperTestFixture.LoadAsset<StoryEncounterRegistry>(PactkeeperTestFixture.StoryEncounterRegistryPath);
         Assert.IsNotNull(reg, "StoryEncounterRegistry.asset must exist.");
@@ -285,7 +285,6 @@ public class SessionStatsAndStoryTests
 
         var expectedStages = new (int ch, int sc)[]
         {
-            (0, 1), (0, 2), (0, 3),
             (1, 1), (1, 2), (1, 3),
             (2, 1), (2, 2),
             (3, 1), (3, 2),
@@ -319,8 +318,7 @@ public class SessionStatsAndStoryTests
 
         var allStages = new (int ch, int sc)[]
         {
-            (0, 1), (0, 2), (0, 3),
-            (1, 1), (1, 2), (1, 3),
+            (1, 1), (1, 2), (1, 3), (1, 4), (1, 5),
             (2, 1), (2, 2),
             (3, 1), (3, 2),
             (4, 1)
@@ -333,34 +331,9 @@ public class SessionStatsAndStoryTests
             Assert.IsFalse(cfg.alwaysWait, $"C{ch}_S{sc} must not enable deprecated alwaysWait AutoSkip.");
             Assert.AreNotEqual(StoryAIMode.AlwaysWait, cfg.GetEffectiveAIMode(), $"C{ch}_S{sc} must never resolve to AlwaysWait.");
 
-            if (ch == 0 && sc == 1)
-            {
-                Assert.AreEqual(1, cfg.playerUnits.Count, "C0_S1 basics drill uses 1 Assassin.");
-                Assert.AreEqual(1, cfg.playerUnits[0].uId, "C0_S1 hero must be Assassin (uId=1).");
-                Assert.AreEqual(150, cfg.playerUnits[0].speed, "C0_S1 Assassin uses standard speed=150 (8,7) for exact 7 -> 9 -> 15 instant rhythm.");
-                Assert.AreEqual(-1, cfg.playerUnits[0].initialStepOverride, "C0_S1 Assassin uses default SpeedConfig step (no override).");
-                Assert.AreEqual(1, cfg.aiUnits.Count, "C0_S1 basics drill uses 1 immobile Straw Dummy.");
-                Assert.AreEqual(99, cfg.aiUnits[0].uId, "C0_S1 enemy must be Straw Dummy (uId=99).");
-                Assert.AreEqual(3, cfg.aiUnits[0].maxHP, "C0_S1 Straw Dummy must have 3 HP (1 DMG side slash at Instant 9 + 2 DMG Ambush KO at Instant 15).");
-                Assert.AreEqual(9999, cfg.aiUnits[0].initialStepOverride, "C0_S1 Straw Dummy must start at initialStepOverride=9999 (renders infinity).");
-                Assert.AreEqual(15, cfg.challengeRules.maxInstantsLimit, "C0_S1 win condition requires destroying the 3-HP Dummy under 16 Instants (maxInstantsLimit=15).");
-                CollectionAssert.AreEqual(new[] { 1, 2, 9 }, cfg.ghostInitialSteps, "C0_S1 must configure static Server Pause Ghosts at initial steps [1, 2, 9].");
-            }
-            else if (ch == 0 && sc == 2)
-            {
-                Assert.AreEqual(3, cfg.playerUnits.Count, "C0_S2 Skill Timing Lab must spawn 3 heroes (Assassin, Physician, Warrior).");
-                CollectionAssert.AreEqual(new[] { 1, 5, 3 }, cfg.playerUnits.Select(u => u.uId).ToArray(),
-                    "C0_S2 must include Assassin (1), Physician (5 for Half-Instant Heal/Triage), and Warrior (3 for Instant Push + Non-Instant Axe Swing).");
-                Assert.AreEqual(3, cfg.aiUnits.Count, "C0_S2 Skill Timing Lab must spawn 3 moving Straw Dummies.");
-                Assert.IsTrue(cfg.aiUnits.All(u => u.uId == 99 && u.movementSkillId == 1002 && u.weaponSkillId == -1 && u.speed > 0),
-                    "All C0_S2 targets must be moving harmless Straw Dummies using Tanker's movement pattern (1002) and weaponSkillId=-1.");
-                Assert.AreEqual(0, cfg.challengeRules.maxInstantsLimit, "C0_S2 Skill Timing Lab must have no timeout fail (maxInstantsLimit=0).");
-            }
-            else
-            {
-                Assert.GreaterOrEqual(cfg.playerUnits.Count, 2, $"C{ch}_S{sc} must have >= 2 player units (multi-unit combat).");
-                Assert.GreaterOrEqual(cfg.aiUnits.Count, 2, $"C{ch}_S{sc} must have >= 2 AI units (no solo battles outside C0_S1).");
-            }
+            if ((ch, sc) == (1, 1)) continue; // the first real fight is one against one
+            Assert.GreaterOrEqual(cfg.playerUnits.Count, 2, $"C{ch}_S{sc} must have >= 2 player units (multi-unit combat).");
+            Assert.GreaterOrEqual(cfg.aiUnits.Count, 2, $"C{ch}_S{sc} must have >= 2 AI units.");
         }
     }
 
@@ -517,7 +490,7 @@ public class SessionStatsAndStoryTests
 
         var c1s3 = reg.Get(1, 3);
         var c3s2 = reg.Get(3, 2);
-        Assert.AreEqual(1, c1s3.challengeRules.maxAllyDeathsAllowed, "C1_S3 challenge rule expects maxAllyDeathsAllowed = 1.");
+        Assert.AreEqual(-1, c1s3.challengeRules.maxAllyDeathsAllowed, "Chapter 1 is lost only when every unit falls.");
         Assert.AreEqual(1, c3s2.challengeRules.maxAllyDeathsAllowed, "C3_S2 challenge rule expects maxAllyDeathsAllowed = 1.");
 
         var aiLoadout = c1s3.ToAITeamLoadout();
@@ -541,7 +514,6 @@ public class SessionStatsAndStoryTests
 
         var stages = new (int ch, int sc)[]
         {
-            (0, 1), (0, 2), (0, 3),
             (1, 1), (1, 2), (1, 3),
             (2, 1), (2, 2),
             (3, 1), (3, 2),
@@ -566,7 +538,6 @@ public class SessionStatsAndStoryTests
 
         var stages = new (int ch, int sc)[]
         {
-            (0, 1), (0, 2), (0, 3),
             (1, 1), (1, 2), (1, 3),
             (2, 1), (2, 2),
             (3, 1), (3, 2),

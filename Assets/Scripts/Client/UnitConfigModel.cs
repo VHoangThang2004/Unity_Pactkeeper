@@ -62,6 +62,8 @@ public class UnitConfigModel
 
     public OwnedUnitDto[] Units => _now.units;
 
+    public void SetUnits(OwnedUnitDto[] units) => _now.units = units;
+
     public void SetProfile(PlayerProfileResponse profile)
     {
         _now.units = profile.ownedUnits ?? new OwnedUnitDto[0];

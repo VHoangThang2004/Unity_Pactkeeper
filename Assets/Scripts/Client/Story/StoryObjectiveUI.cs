@@ -14,6 +14,8 @@ public class StoryObjectiveUI : MonoBehaviour
     [SerializeField] private TMP_Text primaryObjectiveText;
     [SerializeField] private TMP_Text casualtyObjectiveText;
 
+    public RectTransform Panel => panelContainer;
+
     private static readonly Color NormalPrimaryColor = new Color32(0xF3, 0xE5, 0xC8, 0xFF);
     private static readonly Color CompletedPrimaryColor = new Color32(0x7E, 0xE0, 0x81, 0xFF);
     private static readonly Color NormalCasualtyColor = new Color32(0xE2, 0xCE, 0xA8, 0xFF);
@@ -21,17 +23,12 @@ public class StoryObjectiveUI : MonoBehaviour
     private static readonly Color WarningCasualtyColor = new Color32(0xFF, 0x6B, 0x57, 0xFF);
 
     private ClientController _controller;
-    private int _chapterId = -1;
-    private int _sceneId = -1;
     private int _maxAllyDeathsAllowed = -1;
     private int _initialEnemyCount = -1;
     private int _initialAllyCount = -1;
     private bool _isExplicitlyHidden = false;
-    private bool _isTutorialObjectiveMode = false;
-    private string _tutorialHeader = "DRILL GOAL";
-    private string _tutorialObjectiveText = string.Empty;
+    private string _goalText;
     private bool _tutorialObjectiveCompleted = false;
-    private string _lastAppliedPrimaryText = null;
 
     private void EnsurePrimaryTextWrap()
     {
@@ -42,46 +39,58 @@ public class StoryObjectiveUI : MonoBehaviour
         primaryObjectiveText.fontSizeMax = 18f;
     }
 
-    public void Configure(ClientController controller, int chapterId, int sceneId, int maxAllyDeathsAllowed)
+    /// <param name="goalText">Chapter 0 puzzles: "Win: goalText" and a clear "Lose" line. Empty = normal battle.</param>
+    public void Configure(ClientController controller, int maxAllyDeathsAllowed, string goalText = null, bool enemiesFight = false)
     {
         _controller = controller;
-        _chapterId = chapterId;
-        _sceneId = sceneId;
         _maxAllyDeathsAllowed = maxAllyDeathsAllowed;
         _initialEnemyCount = -1;
         _initialAllyCount = -1;
         _isExplicitlyHidden = false;
-        _isTutorialObjectiveMode = false;
+        _goalText = goalText;
+        _enemiesFight = enemiesFight;
         _tutorialObjectiveCompleted = false;
-        _lastAppliedPrimaryText = null;
 
         EnsurePrimaryTextWrap();
         if (headerText != null)
-            headerText.text = "STAGE OBJECTIVE";
+            headerText.text = string.IsNullOrEmpty(goalText) ? "STAGE OBJECTIVE" : "GOAL";
 
         RefreshDisplay();
     }
 
-    public void ConfigureTutorial(ClientController controller, int chapterId, int sceneId, string header, string objectiveText)
+    private bool _enemiesFight; // then losing every unit is the other way to lose
+
+    private void DrawPuzzle(ClientMatchSession session)
     {
-        _controller = controller;
-        _chapterId = chapterId;
-        _sceneId = sceneId;
-        _maxAllyDeathsAllowed = -1;
-        _initialEnemyCount = -1;
-        _initialAllyCount = -1;
-        _isExplicitlyHidden = false;
-        _isTutorialObjectiveMode = true;
-        _tutorialHeader = string.IsNullOrEmpty(header) ? "DRILL GOAL" : header;
-        _tutorialObjectiveText = objectiveText ?? string.Empty;
-        _tutorialObjectiveCompleted = false;
-        _lastAppliedPrimaryText = null;
+        if (panelContainer != null && !panelContainer.gameObject.activeSelf)
+        {
+            panelContainer.gameObject.SetActive(true);
+            if (isActiveAndEnabled) StartCoroutine(BlinkOnce());
+        }
+        if (primaryObjectiveText != null)
+        {
+            primaryObjectiveText.text = $"Win: {_goalText}";
+            primaryObjectiveText.color = _tutorialObjectiveCompleted ? CompletedPrimaryColor : NormalPrimaryColor;
+        }
+        if (casualtyObjectiveText == null) return;
 
-        EnsurePrimaryTextWrap();
-        if (headerText != null)
-            headerText.text = _tutorialHeader;
+        casualtyObjectiveText.gameObject.SetActive(true);
+        int max = session.Timeline.maxInstant;
+        // Instants the player can still use, this one included
+        int left = Mathf.Max(0, max + 1 - Mathf.Max(0, session.Timeline.currentInstant - session.InstantsLeftToFlow));
+        casualtyObjectiveText.text = _enemiesFight ? $"Lose: all your units fall, or Instant {max + 1} begins" : $"Lose: Instant {max + 1} begins ({(left == 1 ? "last Instant!" : $"{left} Instants left")})";
+        casualtyObjectiveText.color = left <= 1 ? WarningCasualtyColor : NormalCasualtyColor;
+    }
 
-        RefreshDisplay();
+    private System.Collections.IEnumerator BlinkOnce()
+    {
+        const float duration = 0.5f;
+        for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
+        {
+            panelContainer.localScale = Vector3.one * (1f + 0.12f * Mathf.Sin(Mathf.PI * t / duration));
+            yield return null;
+        }
+        panelContainer.localScale = Vector3.one;
     }
 
     public void MarkTutorialCompleted()
@@ -157,30 +166,9 @@ public class StoryObjectiveUI : MonoBehaviour
         else if (currentAllies > _initialAllyCount)
             _initialAllyCount = currentAllies;
 
-        if (_isTutorialObjectiveMode)
+        if (!string.IsNullOrEmpty(_goalText))
         {
-            if (panelContainer != null && !panelContainer.gameObject.activeSelf)
-                panelContainer.gameObject.SetActive(true);
-
-            if (headerText != null)
-                headerText.text = _tutorialHeader;
-
-            bool completed = _tutorialObjectiveCompleted || (_sceneId == 3 && _initialEnemyCount > 0 && currentEnemies == 0);
-            if (primaryObjectiveText != null)
-            {
-                if (_lastAppliedPrimaryText != _tutorialObjectiveText)
-                {
-                    _lastAppliedPrimaryText = _tutorialObjectiveText;
-                    primaryObjectiveText.text = _tutorialObjectiveText;
-                    if (panelContainer != null)
-                        LayoutRebuilder.ForceRebuildLayoutImmediate(panelContainer);
-                }
-                primaryObjectiveText.color = completed ? CompletedPrimaryColor : NormalPrimaryColor;
-            }
-
-            if (casualtyObjectiveText != null && casualtyObjectiveText.gameObject.activeSelf)
-                casualtyObjectiveText.gameObject.SetActive(false);
-
+            DrawPuzzle(session);
             return;
         }
 
@@ -191,13 +179,9 @@ public class StoryObjectiveUI : MonoBehaviour
             panelContainer.gameObject.SetActive(true);
 
         int defeatedEnemies = Mathf.Clamp(_initialEnemyCount - currentEnemies, 0, _initialEnemyCount);
-        bool isDummyDrill = _chapterId == 0 && (_sceneId == 1 || _sceneId == 2);
-        string primaryLabel = isDummyDrill
-            ? (_initialEnemyCount == 1 ? "Defeat Training Dummy" : "Defeat all Straw Dummies")
-            : "Defeat all enemies";
         if (primaryObjectiveText != null)
         {
-            primaryObjectiveText.text = $"{primaryLabel} ({defeatedEnemies} / {_initialEnemyCount})";
+            primaryObjectiveText.text = $"Defeat all enemies ({defeatedEnemies} / {_initialEnemyCount})";
             primaryObjectiveText.color = (defeatedEnemies >= _initialEnemyCount)
                 ? CompletedPrimaryColor
                 : NormalPrimaryColor;

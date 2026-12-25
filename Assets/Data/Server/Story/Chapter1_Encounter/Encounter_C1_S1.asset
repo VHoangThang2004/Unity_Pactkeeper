@@ -16,23 +16,6 @@ MonoBehaviour:
   sceneId: 1
   mapId: MD_PVE_C1S1
   playerUnits:
-  - uId: 2
-    passiveSkillId: 5002
-    movementSkillId: 1002
-    weaponSkillId: 2002
-    classSkillId: 3002
-    trinketSkillId: -1
-    maxHP: 4
-    currentHP: 4
-    maxSkillPoint: 3
-    currentSkillPoint: 1
-    speed: 130
-    initialStepOverride: 9
-    damageMultiplier: 100
-    damageReduction: 0
-    useCustomProfile: 0
-    unitProfile: 0
-    isBoss: 0
   - uId: 3
     passiveSkillId: 5003
     movementSkillId: 1003
@@ -40,16 +23,17 @@ MonoBehaviour:
     classSkillId: 3003
     trinketSkillId: -1
     maxHP: 4
-    currentHP: 3
+    currentHP: 4
     maxSkillPoint: 3
-    currentSkillPoint: 1
+    currentSkillPoint: 0
     speed: 130
-    initialStepOverride: 9
+    initialStepOverride: 4
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 0
     unitProfile: 0
     isBoss: 0
+  unitsToPlace: 0
   aiUnits:
   - uId: 3
     passiveSkillId: 5003
@@ -60,26 +44,9 @@ MonoBehaviour:
     maxHP: 3
     currentHP: 3
     maxSkillPoint: 3
-    currentSkillPoint: 1
-    speed: 105
-    initialStepOverride: 11
-    damageMultiplier: 100
-    damageReduction: 0
-    useCustomProfile: 1
-    unitProfile: 1
-    isBoss: 0
-  - uId: 1
-    passiveSkillId: 5001
-    movementSkillId: 1001
-    weaponSkillId: 2001
-    classSkillId: 3001
-    trinketSkillId: -1
-    maxHP: 2
-    currentHP: 2
-    maxSkillPoint: 3
     currentSkillPoint: 0
-    speed: 110
-    initialStepOverride: 12
+    speed: 105
+    initialStepOverride: 6
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 1
@@ -87,11 +54,10 @@ MonoBehaviour:
     isBoss: 0
   alwaysWait: 0
   aiMode: 2
-  behaviorProfile: 1
+  behaviorProfile: 0
   scriptedActions: []
   challengeRules:
     maxInstantsLimit: 0
     maxAllyDeathsAllowed: -1
-  waitForClientTutorialComplete: 0
-  ghostOriginalSteps: 
-  pauseOneInstantAfterFirstDebt: 0
+  waitForClientTutorialComplete: 1
+  ghostInitialSteps: 

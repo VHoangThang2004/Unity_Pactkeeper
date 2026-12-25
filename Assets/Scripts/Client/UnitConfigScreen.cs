@@ -233,7 +233,7 @@ public class UnitConfigScreen : MonoBehaviour
     }
 
     // -------------------------------------------------------
-    // Tutorial (Plot_C0_S6)
+    // Tutorial (Plot_C0_S15)
     // -------------------------------------------------------
 
     private UnitSlot TutorialSlot => data.Options(Unit, UnitSlot.Weapon).Count >= 2 ? UnitSlot.Weapon : UnitSlot.Trinket;

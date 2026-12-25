@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c972872b8efb0c442ab3853d9bd98d08, type: 3}
+  m_Name: Map_C0S9
+  m_EditorClassIdentifier: Shared::GridMapAsset
+  width: 9
+  height: 7
+  originX: -4
+  originY: -3
+  walkable: 000000000000000000000000000000000000000000000000000000000101010101010000000000000000000000000000000000000000000000000000000000
+  tilemapPrefab: {fileID: 6157047635558100656, guid: 53d9879e3d035554bae105851a2107f0, type: 3}
+  floorSpriteOverride: {fileID: 3806809394045696025, guid: f89d6cf0a78947a4abce8fc8783c755d, type: 3}
+  useFloorTint: 0
+  floorTint: {r: 1, g: 1, b: 1, a: 1}
+  goalCells: []
+  teamSpawns:
+  - positions:
+    - {x: -3, y: 0}
+    - {x: 0, y: 0}
+  - positions:
+    - {x: -2, y: 0}
+    - {x: 2, y: 0}

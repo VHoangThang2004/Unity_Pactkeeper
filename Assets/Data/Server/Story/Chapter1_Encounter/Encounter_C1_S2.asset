@@ -16,23 +16,6 @@ MonoBehaviour:
   sceneId: 2
   mapId: MD_PVE_C1S2
   playerUnits:
-  - uId: 4
-    passiveSkillId: 5004
-    movementSkillId: 1004
-    weaponSkillId: 2004
-    classSkillId: 3004
-    trinketSkillId: -1
-    maxHP: 3
-    currentHP: 3
-    maxSkillPoint: 3
-    currentSkillPoint: 2
-    speed: 145
-    initialStepOverride: 8
-    damageMultiplier: 100
-    damageReduction: 0
-    useCustomProfile: 0
-    unitProfile: 0
-    isBoss: 0
   - uId: 2
     passiveSkillId: 5002
     movementSkillId: 1002
@@ -42,7 +25,7 @@ MonoBehaviour:
     maxHP: 4
     currentHP: 4
     maxSkillPoint: 3
-    currentSkillPoint: 1
+    currentSkillPoint: 0
     speed: 125
     initialStepOverride: 9
     damageMultiplier: 100
@@ -50,6 +33,24 @@ MonoBehaviour:
     useCustomProfile: 0
     unitProfile: 0
     isBoss: 0
+  - uId: 1
+    passiveSkillId: 5001
+    movementSkillId: 1001
+    weaponSkillId: 2001
+    classSkillId: 3001
+    trinketSkillId: -1
+    maxHP: 3
+    currentHP: 3
+    maxSkillPoint: 3
+    currentSkillPoint: 0
+    speed: 150
+    initialStepOverride: 9
+    damageMultiplier: 100
+    damageReduction: 0
+    useCustomProfile: 0
+    unitProfile: 0
+    isBoss: 0
+  unitsToPlace: 0
   aiUnits:
   - uId: 3
     passiveSkillId: 5003
@@ -57,41 +58,40 @@ MonoBehaviour:
     weaponSkillId: 2003
     classSkillId: 3003
     trinketSkillId: -1
-    maxHP: 2
-    currentHP: 2
+    maxHP: 3
+    currentHP: 3
     maxSkillPoint: 3
     currentSkillPoint: 0
     speed: 105
     initialStepOverride: 11
     damageMultiplier: 100
     damageReduction: 0
-    useCustomProfile: 0
-    unitProfile: 0
+    useCustomProfile: 1
+    unitProfile: 1
     isBoss: 0
-  - uId: 2
-    passiveSkillId: 5002
-    movementSkillId: 1002
-    weaponSkillId: 2002
-    classSkillId: 3002
+  - uId: 4
+    passiveSkillId: 5004
+    movementSkillId: 1004
+    weaponSkillId: 2004
+    classSkillId: 3004
     trinketSkillId: -1
-    maxHP: 4
-    currentHP: 4
+    maxHP: 2
+    currentHP: 2
     maxSkillPoint: 3
-    currentSkillPoint: 1
-    speed: 100
+    currentSkillPoint: 0
+    speed: 105
     initialStepOverride: 12
     damageMultiplier: 100
     damageReduction: 0
     useCustomProfile: 1
-    unitProfile: 2
+    unitProfile: 1
     isBoss: 0
   alwaysWait: 0
   aiMode: 2
-  behaviorProfile: 2
+  behaviorProfile: 0
   scriptedActions: []
   challengeRules:
     maxInstantsLimit: 0
     maxAllyDeathsAllowed: -1
-  waitForClientTutorialComplete: 0
-  ghostOriginalSteps: 
-  pauseOneInstantAfterFirstDebt: 0
+  waitForClientTutorialComplete: 1
+  ghostInitialSteps: 

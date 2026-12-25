@@ -69,7 +69,7 @@ public class UnitListStateMachine : MonoBehaviour
     {
         if (container == null || container.isEmpty) return;
 
-        // Preserve direct navigation to the unit config during C0_S5 and MetaTutorial Onboarding
+        // Preserve direct navigation to the unit config during C0_S14 and MetaTutorial Onboarding
         if (TutorialContext.IsActive || PlayerSession.OnboardingStage == "NeedUnitConfig")
         {
             GoToUnitConfig(container.ownedUnitId);

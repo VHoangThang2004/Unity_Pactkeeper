@@ -457,7 +457,7 @@ public class ClientUXAndIntegrityTests
                     violations.Add($"{plot.name}[{i}] contains en/em-dash: {text}");
                 if (coordRegex.IsMatch(text))
                     violations.Add($"{plot.name}[{i}] contains raw grid coordinates: {text}");
-                if (genderRegex.IsMatch(text))
+                if (!plot.name.StartsWith("Plot_C0_") && genderRegex.IsMatch(text)) // the guided tutorials say "he" on purpose
                     violations.Add($"{plot.name}[{i}] contains gendered hero pronoun: {text}");
             }
         }
@@ -532,120 +532,6 @@ public class ClientUXAndIntegrityTests
     }
 
     [Test]
-    public void FN17_DecisionReactiveCoach_EmitsContextAwareTipsOncePerDecision()
-    {
-        // Verify skill timing classification across Instant / Half-Instant / Non-Instant
-        Assert.AreEqual(CoachingSkillTiming.Instant, DecisionReactiveCoach.ClassifySkillTiming(1001), "Move (1001) must classify as Instant.");
-        Assert.AreEqual(CoachingSkillTiming.Instant, DecisionReactiveCoach.ClassifySkillTiming(3001), "Limit Break (3001) must classify as Instant.");
-        Assert.AreEqual(CoachingSkillTiming.Instant, DecisionReactiveCoach.ClassifySkillTiming(3003), "Push! (3003) must classify as Instant.");
-        Assert.AreEqual(CoachingSkillTiming.HalfInstant, DecisionReactiveCoach.ClassifySkillTiming(2005), "Physician Heal! (2005) must classify as Half-Instant.");
-        Assert.AreEqual(CoachingSkillTiming.HalfInstant, DecisionReactiveCoach.ClassifySkillTiming(3005), "Physician Triage! (3005) must classify as Half-Instant.");
-        Assert.AreEqual(CoachingSkillTiming.NonInstant, DecisionReactiveCoach.ClassifySkillTiming(2001), "Dagger Thrust (2001) must classify as Non-Instant.");
-        Assert.AreEqual(CoachingSkillTiming.NonInstant, DecisionReactiveCoach.ClassifySkillTiming(2003), "Axe Swing (2003) must classify as Non-Instant.");
-
-        var shown = new HashSet<string>();
-
-        // 1. C0_S1: Side hit (1 DMG on 2-HP Dummy), blind-spot below Dummy, and Limit Break coaching (one-shot only)
-        bool emittedUsedLb = DecisionReactiveCoach.TryEvaluateTip(
-            0, 1,
-            new PlotEvent { EventId = PlotEventIds.SkillUsed, SkillId = 3001 },
-            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 2, targetMaxHp: 3,
-            shown, out string kUsedLb, out string mUsedLb);
-        Assert.IsTrue(emittedUsedLb);
-        Assert.AreEqual("c0s1_used_limit_break", kUsedLb);
-        StringAssert.Contains("Ambush", mUsedLb);
-        shown.Add(kUsedLb);
-
-        bool emittedBlind = DecisionReactiveCoach.TryEvaluateTip(
-            0, 1,
-            new PlotEvent { EventId = PlotEventIds.MoveUsed, SkillId = 1001 },
-            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 3, targetMaxHp: 3,
-            shown, out string kBlind, out string mBlind, isBelowEnemyBlindSpot: true);
-        Assert.IsTrue(emittedBlind);
-        Assert.AreEqual("c0s1_blind_spot", kBlind);
-        StringAssert.Contains("never Up", mBlind);
-        shown.Add(kBlind);
-
-        bool emittedLb = DecisionReactiveCoach.TryEvaluateTip(
-            0, 1,
-            new PlotEvent { EventId = PlotEventIds.SkillLimitReached, SkillId = 1001 },
-            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 2, targetMaxHp: 2,
-            shown, out string kLb, out string mLb);
-        Assert.IsTrue(emittedLb);
-        Assert.AreEqual("c0s1_limit_break", kLb);
-        StringAssert.Contains("Limit Break", mLb);
-        shown.Add(kLb);
-
-        bool repeatLb = DecisionReactiveCoach.TryEvaluateTip(
-            0, 1,
-            new PlotEvent { EventId = PlotEventIds.SkillLimitReached, SkillId = 1001 },
-            unitUId: 1, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 2, targetMaxHp: 2,
-            shown, out _, out _);
-        Assert.IsFalse(repeatLb, "One-shot coaching tip must not repeat after being shown.");
-
-        // 2. C0_S2: Inspecting Moving Dummy + using Instant, Half-Instant, and Non-Instant skills
-        bool emittedDummy = DecisionReactiveCoach.TryEvaluateTip(
-            0, 2,
-            new PlotEvent { EventId = PlotEventIds.UnitSelected },
-            unitUId: 99, isEnemyUnit: true, unitSP: 0, targetRemainingHp: 2, targetMaxHp: 2,
-            shown, out string kDummy, out string mDummy);
-        Assert.IsTrue(emittedDummy);
-        Assert.AreEqual("c0s2_inspect_dummy", kDummy);
-        StringAssert.Contains("Tanker", mDummy);
-        shown.Add(kDummy);
-
-        bool emittedHalf = DecisionReactiveCoach.TryEvaluateTip(
-            0, 2,
-            new PlotEvent { EventId = PlotEventIds.SkillUsed, SkillId = 2005 },
-            unitUId: 5, isEnemyUnit: false, unitSP: 2, targetRemainingHp: 3, targetMaxHp: 3,
-            shown, out string kHalf, out string mHalf);
-        Assert.IsTrue(emittedHalf);
-        Assert.AreEqual("c0s2_used_half_instant", kHalf);
-        StringAssert.Contains("Half-Instant", mHalf);
-        shown.Add(kHalf);
-
-        bool emittedInstant = DecisionReactiveCoach.TryEvaluateTip(
-            0, 2,
-            new PlotEvent { EventId = PlotEventIds.SkillUsed, SkillId = 3003 },
-            unitUId: 3, isEnemyUnit: false, unitSP: 1, targetRemainingHp: 3, targetMaxHp: 4,
-            shown, out string kInst, out string mInst);
-        Assert.IsTrue(emittedInstant);
-        Assert.AreEqual("c0s2_used_push", kInst);
-        StringAssert.Contains("Instant", mInst);
-        shown.Add(kInst);
-
-        bool emittedNonInst = DecisionReactiveCoach.TryEvaluateTip(
-            0, 2,
-            new PlotEvent { EventId = PlotEventIds.SkillUsed, SkillId = 2001 },
-            unitUId: 1, isEnemyUnit: false, unitSP: 2, targetRemainingHp: 3, targetMaxHp: 3,
-            shown, out string kNonInst, out string mNonInst);
-        Assert.IsTrue(emittedNonInst);
-        Assert.AreEqual("c0s2_used_non_instant", kNonInst);
-        StringAssert.Contains("Non-Instant", mNonInst);
-        shown.Add(kNonInst);
-
-        bool emittedWait = DecisionReactiveCoach.TryEvaluateTip(
-            0, 2,
-            new PlotEvent { EventId = PlotEventIds.WaitPressed, Value = 1 },
-            unitUId: 0, isEnemyUnit: false, unitSP: 0, targetRemainingHp: -1, targetMaxHp: -1,
-            shown, out string kWait, out string mWait);
-        Assert.IsTrue(emittedWait);
-        Assert.AreEqual("c0s2_idle_ready_wait", kWait);
-        StringAssert.Contains("Ready Queue", mWait);
-        shown.Add(kWait);
-
-        // 3. C0_S3: Inspecting an enemy unit triggers enemy-reading tip
-        bool emittedEnemy = DecisionReactiveCoach.TryEvaluateTip(
-            0, 3,
-            new PlotEvent { EventId = PlotEventIds.UnitSelected },
-            unitUId: 3, isEnemyUnit: true, unitSP: 0, targetRemainingHp: 3, targetMaxHp: 3,
-            shown, out string kEnemy, out string mEnemy);
-        Assert.IsTrue(emittedEnemy);
-        Assert.AreEqual("c0s3_inspect_enemy", kEnemy);
-        StringAssert.Contains("Step", mEnemy);
-    }
-
-    [Test]
     public void FN17_StoryDefeatOverlay_TimeUpVsDefeatClassification()
     {
         Assert.IsTrue(StoryDefeatOverlayUI.ShouldShowTimeUpBanner(instantsUsed: 21, maxInstants: 20, unitsLost: 0),
@@ -656,5 +542,54 @@ public class ClientUXAndIntegrityTests
             "Timeout with fallen allies must classify as DEFEAT.");
         Assert.IsFalse(StoryDefeatOverlayUI.ShouldShowTimeUpBanner(instantsUsed: 20, maxInstants: 20, unitsLost: 0),
             "Instants equal to limit has not exceeded the limit.");
+    }
+
+    [Test]
+    public void TutorialSpotlight_SeveralTiles_DarkensEverythingButTheTiles()
+    {
+        var view = UnityEngine.Object.Instantiate(Resources.Load<TutorialSpotlightView>(TutorialSpotlightView.ResourcePrefabPath));
+        _createdObjects.Add(view.gameObject);
+        view.gameObject.SetActive(true);
+
+        var texture = new RenderTexture(1920, 1080, 0);
+        var cam = new GameObject("TestCam").AddComponent<Camera>();
+        _createdObjects.Add(cam.gameObject);
+        cam.transform.position = new Vector3(0f, 0f, -10f);
+        cam.orthographic = true;
+        cam.orthographicSize = 4.5f;
+        cam.targetTexture = texture;
+        var canvas = view.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        var uiCam = new GameObject("TestUiCam").AddComponent<Camera>(); // 1 unit = 1 pixel, so the canvas scale is 1 like on screen
+        _createdObjects.Add(uiCam.gameObject);
+        uiCam.orthographic = true;
+        uiCam.orthographicSize = 540f;
+        uiCam.targetTexture = texture;
+        canvas.worldCamera = uiCam;
+        Canvas.ForceUpdateCanvases();
+
+        // The 4 landing tiles of C0_S1: some share rows, some share columns
+        view.FocusWorldCells(new[] { new Vector2Int(-1, 1), new Vector2Int(-1, -1), new Vector2Int(-2, 2), new Vector2Int(-2, -2) }, cam);
+
+        var root = (RectTransform)view.transform.Find("SpotlightRoot");
+        var dims = new List<Rect>();
+        foreach (RectTransform child in root)
+            if (child.name.StartsWith("Dim") && child.sizeDelta.x > 0f && child.sizeDelta.y > 0f)
+                dims.Add(new Rect(child.anchoredPosition - child.pivot * child.sizeDelta, child.sizeDelta));
+
+        int DarkLayersAt(float cellX, float cellY)
+        {
+            Vector3 view01 = cam.WorldToViewportPoint(new Vector3(cellX, cellY, 0f));
+            var at = new Vector2(view01.x * root.rect.width, view01.y * root.rect.height);
+            return dims.FindAll(d => d.Contains(at)).Count;
+        }
+
+        var lit = new HashSet<Vector2Int> { new(-1, 1), new(-1, -1), new(-2, 2), new(-2, -2) };
+        for (int x = -5; x <= 5; x++)
+            for (int y = -3; y <= 3; y++)
+                Assert.AreEqual(lit.Contains(new Vector2Int(x, y)) ? 0 : 1, DarkLayersAt(x + 0.5f, y + 0.5f), $"tile ({x}, {y})");
+
+        cam.targetTexture = uiCam.targetTexture = null;
+        UnityEngine.Object.DestroyImmediate(texture);
     }
 }

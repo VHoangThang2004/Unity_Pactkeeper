@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d56cce9b854dbe4eb4d220d3699184f, type: 3}
+  m_Name: Plot_C0_S15
+  m_EditorClassIdentifier: Client::PlotConfig
+  chapterId: 0
+  sceneId: 15
+  nodes:
+  - type: 0
+    text: 'This is the Unit Configuration chamber, where you attune each unit''s class skills, weapons, and trinket relics.'
+    tutorialTargetId: 
+    targetCell: {x: 0, y: 0}
+    delay: 0.3
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'Compare HP, Speed, and SP carefully: +5 Speed moves your unit earlier on the Timeline to strike first, while +1 HP keeps your frontline standing longer.'
+    tutorialTargetId: StatPanel
+    targetCell: {x: 0, y: 0}
+    delay: 0.3
+    targetWaitTimeout: 10
+  - type: 1
+    text: 'Click this weapon slot to view the armaments available for your unit.'
+    tutorialTargetId: UC_SLOT
+    targetCell: {x: 0, y: 0}
+    delay: 0.4
+    targetWaitTimeout: 10
+  - type: 1
+    text: 'Select this weapon from the row to equip it.'
+    tutorialTargetId: UC_OPT_AVAILABLE
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10
+  - type: 0
+    text: 'This board shows where the equipped armament can aim. Point at a cell later to see what gets hit from there.'
+    tutorialTargetId: UC_BOARD
+    targetCell: {x: 0, y: 0}
+    delay: 0.4
+    targetWaitTimeout: 10
+  - type: 1
+    text: 'You can switch at any time. Select this second weapon to swap armaments!'
+    tutorialTargetId: UC_OPT_AVAILABLE
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10
+  - type: 1
+    text: 'Press Take off to remove the current weapon and free it up for other allies.'
+    tutorialTargetId: UC_BTN_UNEQUIP
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10
+  - type: 1
+    text: 'Never march into battle unarmed! Equip a weapon again so your unit is ready to fight.'
+    tutorialTargetId: UC_OPT_AVAILABLE
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10
+  - type: 5
+    text: 'That is everything I can teach you with straw, Commander. Time for the real thing.'
+    tutorialTargetId: MainMenuButton
+    targetCell: {x: 0, y: 0}
+    delay: 0.5
+    targetWaitTimeout: 10

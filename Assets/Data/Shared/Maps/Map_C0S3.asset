@@ -16,17 +16,14 @@ MonoBehaviour:
   height: 7
   originX: -4
   originY: -3
-  walkable: 000000000100000000000001010100010000000101010101010000010101010101010100000101010101010100000001000101000100000000000101010000
+  walkable: 000000000000000000000000000000000000000000000000000000000101010101010100000101010101010100000000000000000000000000000000000000
   tilemapPrefab: {fileID: 2281257208084233617, guid: 8a457b8ccb7e7919e9569a910ae15c71, type: 3}
   floorSpriteOverride: {fileID: 3806809394045696025, guid: f89d6cf0a78947a4abce8fc8783c755d, type: 3}
   useFloorTint: 0
   floorTint: {r: 1, g: 1, b: 1, a: 1}
+  goalCells:
+  - {x: 3, y: 0}
   teamSpawns:
   - positions:
-    - {x: -2, y: 0}
-    - {x: -2, y: 1}
-    - {x: -3, y: 0}
-  - positions:
-    - {x: 1, y: 0}
-    - {x: 2, y: 1}
-    - {x: 1, y: -1}
+    - {x: -3, y: 1}
+  - positions: []

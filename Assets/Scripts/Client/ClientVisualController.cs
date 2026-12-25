@@ -193,7 +193,12 @@ public class ClientVisualController : MonoBehaviour
     private readonly Dictionary<int, ActiveEffectView[]> shownEffects = new(); // per unit id, as of the last look
 
     private readonly EffectTags effectTags = new();
-    private void Update() => effectTags.Tick(Time.deltaTime);
+    private void Update()
+    {
+        effectTags.Tick(Time.deltaTime);
+        if (skillGlow != null) // the selected skill's glow breathes
+            skillGlow.color = new Color(1f, 1f, 1f, 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 2f));
+    }
 
     /// <summary>Waits until the statuses gained and lost so far have been shown (at most 5 s).</summary>
     public IEnumerator WaitForEffectTags()
@@ -340,7 +345,9 @@ public class ClientVisualController : MonoBehaviour
     public Sprite noSkillIcon;
     [SerializeField] private GameObject skillIndicatorBottomPrefab;
 
-    GameObject bottomSkillIndicator;
+    GameObject bottomSkillIndicator, skillNamePlate;
+    Image skillGlow;
+    Vector3 slotScale;
 
     public void ShowActionMenu(bool isShown)
     {
@@ -358,82 +365,59 @@ public class ClientVisualController : MonoBehaviour
         }
     }
 
+    // The selected skill: its slot is a little bigger and higher, with a blue ring behind it that glows, and its name on top
     void RefreshBottomSkillIndicator()
     {
-        if (skillIndicatorBottomPrefab == null || ActionMenuUI == null || !ActionMenuUI.activeInHierarchy || session.currentSkillId <= 0)
+        if (skillIndicatorBottomPrefab == null || ActionMenuUI == null || !ActionMenuUI.activeInHierarchy)
         {
             HideBottomSkillIndicator();
             return;
         }
 
-        SkillSlotUI match = null;
-        foreach (SkillSlotUI slot in ActionMenuUI.GetComponentsInChildren<SkillSlotUI>(true))
-        {
-            if (slot.BoundSkillId == session.currentSkillId)
-            {
-                match = slot;
-                break;
-            }
-        }
+        SkillSlotUI[] slots = ActionMenuUI.GetComponentsInChildren<SkillSlotUI>(true);
+        SkillSlotUI selected = session.currentSkillId > 0 ? System.Array.Find(slots, slot => slot.BoundSkillId == session.currentSkillId) : null;
 
-        if (match == null)
+        foreach (SkillSlotUI slot in slots)
+        {
+            var root = (RectTransform)slot.transform.parent;
+            if (slotScale == Vector3.zero) slotScale = root.localScale;
+            root.localScale = slotScale * (slot == selected ? 1.04f : 1f);
+            root.pivot = new Vector2(0.5f, slot == selected ? 0.32f : 0.5f); // growing from a low point lifts it about 8 px; the layout group keeps this
+        }
+        var panel = (RectTransform)slots[0].transform.parent.parent;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(panel);
+
+        if (selected == null)
         {
             HideBottomSkillIndicator();
             return;
         }
-
-        Transform skillRoot = match.transform.parent != null ? match.transform.parent : match.transform;
-        RectTransform frame = FindFrame(skillRoot);
 
         if (bottomSkillIndicator == null)
-            bottomSkillIndicator = Instantiate(skillIndicatorBottomPrefab, skillRoot);
-        else if (bottomSkillIndicator.transform.parent != skillRoot)
-            bottomSkillIndicator.transform.SetParent(skillRoot, false);
-
-        var rect = bottomSkillIndicator.GetComponent<RectTransform>();
-        if (rect != null && frame != null)
         {
-            rect.anchorMin = frame.anchorMin;
-            rect.anchorMax = frame.anchorMax;
-            rect.pivot = frame.pivot;
-            rect.anchoredPosition = frame.anchoredPosition;
-            rect.localRotation = frame.localRotation;
-            rect.localScale = frame.localScale;
-            rect.sizeDelta = new Vector2(
-                frame.sizeDelta.x * (1392f / 1062f),
-                frame.sizeDelta.y * (1350f / 1066f));
+            bottomSkillIndicator = Instantiate(skillIndicatorBottomPrefab, panel);
+            skillNamePlate = bottomSkillIndicator.transform.GetChild(0).gameObject;
+            skillNamePlate.transform.SetParent(panel, false);
+            skillGlow = bottomSkillIndicator.transform.GetChild(0).GetComponent<Image>();
+            bottomSkillIndicator.transform.SetAsFirstSibling(); // ring behind the slots, so the lock stays readable
+            skillNamePlate.transform.SetAsLastSibling(); // name in front
         }
 
-        var ring = bottomSkillIndicator.GetComponent<Image>();
-        if (ring != null)
-            ring.preserveAspect = false;
-
-        Color ringColor = new Color(0f, 1f, 1f, 1f);
-        foreach (var graphic in bottomSkillIndicator.GetComponentsInChildren<Graphic>(true))
-        {
-            graphic.color = ringColor;
-            graphic.raycastTarget = false;
-        }
-
-        bottomSkillIndicator.transform.SetSiblingIndex(match.transform.GetSiblingIndex() + 1); // over the icon, under the badge
+        var slotRoot = (RectTransform)selected.transform.parent;
+        Vector3 center = slotRoot.TransformPoint(slotRoot.rect.center);
+        bottomSkillIndicator.transform.position = center;
+        skillNamePlate.transform.position = center;
+        skillNamePlate.transform.localPosition += Vector3.up * 109f; // the ring's top rim
+        skillNamePlate.GetComponentInChildren<TMPro.TMP_Text>(true).text = scene.skillLibrary.Get(session.currentSkillId).skillName;
         bottomSkillIndicator.SetActive(true);
-    }
-
-    static RectTransform FindFrame(Transform skillRoot)
-    {
-        for (int i = 0; i < skillRoot.childCount; i++)
-        {
-            Transform child = skillRoot.GetChild(i);
-            if (child.name.StartsWith("Frame_for"))
-                return child as RectTransform;
-        }
-        return null;
+        skillNamePlate.SetActive(true);
     }
 
     void HideBottomSkillIndicator()
     {
-        if (bottomSkillIndicator != null)
-            bottomSkillIndicator.SetActive(false);
+        if (bottomSkillIndicator == null) return;
+        bottomSkillIndicator.SetActive(false);
+        skillNamePlate.SetActive(false);
     }
 
     public void ShowConfirmButton(bool isShown)
@@ -567,6 +551,9 @@ public class ClientVisualController : MonoBehaviour
         Debug.Log($"[ClientVisualController] last log: {lastLog} Losgs changed: {logsChanged}");
         if (!logsChanged)
         {
+            // Time moved on without a new pause: the last instant is over, let the clock reach it
+            if (fromInstant >= 0 && timeline.currentInstant > fromInstant)
+                yield return scene.eyesCanvasUI.PlayEyeSequence(false, false, false, fromInstant: fromInstant, toInstant: timeline.currentInstant, onTick: OnClockTick, timeUp: true);
             yield break; // no change in logs, skip rest of the sequence
         }
 

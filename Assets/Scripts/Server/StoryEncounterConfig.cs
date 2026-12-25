@@ -64,6 +64,9 @@ public class StoryEncounterConfig : ScriptableObject
              "scenes that should use the player's real loadout (triggers PrepPhase).")]
     public List<StoryUnitEntry> playerUnits = new();
 
+    [Tooltip("Above 0: the player picks this many of the player units (lent for this battle) and their start tiles before the fight. 0 = all of them, on the tiles in order.")]
+    public int unitsToPlace;
+
     [Header("AI Team")]
     [Tooltip("Units the AI team spawns with. Same shape as a real player's loadout.")]
     public List<StoryUnitEntry> aiUnits = new();
@@ -84,7 +87,7 @@ public class StoryEncounterConfig : ScriptableObject
     public ChallengeRules challengeRules = new();
 
     [Header("Tutorial Completion Control")]
-    [Tooltip("When true, the server waits for the client to send CompleteTutorialStageServerRpc before ending the match as a story victory.")]
+    [Tooltip("When true, pressing Wait again and again never ends the match (Chapter 0 puzzles).")]
     public bool waitForClientTutorialComplete = false;
 
     [Header("Tutorial Pause Ghosts (Optional)")]
@@ -111,6 +114,14 @@ public class StoryEncounterConfig : ScriptableObject
     {
         return BuildLoadout(teamId: 1, playerId: "AI", units: aiUnits);
     }
+
+    /// <summary>What the player sees while choosing: the lent units, and the enemies on their tiles.</summary>
+    public LineupData ToLineupData(Vector2Int[] enemyTiles) => new()
+    {
+        pick = unitsToPlace,
+        roster = playerUnits.ConvertAll(u => u.ToUnitData(default)).ToArray(),
+        enemies = aiUnits.ConvertAll(u => u.ToUnitData(enemyTiles[aiUnits.IndexOf(u)])).ToArray()
+    };
 
     private TeamLoadout BuildLoadout(int teamId, string playerId, List<StoryUnitEntry> units)
     {
@@ -159,6 +170,24 @@ public class StoryUnitEntry
 
     public int GetStartingHP() => currentHP > 0 ? Mathf.Min(currentHP, maxHP) : maxHP;
     public int GetStartingSP() => Mathf.Clamp(currentSkillPoint, 0, maxSkillPoint);
+
+    public UnitData ToUnitData(Vector2Int cell) => new()
+    {
+        UId = uId,
+        CurrentCell = (Vector3Int)cell,
+        MaxHP = maxHP,
+        CurrentHP = GetStartingHP(),
+        MaxSkillPoint = maxSkillPoint,
+        CurrentSkillPoint = GetStartingSP(),
+        Speed = speed,
+        DamageMultiplier = damageMultiplier,
+        DamageReduction = damageReduction,
+        MovementSkillId = movementSkillId,
+        WeaponSkillId = weaponSkillId,
+        ClassSkillId = classSkillId,
+        TrinketSkillId = trinketSkillId,
+        PassiveSkillId = passiveSkillId
+    };
 
     // Single conversion point — used by encounter loadouts and mid-match tutorial spawns
     public PlayerUnitLoadout ToUnitLoadout() => new PlayerUnitLoadout

@@ -23,6 +23,13 @@ public class GridMapAsset : ScriptableObject
     public bool useFloorTint = false;
     public Color floorTint = Color.white;
 
+    [Header("Goal (puzzle maps only)")]
+    [Tooltip("Reaching one of these tiles wins the battle. Such a map needs no enemy. Empty on normal maps.")]
+    public Vector2Int[] goalCells;
+
+    public bool HasGoal => goalCells != null && goalCells.Length > 0;
+    public bool IsGoal(Vector3Int cell) => HasGoal && System.Array.IndexOf(goalCells, new Vector2Int(cell.x, cell.y)) >= 0;
+
     [Header("Spawn Points (fill after baking)")]
     public TeamSpawnPoints[] teamSpawns;
 

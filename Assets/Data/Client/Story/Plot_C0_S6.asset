@@ -14,58 +14,128 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::PlotConfig
   chapterId: 0
   sceneId: 6
+  goalText: Break the dummy
+  missTip: 1 damage from the side. What did the card say?
   nodes:
+  - type: 2
+    text: Something new! Right-click his passive.
+    isNonBlockingTip: 0
+    tutorialTargetId: PSKILL
+    secondaryTutorialTargetId: 
+    selectUId: 1
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 0
-    text: 'This is the Unit Configuration chamber, where you attune each unit''s class skills, weapons, and trinket relics.'
+    text: Strike from right above, and the hit does double damage.
+    isNonBlockingTip: 0
     tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
-    delay: 0.3
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 1
+    text: Close it, and let's try it out.
+    isNonBlockingTip: 0
+    tutorialTargetId: CardClose
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 0
-    text: 'Compare HP, Speed, and SP carefully: +5 Speed moves your unit earlier on the Timeline to strike first, while +1 HP keeps your frontline standing longer.'
-    tutorialTargetId: StatPanel
+    text: The dummy has 2 HP, and there's time for only one strike. You know what
+      to do.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
-    delay: 0.3
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
     targetWaitTimeout: 10
-  - type: 1
-    text: 'Click this weapon slot to view the armaments available for your unit.'
-    tutorialTargetId: UC_SLOT
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
-    delay: 0.4
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: 0, y: 0}
+    waitEventId: BattleWon
+    softHighlightOnly: 0
+    hintText: Land right above it, then strike down.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
     targetWaitTimeout: 10
-  - type: 1
-    text: 'Select this weapon from the row to equip it.'
-    tutorialTargetId: UC_OPT_AVAILABLE
-    targetCell: {x: 0, y: 0}
-    delay: 0.5
-    targetWaitTimeout: 10
-  - type: 0
-    text: 'This board shows where the equipped armament can aim. Point at a cell later to see what gets hit from there.'
-    tutorialTargetId: UC_BOARD
-    targetCell: {x: 0, y: 0}
-    delay: 0.4
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'You can switch at any time. Select this second weapon to swap armaments!'
-    tutorialTargetId: UC_OPT_AVAILABLE
-    targetCell: {x: 0, y: 0}
-    delay: 0.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Press Take off to remove the current weapon and free it up for other allies.'
-    tutorialTargetId: UC_BTN_UNEQUIP
-    targetCell: {x: 0, y: 0}
-    delay: 0.5
-    targetWaitTimeout: 10
-  - type: 1
-    text: 'Never march into battle unarmed! Equip a weapon again so your unit is ready to fight.'
-    tutorialTargetId: UC_OPT_AVAILABLE
-    targetCell: {x: 0, y: 0}
-    delay: 0.5
-    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
   - type: 5
-    text: 'Your awakening is complete, Pactkeeper Varek. Return to the Sanctum - the Borderland campaign begins now!'
-    tutorialTargetId: MainMenuButton
+    text: From above! Rude, but effective.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
-    delay: 0.5
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
     targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}

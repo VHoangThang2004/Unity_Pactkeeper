@@ -11,11 +11,11 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Idempotent Unity Editor builder for the Story Tutorial, Training Dummy (uId=99),
-/// Server Pause Ghost & Event-Driven Plot Overhaul across C0_S1..C4_S1.
+/// Server Pause Ghost & Event-Driven Plot Overhaul across C2_S1..C4_S1 (Chapters 0 and 1 have their own files).
 /// Run via menu "SRPG/Apply Story Tutorial & Event-Driven Overhaul" or batchmode:
 ///   -executeMethod StoryTutorialOverhaulBuilder.RunBatch
 /// </summary>
-public static class StoryTutorialOverhaulBuilder
+public static partial class StoryTutorialOverhaulBuilder
 {
     private const string DummyFolder = "Assets/Prefabs/Units/99_TrainingDummy";
     private const string DummyIdlePng = DummyFolder + "/dummy_idle.png";
@@ -85,11 +85,13 @@ public static class StoryTutorialOverhaulBuilder
         BindInfinitySpriteOnUnitCanvas(infinitySprite);
         RegisterTrainingDummyInRegistry(dummyPrefab, idleFrames[0]);
 
-        Debug.Log("[StoryTutorialOverhaulBuilder] === STEP 5: Overhaul 11 Maps, 11 Encounters, Plots & Scenes ===");
+        Debug.Log("[StoryTutorialOverhaulBuilder] === STEP 5: Overhaul Maps, Encounters, Plots & Scenes ===");
         UpdateAllStoryMapSpawns();
         UpdateAllStoryEncounters();
         var tipPlotPaths = BuildEventDrivenTipPlots();
         var stagePlotPaths = RewriteAllBattlePlotAssets();
+        BuildChapter0();
+        BuildChapter1();
 
         // Save newly created/modified Plot assets to disk BEFORE OpenScene(..., Single) unloads unused objects
         AssetDatabase.SaveAssets();
@@ -352,30 +354,6 @@ public static class StoryTutorialOverhaulBuilder
 
     private static void UpdateAllStoryMapSpawns()
     {
-        SetMapSpawns("Map_C0S1.asset",
-            new[] { new Vector2Int(-3, 0) },
-            new[] { new Vector2Int(2, 0) });
-
-        SetMapSpawns("Map_C0S2.asset",
-            new[] { new Vector2Int(-2, 0), new Vector2Int(-3, 0), new Vector2Int(-2, -1) },
-            new[] { new Vector2Int(1, 0), new Vector2Int(2, 1), new Vector2Int(2, -1) });
-
-        SetMapSpawns("Map_C0S3.asset",
-            new[] { new Vector2Int(-2, 0), new Vector2Int(-2, 1), new Vector2Int(-3, 0) },
-            new[] { new Vector2Int(1, 0), new Vector2Int(2, 1), new Vector2Int(1, -1) });
-
-        SetMapSpawns("Map_C1S1.asset",
-            new[] { new Vector2Int(-1, 0), new Vector2Int(-2, 0) },
-            new[] { new Vector2Int(1, 0), new Vector2Int(2, 1) });
-
-        SetMapSpawns("Map_C1S2.asset",
-            new[] { new Vector2Int(-3, 0), new Vector2Int(-1, 0) },
-            new[] { new Vector2Int(1, 0), new Vector2Int(2, 1) });
-
-        SetMapSpawns("Map_C1S3.asset",
-            new[] { new Vector2Int(-1, 0), new Vector2Int(-2, -1), new Vector2Int(-2, 1) },
-            new[] { new Vector2Int(2, 0), new Vector2Int(1, -1), new Vector2Int(2, 1) });
-
         SetMapSpawns("Map_C2S1.asset",
             new[] { new Vector2Int(-2, -1), new Vector2Int(-1, 0) },
             new[] { new Vector2Int(1, 0), new Vector2Int(2, 1) });
@@ -536,7 +514,7 @@ public static class StoryTutorialOverhaulBuilder
             maxInstantsLimit = maxInstants,
             maxAllyDeathsAllowed = maxAllyDeaths
         };
-        enc.waitForClientTutorialComplete = false;
+        enc.waitForClientTutorialComplete = ch <= 1; // waiting is a move there, it never ends the match
         enc.ghostInitialSteps = ghostSteps ?? new List<int>();
 
         EditorUtility.SetDirty(enc);
@@ -544,101 +522,6 @@ public static class StoryTutorialOverhaulBuilder
 
     private static void UpdateAllStoryEncounters()
     {
-        // C0_S1: 1 Normal Assassin at (-3,0) (SPD=150 -> stepRange (8,7), initialStep=-1 => spawns at 8, Ready at Clock 7 -> (+2) Clock 9 -> (+6) Clock 15)
-        //        + 3 Static Pause Ghosts [1, 2, 9] (pauses natively via Server UpdateReadyQueue at Clock 0, Clock 1, and Clock 8!)
-        //        vs 1 Immobile Straw Dummy at (+2,0) (3 HP, initialStepOverride=9999 => ∞), maxInstantsLimit=15 (< 16 Instants win condition!).
-        UpdateEncounter("Chapter0_Encounter/Encounter_C0_S1.asset", 0, 1, "MD_PVE_C0S1",
-            players: new List<StoryUnitEntry>
-            {
-                Hero(uId: 1, hp: 3, curHp: 3, maxSp: 3, curSp: 0, spd: 150, initStep: -1)
-            },
-            enemies: new List<StoryUnitEntry>
-            {
-                StrawDummy(hp: 3)
-            },
-            maxInstants: 15,
-            ghostSteps: new List<int> { 1, 2, 9 });
-
-        // C0_S2: Skill Timing Lab (Instant / Half-Instant / Non-Instant) vs 3 AI-Moving Straw Dummies (Tanker Move pattern 1002, no attacks!)
-        //        Assassin (-2,0 EVEN parity -> Move + Limit Break + Move reaches (1,1) above Dummy 1 at Instant 7!)
-        //        + Physician (-3,0 -> in immediate Book Heal! range of both Assassin and injured Warrior (-2,-1)!)
-        //        + Injured Warrior (-2,-1, 2/4 HP, SP=2, initStep=9 -> Move triggers Assault +1 DMG = 2 DMG 1-shot + Instant Push!)
-        UpdateEncounter("Chapter0_Encounter/Encounter_C0_S2.asset", 0, 2, "MD_PVE_C0S2",
-            players: new List<StoryUnitEntry>
-            {
-                Hero(uId: 1, hp: 3, curHp: 3, maxSp: 3, curSp: 2, spd: 150, initStep: 8),
-                Hero(uId: 5, hp: 3, curHp: 3, maxSp: 3, curSp: 3, spd: 130, initStep: 9),
-                Hero(uId: 3, hp: 4, curHp: 2, maxSp: 3, curSp: 2, spd: 130, initStep: 9)
-            },
-            enemies: new List<StoryUnitEntry>
-            {
-                MovingStrawDummy(hp: 2, spd: 110, initStep: 9),
-                MovingStrawDummy(hp: 2, spd: 110, initStep: 10),
-                MovingStrawDummy(hp: 2, spd: 110, initStep: 11)
-            },
-            maxInstants: 0);
-
-        // C0_S3: First Real 3v3 Active Tactical Skirmish (zero AlwaysWait!)
-        UpdateEncounter("Chapter0_Encounter/Encounter_C0_S3.asset", 0, 3, "MD_PVE_C0S3",
-            players: new List<StoryUnitEntry>
-            {
-                Hero(uId: 2, hp: 4, curHp: 4, maxSp: 3, curSp: 1, spd: 120, initStep: 9),
-                Hero(uId: 1, hp: 3, curHp: 3, maxSp: 3, curSp: 1, spd: 150, initStep: 8),
-                Hero(uId: 4, hp: 3, curHp: 3, maxSp: 3, curSp: 1, spd: 130, initStep: 9)
-            },
-            enemies: new List<StoryUnitEntry>
-            {
-                Hero(uId: 3, hp: 3, curHp: 3, maxSp: 3, curSp: 0, spd: 105, initStep: 11),
-                Hero(uId: 4, hp: 2, curHp: 2, maxSp: 3, curSp: 0, spd: 105, initStep: 12),
-                Hero(uId: 1, hp: 2, curHp: 2, maxSp: 3, curSp: 0, spd: 110, initStep: 12)
-            },
-            profile: AIBehaviorProfile.Balanced);
-
-        // C1_S1: Ch.1-1 Shield Wall & Frontline Guard (2v2)
-        UpdateEncounter("Chapter1_Encounter/Encounter_C1_S1.asset", 1, 1, "MD_PVE_C1S1",
-            players: new List<StoryUnitEntry>
-            {
-                Hero(uId: 2, hp: 4, curHp: 4, maxSp: 3, curSp: 1, spd: 130, initStep: 9),
-                Hero(uId: 3, hp: 4, curHp: 3, maxSp: 3, curSp: 1, spd: 130, initStep: 9)
-            },
-            enemies: new List<StoryUnitEntry>
-            {
-                Hero(uId: 3, hp: 3, curHp: 3, maxSp: 3, curSp: 1, spd: 105, initStep: 11, customProfile: true, profile: AIBehaviorProfile.Aggressive),
-                Hero(uId: 1, hp: 2, curHp: 2, maxSp: 3, curSp: 0, spd: 110, initStep: 12, customProfile: true, profile: AIBehaviorProfile.Aggressive)
-            },
-            profile: AIBehaviorProfile.Aggressive);
-
-        // C1_S2: Ch.1-2 Sightlines, Blind Spots & Crossfire (2v2)
-        UpdateEncounter("Chapter1_Encounter/Encounter_C1_S2.asset", 1, 2, "MD_PVE_C1S2",
-            players: new List<StoryUnitEntry>
-            {
-                Hero(uId: 4, hp: 3, curHp: 3, maxSp: 3, curSp: 2, spd: 145, initStep: 8),
-                Hero(uId: 2, hp: 4, curHp: 4, maxSp: 3, curSp: 1, spd: 125, initStep: 9)
-            },
-            enemies: new List<StoryUnitEntry>
-            {
-                Hero(uId: 3, hp: 2, curHp: 2, maxSp: 3, curSp: 0, spd: 105, initStep: 11),
-                Hero(uId: 2, hp: 4, curHp: 4, maxSp: 3, curSp: 1, spd: 100, initStep: 12, customProfile: true, profile: AIBehaviorProfile.Defensive)
-            },
-            profile: AIBehaviorProfile.Defensive);
-
-        // C1_S3: Ch.1-3 Bridgehead Clash (3v3, Max 1 Loss)
-        UpdateEncounter("Chapter1_Encounter/Encounter_C1_S3.asset", 1, 3, "MD_PVE_C1S3",
-            players: new List<StoryUnitEntry>
-            {
-                Hero(uId: 2, hp: 4, curHp: 4, maxSp: 3, curSp: 1, spd: 125, initStep: 9),
-                Hero(uId: 3, hp: 3, curHp: 3, maxSp: 3, curSp: 1, spd: 130, initStep: 9),
-                Hero(uId: 4, hp: 3, curHp: 3, maxSp: 3, curSp: 2, spd: 140, initStep: 8)
-            },
-            enemies: new List<StoryUnitEntry>
-            {
-                Hero(uId: 2, hp: 4, curHp: 4, maxSp: 3, curSp: 1, spd: 105, initStep: 11, isBoss: true, customProfile: true, profile: AIBehaviorProfile.Defensive),
-                Hero(uId: 3, hp: 2, curHp: 2, maxSp: 3, curSp: 0, spd: 105, initStep: 12, customProfile: true, profile: AIBehaviorProfile.Aggressive),
-                Hero(uId: 4, hp: 2, curHp: 2, maxSp: 3, curSp: 0, spd: 105, initStep: 12)
-            },
-            profile: AIBehaviorProfile.Balanced,
-            maxAllyDeaths: 1);
-
         // C2_S1: Ch.2-1 Field Medicine & Triage Tempo (2v2)
         UpdateEncounter("Chapter2_Encounter/Encounter_C2_S1.asset", 2, 1, "MD_PVE_C2S1",
             players: new List<StoryUnitEntry>
@@ -757,6 +640,16 @@ public static class StoryTutorialOverhaulBuilder
         targetWaitTimeout = 10f
     };
 
+    private static PlotNode GuidedRightClick(string targetId, string body) => new PlotNode { type = PlotNodeType.GuidedRightClick, tutorialTargetId = targetId, text = body, delay = 0f };
+
+    private static PlotNode GuidedLeftClick(string targetId, string body) => new PlotNode { type = PlotNodeType.GuidedLeftClick, tutorialTargetId = targetId, text = body, delay = 0f };
+
+    private static PlotNode InspectCell(Vector2Int cell, string body) => new PlotNode { type = PlotNodeType.InspectCellClick, targetCell = cell, text = body, delay = 0f };
+
+    private static PlotNode TextOnTiles(string body, params Vector2Int[] tiles) => new PlotNode { type = PlotNodeType.TextBox, text = body, spotlightTiles = tiles, delay = 0f };
+
+    private static PlotNode Complete(string body) => new PlotNode { type = PlotNodeType.CompleteAndExit, text = body, delay = 0f };
+
     private static PlotNode GuidedCell(Vector2Int cell, string body) => new PlotNode
     {
         type = PlotNodeType.GuidedCellClick,
@@ -830,112 +723,7 @@ public static class StoryTutorialOverhaulBuilder
     {
         var plots = new Dictionary<string, string>();
 
-        // C0_S1: Exact 7 -> 9 -> 15 (< 16 Instants, 3-HP Dummy) Tactical Onboarding Arc!
-        GetOrCreatePlot("Plot_C0_S1.asset", 0, 1, new List<PlotNode>
-        {
-            // Story entry + clear < 16 Instant objective
-            Text("We are at the training yard. Goal: destroy the 3-HP Straw Dummy before Instant 16 (within 15 Instants)."),
-
-            // Phase 1: What the HUD says before anyone is ready (Instant 0 -> 1 -> 7)
-            Text("Blue represents your side (left Eye, left Ready Queue, blue health bars). Red on the right is the enemy. Both Eyes are closed right now because no unit is ready yet.", "YourEye"),
-            Text("The center Clock shows the current Instant (0). Time only pauses on an Instant when a unit reaches 0 Steps.", "TurnClock"),
-            Text("Your Assassin's badge shows 7 Steps remaining - still counting down, not ready yet.", "PlayerUnit0_StepPlate"),
-            Text("The 3-HP Straw Dummy shows an infinity icon - it never reaches 0 Steps and never acts.", "EnemyUnit0_StepPlate"),
-            GuidedClick("WaitButton", "Time is paused at Instant 0. Click Wait to advance 1 Instant."),
-
-            // Instant 1 (Ghost #2: initialStep=2)
-            Text("Instant 1: 1 Instant passed, so your Assassin ticked down from 7 to 6 Steps - still not ready.", "PlayerUnit0_StepPlate"),
-            GuidedClick("WaitButton", "Click Wait again to let time flow until your Assassin reaches 0 Steps."),
-
-            // Phase 2: Instant 7 - Reading your Turn, Ready Queue, Tiny Gold Clock, Dual-Method Selection & 1st Move (-3,0) -> (-1,-1) (+2 Step Debt)
-            Text("Instant 7: The Blue Eye opens and the Clock hand points left - it is now your turn!", "YourEye"),
-            Text("Look at the Blue Ready Queue: portraits here show every ally currently at 0 Steps waiting for orders.", "OwnedReadyBar"),
-            Text("Look at your Assassin's health bar too: the number badge turned into a small gold clock, showing this unit is Ready.", "PlayerUnit0_StepPlate"),
-            WaitEvent(
-                PlotEventIds.UnitSelected,
-                "2 ways to select a ready unit: click the unit directly on its board tile, OR click its portrait in the Blue Ready Queue. Select your Assassin now.",
-                softHighlight: true,
-                targetId: "Unit1",
-                hasSecondCell: true,
-                secondCell: new Vector2Int(-3, 0)),
-
-            Text("4 Skill Slots: Sneaky Steps (blue L-shape Move, Instant) | Dagger Thrust (Delayed attack, ends turn) | Limit Break (1 SP, resets Move) | Ambush Passive (2x DMG from the tile directly above).", "Skills"),
-            GuidedCell(new Vector2Int(-1, -1), "Use Sneaky Steps (2 tiles right, 1 tile down) to leap closer to the Dummy. Click the highlighted blue tile."),
-            GuidedClick("ConfirmButton", "Click Confirm to execute the move."),
-
-            Text("Sneaky Steps is now dimmed: each skill has a per-instant use limit (1 use per Instant).", "Skills"),
-            Text("Gold +2 is Step Debt: moving alone costs 2 Steps, so you will be ready again in 2 Instants.", "PlayerUnit0_StepPlate"),
-            GuidedClick("WaitButton", "No target is in Dagger range yet. Click Wait to close Instant 7."),
-
-            // Instant 8 (Ghost #3: initialStep=9)
-            Text("Instant 8: Step Debt ticked down from 2 to 1.", "PlayerUnit0_StepPlate"),
-            GuidedClick("WaitButton", "Click Wait to reach Instant 9."),
-
-            // Instant 9: Leap (-1,-1) -> (+1,0) + Side Slash (+2,0) => 1 DMG (3->2 HP), Total +6 Steps -> flows to Instant 15!
-            WaitEvent(
-                PlotEventIds.UnitSelected,
-                "Instant 9: Only 2 Instants passed because you only moved, and your Move limit reset! Select your Assassin (via board tile or Blue Ready Queue).",
-                softHighlight: true,
-                targetId: "Unit1",
-                hasSecondCell: true,
-                secondCell: new Vector2Int(-1, -1)),
-            GuidedCell(new Vector2Int(1, 0), "Leap right beside the Straw Dummy: click the highlighted blue tile to its left."),
-            GuidedClick("ConfirmButton", "Click Confirm to leap beside the Dummy."),
-            GuidedCell(new Vector2Int(2, 0), "Move is Instant so your Assassin can still act! Click the Dummy to lock Dagger Thrust (Move 2 + Attack 4 = 6 Steps total, ending your turn)."),
-            GuidedClick("ConfirmButton", "Click Confirm to strike the Dummy and end Instant 9."),
-
-            // Phase 3: Instant 15 (15 / 15 Final Instant < 16!) - Free Tactical Puzzle: Move (+3,-1) -> Limit Break -> Move (+2,+1) -> Ambush 2x DMG KO!
-            Text("Instant 15 - final Instant before 16! Moving + attacking cost 6 Steps (9 -> 15), and your side strike dealt 1 DMG, leaving the Dummy with 2 HP.", "TurnClock"),
-            Text("Another 1-DMG side hit will run out of time! Ambush deals 2x DMG (2 DMG) from the tile directly above, and Limit Break (1 SP) resets Sneaky Steps so you can leap twice this Instant. Finish the Dummy before Instant 16!", "Skills"),
-            ReleaseFreePlay()
-        });
-        plots["C0_S1"] = $"{PlotsDir}/Plot_C0_S1.asset";
-
-        // C0_S2: Skill Timing Lab (Instant / Half-Instant / Non-Instant) vs 3 Moving Tanker-Pattern Dummies + DecisionReactiveCoach
-        GetOrCreatePlot("Plot_C0_S2.asset", 0, 2, new List<PlotNode>
-        {
-            Text("Next drill: 3 moving Straw Dummies (Tanker move pattern, no attacks). Master the 3 Skill Timing types and watch red Step counters."),
-            Text("Instant (Move, Limit Break, Push): happens right away and the unit stays in the Blue Ready Queue to chain another skill.", "OwnedReadyBar"),
-            Text("Half-Instant (Physician Heal, Triage): happens right away, then ends that unit's turn for this Instant."),
-            Text("Non-Instant (Weapon attacks): locks a tile, ends that unit's turn, and strikes at Instant end - if a Dummy is in the Red Ready Queue, it can walk off your locked tile before the strike lands!", "3"),
-            ReleaseFreePlay()
-        });
-        plots["C0_S2"] = $"{PlotsDir}/Plot_C0_S2.asset";
-
-        // C0_S3: First Real 3v3 Skirmish - Active Tactical AI + DecisionReactiveCoach
-        GetOrCreatePlot("Plot_C0_S3.asset", 0, 3, new List<PlotNode>
-        {
-            Text("Final test: a real 3v3 skirmish against active AI enemies."),
-            Text("Red badges show enemy Steps remaining. Click any enemy unit to inspect their skills, SP, and attack range.", "3"),
-            ReleaseFreePlay()
-        });
-        plots["C0_S3"] = $"{PlotsDir}/Plot_C0_S3.asset";
-
-        // C1_S1..C4_S1: Tight, lore-light campaign briefings (1 setting line + 1 concrete tactical rule)
-        GetOrCreatePlot("Plot_C1_S1.asset", 1, 1, new List<PlotNode>
-        {
-            Text("Chapter 1-1: Border Patrol. Defeat both enemy units."),
-            Text("Your Warrior starts injured (3/4 HP). Use Paladin's Guard! (1 SP) to protect your frontline while Warrior builds Assault momentum."),
-            ReleaseFreePlay()
-        });
-        plots["C1_S1"] = $"{PlotsDir}/Plot_C1_S1.asset";
-
-        GetOrCreatePlot("Plot_C1_S2.asset", 1, 2, new List<PlotNode>
-        {
-            Text("Chapter 1-2: Crossroads Ambush. Defeat both enemy units."),
-            Text("Block the center lane with Paladin while Archer moves diagonally to keep targets exactly 2 tiles away."),
-            ReleaseFreePlay()
-        });
-        plots["C1_S2"] = $"{PlotsDir}/Plot_C1_S2.asset";
-
-        GetOrCreatePlot("Plot_C1_S3.asset", 1, 3, new List<PlotNode>
-        {
-            Text("Chapter 1-3: Bridgehead Clash. Defeat all 3 enemies with at most 1 ally fallen."),
-            Text("Eliminate the 2-HP flankers first, then surround the 4-HP Boss Paladin."),
-            ReleaseFreePlay()
-        });
-        plots["C1_S3"] = $"{PlotsDir}/Plot_C1_S3.asset";
-
+        // C2_S1..C4_S1: Tight, lore-light campaign briefings (1 setting line + 1 concrete tactical rule)
         GetOrCreatePlot("Plot_C2_S1.asset", 2, 1, new List<PlotNode>
         {
             Text("Chapter 2-1: Ashen Causeway. Defeat both enemy units."),
@@ -987,13 +775,6 @@ public static class StoryTutorialOverhaulBuilder
     {
         var sceneConfigs = new (string sceneKey, string startTrigger, string[] tipEvents)[]
         {
-            // Chapter 0 uses DecisionReactiveCoach for adaptive, non-duplicating mid-battle tips
-            ("C0_S1", PlotEventIds.MatchInitAtInstant0, Array.Empty<string>()),
-            ("C0_S2", PlotEventIds.InstantPaused, Array.Empty<string>()),
-            ("C0_S3", PlotEventIds.InstantPaused, Array.Empty<string>()),
-            ("C1_S1", PlotEventIds.InstantPaused, new[] { PlotEventIds.EnemyActed, PlotEventIds.AllyLowHP }),
-            ("C1_S2", PlotEventIds.InstantPaused, new[] { PlotEventIds.EnemyActed, PlotEventIds.AllyLowHP }),
-            ("C1_S3", PlotEventIds.InstantPaused, new[] { PlotEventIds.MultiUnitReady, PlotEventIds.EnemyActed, PlotEventIds.AllyLowHP, PlotEventIds.AllyFallen }),
             ("C2_S1", PlotEventIds.InstantPaused, new[] { PlotEventIds.EnemyActed, PlotEventIds.AllyLowHP }),
             ("C2_S2", PlotEventIds.InstantPaused, new[] { PlotEventIds.EnemyActed, PlotEventIds.AllyLowHP }),
             ("C3_S1", PlotEventIds.InstantPaused, new[] { PlotEventIds.EnemyActed, PlotEventIds.AllyLowHP }),

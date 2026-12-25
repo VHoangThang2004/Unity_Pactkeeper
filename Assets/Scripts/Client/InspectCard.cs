@@ -53,6 +53,8 @@ public class InspectCard : MonoBehaviour
     private Action shown;
 
     public TextMeshProUGUI Kind => kind;
+    public TextMeshProUGUI Limit => timeText;
+    public Button CloseButton => close;
 
     // The unit config screen shows this card without a match
     private ClientEffectRegistry outsideEffects;
@@ -83,6 +85,11 @@ public class InspectCard : MonoBehaviour
     }
 
     public void Close() => gameObject.SetActive(false);
+
+    private void OnDisable()
+    {
+        if (TutorialContext.IsActive) PlotDirector.Trigger(PlotEventIds.CardClosed);
+    }
 
     public void ShowEffect(int effectId) => Open(() => DrawEffect(effectId));
 

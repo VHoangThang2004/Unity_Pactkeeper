@@ -11,18 +11,19 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c972872b8efb0c442ab3853d9bd98d08, type: 3}
   m_Name: Map_C0S1
-  m_EditorClassIdentifier: Assembly-CSharp::GridMapAsset
+  m_EditorClassIdentifier: Shared::GridMapAsset
   width: 9
   height: 7
   originX: -4
   originY: -3
-  walkable: 000000010101000000000101010101010000010101010101010100010101010101010101010101010101010100000101010101010000000000010101000000
-  tilemapPrefab: {fileID: 2281257208084233617, guid: 70867fc1e1e7f7503279c041c3c7a49a, type: 3}
+  walkable: 000000000000000000000000000000000000000000010101000000000000010101000000000000010101000000000000000000000000000000000000000000
+  tilemapPrefab: {fileID: 4712954817858727461, guid: a399872066695d140be354293a5df01b, type: 3}
   floorSpriteOverride: {fileID: 3806809394045696025, guid: f89d6cf0a78947a4abce8fc8783c755d, type: 3}
   useFloorTint: 0
   floorTint: {r: 1, g: 1, b: 1, a: 1}
+  goalCells:
+  - {x: 1, y: 0}
   teamSpawns:
   - positions:
-    - {x: -3, y: 0}
-  - positions:
-    - {x: 2, y: 0}
+    - {x: -1, y: 1}
+  - positions: []

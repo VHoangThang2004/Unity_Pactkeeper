@@ -15,9 +15,9 @@ MonoBehaviour:
   entries:
   - mapId: MD_PVP_001
     asset: {fileID: 11400000, guid: 93ecc710580357043ab166c4c7c8f346, type: 2}
-  - mapId: MD_PVE_C0S1
+  - mapId: MD_PVE_C0S8
     asset: {fileID: 11400000, guid: 10dfcb965e191ce4ebb58cdea409ee18, type: 2}
-  - mapId: MD_PVE_C0S2
+  - mapId: MD_PVE_C0S12
     asset: {fileID: 11400000, guid: 128687a7e2bc5e748802747cdd1df512, type: 2}
   - mapId: MD_PVE_C0S3
     asset: {fileID: 11400000, guid: 46b51074f795ed047809b740737a27ea, type: 2}
@@ -37,3 +37,25 @@ MonoBehaviour:
     asset: {fileID: 11400000, guid: b1000000c3524d218a7f220000000302, type: 2}
   - mapId: MD_PVE_C4S1
     asset: {fileID: 11400000, guid: b1000000c4514d218a7f220000000401, type: 2}
+  - mapId: MD_PVE_C0S1
+    asset: {fileID: 11400000, guid: 6ba441fc2aa3d374c83e811b37bf3e60, type: 2}
+  - mapId: MD_PVE_C0S2
+    asset: {fileID: 11400000, guid: fa68279ff3b27df4abde163220210b4b, type: 2}
+  - mapId: MD_PVE_C0S4
+    asset: {fileID: 11400000, guid: 67403161d18ee974cab3edd6b5a07a98, type: 2}
+  - mapId: MD_PVE_C0S5
+    asset: {fileID: 11400000, guid: 7396e9b6ee27e86458d6ece0817027eb, type: 2}
+  - mapId: MD_PVE_C0S6
+    asset: {fileID: 11400000, guid: 580eb777ba9097b4bb2e372b7aa2caca, type: 2}
+  - mapId: MD_PVE_C0S7
+    asset: {fileID: 11400000, guid: df0b6886a7c5d834f8c93d72dabd4e46, type: 2}
+  - mapId: MD_PVE_C0S9
+    asset: {fileID: 11400000, guid: 17f8faea2315f0b4ab32f8005f68f431, type: 2}
+  - mapId: MD_PVE_C0S10
+    asset: {fileID: 11400000, guid: 087b4cae9d59c1e4c831f4bcc0aee4e4, type: 2}
+  - mapId: MD_PVE_C0S11
+    asset: {fileID: 11400000, guid: c55ea661f0f6311429d8c5a2d6a260f1, type: 2}
+  - mapId: MD_PVE_C1S4
+    asset: {fileID: 11400000, guid: 7efec82fb7a46274ea368896e56cd6e4, type: 2}
+  - mapId: MD_PVE_C1S5
+    asset: {fileID: 11400000, guid: 5b65f159a0d5f0f4987e378dd3c4106a, type: 2}

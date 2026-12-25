@@ -1205,7 +1205,7 @@ public class GachaManager : MonoBehaviour
         _lastPullType = pullType;
         SetRollButtons(false);
 
-        // During Story Replay of C0_S4 only, preview the tutorial summon locally
+        // During Story Replay of C0_S13 only, preview the tutorial summon locally
         // without calling the backend or deducting real gems.
         if (PlayerSession.IsStoryReplay && TutorialContext.IsActive && pullType == "Ten")
         {

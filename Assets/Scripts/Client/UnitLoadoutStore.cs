@@ -34,6 +34,22 @@ public class UnitLoadoutStore
         this.backend = backend;
     }
 
+    /// <summary>One unit lent by a story battle: read only, nothing goes to the backend.</summary>
+    public static UnitLoadoutStore Lent(UnitData u, string id)
+    {
+        var store = new UnitLoadoutStore(null, null) { ReadOnly = true };
+        int classId = u.UId; // the first class of every unit has the unit's own number
+        store.data.unitDefinitions = new[] { new UnitDefinitionDto { uId = u.UId, passiveSkillId = u.PassiveSkillId, statsByGrade = new[] { new UnitDefinitionStatsDto { maxHP = u.MaxHP, maxSkillPoint = u.MaxSkillPoint, speed = u.Speed, damageMultiplier = u.DamageMultiplier, damageReduction = u.DamageReduction } } } };
+        store.data.classDefinitions = new[] { new ClassDefinitionDto { classId = classId, movementSkillId = u.MovementSkillId, classSkillId = u.ClassSkillId } };
+        store.data.weaponDefinitions = new[] { new WeaponDefinitionDto { classId = classId, skillId = u.WeaponSkillId } };
+        store.data.ownedWeapons = new[] { new OwnedWeaponDto { ownedWeaponId = "lent" } };
+        store.data.SetUnits(new[] { new OwnedUnitDto { ownedUnitId = id, unitDefinitionUId = u.UId, unlockedClassIds = new[] { classId },
+            equippedMovementSkillId = u.MovementSkillId, equippedClassSkillId = u.ClassSkillId, equippedOwnedWeaponId = "lent", equippedOwnedTrinketId = "" } });
+        return store;
+    }
+
+    public bool ReadOnly { get; private set; }
+
     public IEnumerator Load(Action<bool> done)
     {
         string[] paths = { "PlayerProfile", "UnitDefinition", "ClassDefinition", "WeaponDefinition", "TrinketDefinition" };

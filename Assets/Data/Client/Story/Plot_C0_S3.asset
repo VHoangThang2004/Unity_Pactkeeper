@@ -14,46 +14,145 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::PlotConfig
   chapterId: 0
   sceneId: 3
+  goalText: Reach the marked tile
+  missTip: 
   nodes:
   - type: 0
-    text: 'Final test: a real 3v3 skirmish against active AI enemies.'
+    text: Three jumps. You know how this goes.
     isNonBlockingTip: 0
     tutorialTargetId: 
     secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
     hasSecondaryTargetCell: 0
     secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
     waitEventId: 
     softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
-  - type: 0
-    text: Red badges show enemy Steps remaining. Click any enemy unit to inspect
-      their skills, SP, and attack range.
-    isNonBlockingTip: 0
-    tutorialTargetId: 3
-    secondaryTutorialTargetId: 
-    targetCell: {x: 0, y: 0}
-    hasSecondaryTargetCell: 0
-    secondaryTargetCell: {x: 0, y: 0}
-    waitEventId: 
-    softHighlightOnly: 0
-    delay: 0
-    targetWaitTimeout: 10
-    slideId: 
-    slideSprite: {fileID: 0}
-  - type: 10
+  - type: 12
     text: 
     isNonBlockingTip: 0
     tutorialTargetId: 
     secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
     hasSecondaryTargetCell: 0
     secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: MoveUsed
+    softHighlightOnly: 0
+    hintText: Select him, pick a tile, then confirm.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: These are Steps, the price of acting. At 0, he is ready again.
+    isNonBlockingTip: 0
+    tutorialTargetId: PlayerUnit0_StepPlate
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
     waitEventId: 
     softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: TimeFlowed
+    softHighlightOnly: 0
+    hintText: Press Wait to let time pass.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: Every Instant takes 1 Step away.
+    isNonBlockingTip: 0
+    tutorialTargetId: TurnClock
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: BattleWon
+    softHighlightOnly: 0
+    hintText: Jump, press Wait, and jump again.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 5
+    text: Jump, wait, jump. Almost a dance.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 

@@ -287,12 +287,12 @@ public class EyesCanvasUI : MonoBehaviour
     }
 
     // Beat 7, with the brighten: the clock flies home
-    IEnumerator ClockHome()
+    IEnumerator ClockHome(Vector2 fromOffset, float fromScale)
     {
         for (float elapsed = 0f; elapsed < backgroundFadeDur; )
         {
             elapsed += Time.deltaTime;
-            turnClock.Lift(1f - Mathf.SmoothStep(0f, 1f, elapsed / backgroundFadeDur), clockWatchOffset, clockWatchScale);
+            turnClock.Lift(1f - Mathf.SmoothStep(0f, 1f, elapsed / backgroundFadeDur), fromOffset, fromScale);
             yield return null;
         }
         turnClock.Lift(0f);
@@ -305,10 +305,11 @@ public class EyesCanvasUI : MonoBehaviour
     /// <param name="leftActs">my team acts this instant (its eye opens)</param>
     /// <param name="rightActs">the enemy acts this instant</param>
     /// <param name="leftDecides">my team decides first (its eye glows, the clock points left)</param>
+    /// <param name="timeUp">the match ends here: only the clock runs, no eyes and no turn call</param>
     /// <param name="onTick">called on every change of the clock's number, with the instants it still has to run</param>
     public IEnumerator PlayEyeSequence(bool leftActs, bool rightActs, bool leftDecides,
         InstantStatus myInstantStatus = null, InstantStatus enemyInstantStatus = null,
-        int fromInstant = -1, int toInstant = -1, System.Action<int> onTick = null)
+        int fromInstant = -1, int toInstant = -1, System.Action<int> onTick = null, bool timeUp = false)
     {
         IsPlaying = true;
         Debug.Log($"[EyesCanvasUI] Pause sequence: leftActs={leftActs} rightActs={rightActs} leftDecides={leftDecides} flow {fromInstant}→{toInstant}");
@@ -327,12 +328,16 @@ public class EyesCanvasUI : MonoBehaviour
         yield return BackgroundFades(true);                    // 1. dim, blur the sides
         yield return TimeFlow(fromInstant, toInstant, onTick); // 2. time flows
         yield return Land();                                    // 3. land
-        yield return Surface(leftActs, rightActs);              // 4. eyes surface
-        yield return OpenEyes(leftActs, rightActs);             // 5. acting eyes open
-        myInstantStatus?.UpdateInstantStatus(leftActs);
-        enemyInstantStatus?.UpdateInstantStatus(rightActs);
-        yield return TurnCall(leftDecides);                     // 6. turn call (the deciding team always has ready units)
-        if (flowed) StartCoroutine(ClockHome());                // 7. brighten, the clock flies home meanwhile
+        if (timeUp) yield return new WaitForSeconds(turnBannerDur); // read the last number
+        else
+        {
+            yield return Surface(leftActs, rightActs);              // 4. eyes surface
+            yield return OpenEyes(leftActs, rightActs);             // 5. acting eyes open
+            myInstantStatus?.UpdateInstantStatus(leftActs);
+            enemyInstantStatus?.UpdateInstantStatus(rightActs);
+            yield return TurnCall(leftDecides);                     // 6. turn call (the deciding team always has ready units)
+        }
+        if (flowed) StartCoroutine(timeUp ? ClockHome(Vector2.zero, TurnClock.LiftScale) : ClockHome(clockWatchOffset, clockWatchScale)); // 7. brighten, the clock flies home meanwhile
         yield return BackgroundFades(false);
 
         HideAll();

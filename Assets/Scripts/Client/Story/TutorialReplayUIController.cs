@@ -217,7 +217,7 @@ public class TutorialReplayUIController : MonoBehaviour
         string nextUnitySceneName = $"C{chapterId}_S{nextSceneId}";
         bool nextIsBattle = IsBattleSceneInChapter(chapterId, nextSceneId);
 
-        // Only allow skipping to a Battle scene (never skip from C0_S3 Battle into C0_S4 Dialogue)
+        // Only allow skipping to a Battle scene (never skip from C0_S12 Battle into C0_S13 Dialogue)
         if (nextIsBattle && Application.CanStreamedLevelBeLoaded(nextUnitySceneName))
         {
             bool currentIsBattle = IsBattleSceneInChapter(chapterId, currentSceneId);
@@ -227,7 +227,7 @@ public class TutorialReplayUIController : MonoBehaviour
             PlayerSession.IsAutoResumed = false;
 
             string currentUnitySceneName = $"C{chapterId}_S{currentSceneId}";
-            if (currentIsBattle && nextIsBattle && CanSwapOverlaySeamlessly(currentUnitySceneName))
+            if (currentIsBattle && nextIsBattle && chapterId == 0 && CanSwapOverlaySeamlessly(currentUnitySceneName))
             {
                 Debug.Log($"[TutorialReplayUI] Seamless skip {currentUnitySceneName} -> {nextUnitySceneName} (same server).");
                 OverlaySwapRunner.Begin(currentUnitySceneName, nextUnitySceneName, battleSceneName);
@@ -392,7 +392,7 @@ public class TutorialReplayUIController : MonoBehaviour
     {
         return chapterId switch
         {
-            0 => sceneId >= 1 && sceneId <= 3,
+            0 => sceneId >= 1 && sceneId <= 12,
             1 => sceneId >= 1 && sceneId <= 3,
             2 => sceneId >= 1 && sceneId <= 2,
             3 => sceneId >= 1 && sceneId <= 2,

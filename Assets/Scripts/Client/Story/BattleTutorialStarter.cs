@@ -33,7 +33,7 @@ public class BattleTutorialStarter : MonoBehaviour
     [SerializeField] private StoryObjectiveUI objectivePanelPrefab;
     [Tooltip("Optional custom stage clear condition summary shown on StoryWinOverlay / StoryDefeatOverlay. Leave empty to auto-generate.")]
     [SerializeField] private string stageClearConditionText;
-    [Tooltip("Max ally deaths allowed on this stage (-1 = no special cap, 1 = C1_S3/C3_S2, 2 = C4_S1). Leave -99 to auto-detect.")]
+    [Tooltip("Max ally deaths allowed on this stage (-1 = no special cap, 1 = C3_S2, 2 = C4_S1). Leave -99 to auto-detect.")]
     [SerializeField] private int maxAllyDeathsAllowed = -99;
 
     private bool _tutorialStarted = false;
@@ -55,7 +55,6 @@ public class BattleTutorialStarter : MonoBehaviour
     private Button _demoSkipButton;
     private StoryObjectiveUI _objectiveUI;
     private TutorialReplayUIController _replayUI;
-    private DecisionReactiveCoach _reactiveCoach;
     private readonly List<(CanvasGroup group, float originalAlpha)> _dimmedSecondaryHud = new List<(CanvasGroup, float)>();
 
     void Start()
@@ -190,7 +189,24 @@ public class BattleTutorialStarter : MonoBehaviour
         if (controller.IsMatchReady)
             StartTutorial();
         else
+        {
             controller.OnMatchReady += StartTutorial;
+            yield return PlayPrepLines();
+        }
+    }
+
+    // Reinhardt explains the setup before the match runs; not again after a Retry
+    private IEnumerator PlayPrepLines()
+    {
+        PlotConfig lines = plots?.Find(p => p.startTrigger == PlotEventIds.PrepShown)?.plot;
+        FormationPrepManager prep = controller.Prep;
+        if (lines == null || prep == null || sequencer == null) yield break;
+        yield return new WaitUntil(() => prep.IsShown || controller.IsMatchReady);
+        if (!prep.IsShown || prep.IsRetry) yield break;
+        EnsureTarget(prep.CountBox, "UnitCount", null, null);
+        EnsureTarget(prep.ConfirmBox, "PrepConfirm", null, null);
+        EnsureTarget(prep.UnitList, "UnitList", null, null);
+        yield return sequencer.PlayOutsideMatch(lines);
     }
 
     private void WireBattleReferences(ClientScene scene)
@@ -283,6 +299,8 @@ public class BattleTutorialStarter : MonoBehaviour
         {
             EnsureTarget(scene.InspectCard.gameObject, "InspectPanel", scenePrefix, plotPrefix);
             EnsureTarget(scene.InspectCard.Kind.gameObject, "STYPE", scenePrefix, plotPrefix);
+            EnsureTarget(scene.InspectCard.Limit.gameObject, "CardLimit", scenePrefix, plotPrefix);
+            EnsureTarget(scene.InspectCard.CloseButton.gameObject, "CardClose", scenePrefix, plotPrefix);
         }
         if (scene.mainWeaponSkillSlot != null)
         {
@@ -397,10 +415,14 @@ public class BattleTutorialStarter : MonoBehaviour
                 var team = sess.teams[t];
                 if (team?.unitIds == null) continue;
                 int realSpawnIndex = 0;
+                // More start tiles than units: the player chose, so any of them is right
+                Vector2Int[] tiles = sess.MapAsset.teamSpawns[team.teamId].positions;
+                bool chosen = tiles.Length > sess.CountRealUnits(team);
                 for (int i = 0; i < team.unitIds.Count; i++)
                 {
                     var unit = sess.GetUnitDataById(team.unitIds[i]);
                     if (unit == null || unit.IsGhost) continue;
+                    if (chosen && System.Array.Exists(tiles, t => t.x == unit.CurrentCell.x && t.y == unit.CurrentCell.y)) continue;
                     Vector2Int spawnPt = sess.MapAsset.GetSpawn(team.teamId, realSpawnIndex++);
                     if (unit.CurrentCell.x != spawnPt.x || unit.CurrentCell.y != spawnPt.y)
                         return true;
@@ -451,12 +473,6 @@ public class BattleTutorialStarter : MonoBehaviour
             ApplyC0S1ProgressiveHudDimming(chapterId, sceneId);
         CreateDemoSkipButtonIfEligible(chapterId, sceneId);
 
-        if (_hasPlotSteps && chapterId == 0 && (sceneId == 1 || sceneId == 2 || sceneId == 3) && sequencer != null)
-        {
-            _reactiveCoach = GetComponent<DecisionReactiveCoach>() ?? gameObject.AddComponent<DecisionReactiveCoach>();
-            _reactiveCoach.Configure(controller != null ? controller.session : null, sequencer, chapterId, sceneId);
-        }
-
         if (!_hasPlotSteps || sequencer == null)
         {
             Debug.Log("[BattleTutorialStarter] Challenge mode (no blocking plots) — entering free tactical combat.");
@@ -499,7 +515,7 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private IEnumerator NotifyServerTutorialCompleteAndShowWin(int curInstant, int unitsLost = 0)
     {
-        // Guard: if server already confirmed real-kill victory (e.g. C0_S3 enemy died 3 -> 0 HP),
+        // Guard: if server already confirmed real-kill victory (e.g. the enemy died 3 -> 0 HP),
         // skip redundant CompleteTutorialStageServerRpc and proceed directly to single Victory overlay.
         if (!_serverConfirmedScriptedVictory &&
             controller != null && controller.bridge != null &&
@@ -521,22 +537,20 @@ public class BattleTutorialStarter : MonoBehaviour
     }
 
     // -------------------------------------------------------
-    // Chapter 0 Demo Skip Button (C0_S1, C0_S2, C0_S3)
+    // Skip button (Chapter 0 battles)
     // -------------------------------------------------------
 
     private void CreateDemoSkipButtonIfEligible(int chapterId, int sceneId)
     {
         // In Story Replay mode (Ch.0-Ch.4), TutorialReplayUIController already renders its own ReplayBar Skip button.
-        // Never spawn a second Skip button during Replay, and never spawn outside C0_S1..C0_S3.
+        // Never spawn a second Skip button during Replay, and never spawn outside Chapter 0.
         if (PlayerSession.IsStoryReplay)
         {
             HideDemoSkipButton();
             return;
         }
 
-        int ch = chapterId >= 0 ? chapterId : ResolveChapterId();
-        int sc = sceneId > 0 ? sceneId : ResolveSceneId();
-        if (ch != 0 || (sc != 1 && sc != 2 && sc != 3))
+        if ((chapterId >= 0 ? chapterId : ResolveChapterId()) != 0)
             return;
 
         if (_demoSkipCanvasRoot != null)
@@ -717,7 +731,7 @@ public class BattleTutorialStarter : MonoBehaviour
         if (_outcomeHandled) return;
 
         // Safeguard 1: If still running a guided PlotSequencer flow (not yet released to Free Play)
-        // and the player won (e.g. C0_S3 real kill 3 -> 0 HP), mark objective complete and let
+        // and the player won (e.g. a real kill 3 -> 0 HP), mark objective complete and let
         // PlotSequencer finish its final CompleteAndExit dialogue node so Victory opens ONCE ONLY.
         if (playerWon && TutorialContext.IsActive && !TutorialContext.IsFreePlayBattle && HasCompleteAndExitNode())
         {
@@ -733,11 +747,12 @@ public class BattleTutorialStarter : MonoBehaviour
         HideDemoSkipButton();
         if (_replayUI != null)
             _replayUI.Hide();
-        if (_objectiveUI != null)
-            _objectiveUI.Hide();
 
         if (sequencer != null)
+        {
             sequencer.StopAllCoroutines();
+            sequencer.SetBlockerOnly(false); // a line may still be open when time runs out
+        }
 
         if (controller != null && controller.Scene != null && controller.Scene.clientInteractionSystem != null)
         {
@@ -753,18 +768,21 @@ public class BattleTutorialStarter : MonoBehaviour
         // Let killing blow / death animations and resolve replay settle on the client before cutting away or showing overlay
         float settleStart = Time.realtimeSinceStartup;
         const float minSettleSeconds = 2.0f;
-        const float maxWaitSeconds = 5.0f;
+        const float maxWaitSeconds = 12.0f;
 
         while (Time.realtimeSinceStartup - settleStart < minSettleSeconds)
             yield return null;
 
         var sess = controller != null ? controller.session : null;
         while (sess != null &&
-               (sess.SyncState != SyncStateValue.Idle || sess.IsSceneSyncing) &&
+               (sess.SyncState != SyncStateValue.Idle || sess.IsSceneSyncing || controller.HasPendingSnapshots ||
+                sess.Timeline.currentInstant < instantsUsed) && // the clock still has to run to the deadline
                Time.realtimeSinceStartup - settleStart < maxWaitSeconds)
         {
             yield return null;
         }
+        if (_objectiveUI != null)
+            _objectiveUI.Hide();
 
         if (playerWon)
         {
@@ -787,7 +805,7 @@ public class BattleTutorialStarter : MonoBehaviour
         if (_outcomeHandled || _isTransitioning) return;
 
         // Never show DEFEAT overlay for disconnects that happen during initial connection retries before match starts
-        if (controller == null || controller.IsConnecting || !controller.IsMatchReady)
+        if (controller == null || controller.IsConnecting || (!controller.IsMatchReady && !controller.InPrep))
         {
             Debug.Log("[BattleTutorialStarter] Ignoring disconnect before match is ready (initial connection retry).");
             return;
@@ -807,7 +825,7 @@ public class BattleTutorialStarter : MonoBehaviour
         {
             HandleStoryMatchEnded(true, string.Empty, sess != null ? sess.Timeline.currentInstant : 0, 0);
         }
-        else if (TutorialContext.IsFreePlayBattle || _usesServerVictoryOutcome)
+        else if (TutorialContext.IsFreePlayBattle || _usesServerVictoryOutcome || ResolveChapterId() > 0)
         {
             HandleStoryMatchEnded(false, "Connection to battle server ended.", sess != null ? sess.Timeline.currentInstant : 0, 0);
         }
@@ -872,7 +890,7 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private void ShowWinOverlay(string subtitle, int instantsUsed, int unitsLost)
     {
-        // Strict single-show guard (prevents double Victory popup in C0_S3 when server kill + Plot CompleteAndExit converge)
+        // Strict single-show guard (prevents double Victory popup when server kill + Plot CompleteAndExit converge)
         if (_winOverlayShown)
             return;
         _winOverlayShown = true;
@@ -945,12 +963,13 @@ public class BattleTutorialStarter : MonoBehaviour
         int maxDeaths = ResolveMaxAllyDeathsAllowed();
         string clearSummary = BuildClearConditionSummary(maxInstants, maxDeaths);
         bool isTimeUp = StoryDefeatOverlayUI.ShouldShowTimeUpBanner(instantsUsed, maxInstants, unitsLost);
+        string tip = Puzzle != null ? Puzzle.missTip : null;
 
         if (_resultOverlayRoot != null)
         {
             var existingUi = _resultOverlayRoot.GetComponent<StoryDefeatOverlayUI>();
             if (existingUi != null)
-                existingUi.Show(failReason, instantsUsed, unitsLost, OnRetryClicked, OnExitToMapClicked, clearSummary, maxInstants, maxDeaths, isTimeUp);
+                existingUi.Show(failReason, instantsUsed, unitsLost, OnRetryClicked, OnExitToMapClicked, clearSummary, maxInstants, maxDeaths, isTimeUp, tip);
             else
                 _resultOverlayRoot.SetActive(true);
             return;
@@ -960,7 +979,7 @@ public class BattleTutorialStarter : MonoBehaviour
         {
             var instance = Instantiate(defeatOverlayPrefab);
             _resultOverlayRoot = instance.gameObject;
-            instance.Show(failReason, instantsUsed, unitsLost, OnRetryClicked, OnExitToMapClicked, clearSummary, maxInstants, maxDeaths, isTimeUp);
+            instance.Show(failReason, instantsUsed, unitsLost, OnRetryClicked, OnExitToMapClicked, clearSummary, maxInstants, maxDeaths, isTimeUp, tip);
             return;
         }
 
@@ -1004,31 +1023,28 @@ public class BattleTutorialStarter : MonoBehaviour
         if (ch < 0)
             return;
 
-        if (ch == 0 && sc != 1 && sc != 2 && sc != 3)
-            return;
-
         if (_objectiveUI == null)
             _objectiveUI = Instantiate(objectivePanelPrefab);
 
-        _objectiveUI.Configure(controller, ch, sc, ResolveMaxAllyDeathsAllowed());
+        _objectiveUI.Configure(controller, ResolveMaxAllyDeathsAllowed(), Puzzle != null ? Puzzle.goalText : null, enemiesFight: ch > 0);
         _objectiveUI.Show();
+        EnsureTarget(_objectiveUI.Panel.gameObject, "GoalPanel", null, null);
     }
 
     // -------------------------------------------------------
-    // Stage 4: Safe Progressive HUD Disclosure in C0_S1
+    // The first puzzles dim what they don't teach
     // -------------------------------------------------------
 
     private void ApplyC0S1ProgressiveHudDimming(int chapterId, int sceneId)
     {
         RestoreSecondaryHudAlpha();
-        if (chapterId != 0 || sceneId != 1)
+        if (chapterId != 0 || sceneId > 4)
             return;
 
         var vc = controller?.Scene?.visualController;
         if (vc == null)
             return;
 
-        // Gently dim secondary HUD clusters not taught yet in C0_S1 (battle log button + Timer bars)
         DimHudObject(GameObject.Find("BattleLogButton"), 0.25f);
 
         var waitingLayout = GameObject.Find("WaitingTimeLayout");
@@ -1067,6 +1083,9 @@ public class BattleTutorialStarter : MonoBehaviour
         _dimmedSecondaryHud.Clear();
     }
 
+    // The plot with the goal and tip of this battle (Chapters 0 and 1), null in the others
+    private PlotConfig Puzzle => plots?.Find(p => p.plot != null && !string.IsNullOrEmpty(p.plot.goalText))?.plot;
+
     private int ResolveMaxInstants()
     {
         if (controller != null && controller.session != null && controller.session.Timeline.maxInstant > 0)
@@ -1081,7 +1100,7 @@ public class BattleTutorialStarter : MonoBehaviour
 
         int ch = _chapterId >= 0 ? _chapterId : ResolveChapterId();
         int sc = _sceneId > 0 ? _sceneId : ResolveSceneId();
-        if ((ch == 1 && sc == 3) || (ch == 3 && sc == 2))
+        if (ch == 3 && sc == 2)
             return 1;
         if (ch == 4 && sc == 1)
             return 2;
@@ -1093,15 +1112,8 @@ public class BattleTutorialStarter : MonoBehaviour
         int ch = _chapterId >= 0 ? _chapterId : ResolveChapterId();
         int sc = _sceneId > 0 ? _sceneId : ResolveSceneId();
 
-        if (ch == 0)
-        {
-            if (sc == 1)
-                return "Training Yard Cleared! You destroyed the 3-HP Straw Dummy before Instant 16 using Limit Break and Ambush.";
-            if (sc == 2)
-                return "Skill Timing Cleared! You mastered Instant, Half-Instant, and Non-Instant skills against moving Dummies.";
-            if (sc == 3)
-                return "First Battle Won! You defeated an active 3-unit enemy squad.";
-        }
+        if (Puzzle != null)
+            return "Goal reached!";
 
         return isScriptedTutorial
             ? "Tactical training completed! Stage cleared."
@@ -1116,15 +1128,8 @@ public class BattleTutorialStarter : MonoBehaviour
         int ch = _chapterId >= 0 ? _chapterId : ResolveChapterId();
         int sc = _sceneId > 0 ? _sceneId : ResolveSceneId();
 
-        if (ch == 0)
-        {
-            if (sc == 1)
-                return "Objective: Destroy the 3-HP Training Dummy before Instant 16 (within 15 Instants).";
-            if (sc == 2)
-                return "Objective: Destroy all 3 moving Straw Dummies using Instant, Half-Instant, and Non-Instant skills.";
-            if (sc == 3)
-                return "Objective: Defeat all 3 enemy units.";
-        }
+        if (Puzzle != null)
+            return $"Goal: {Puzzle.goalText} before Instant {maxInstants + 1}";
 
         if (ch == 4 && sc == 1)
             return $"Clear Condition: Defeat Boss Slayer & all enemies  •  Max Allies Fallen: {maxDeaths}  •  Limit: {maxInstants} Instants";

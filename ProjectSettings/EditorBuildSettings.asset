@@ -64,12 +64,66 @@ EditorBuildSettings:
     guid: 875d82637b0cbd94a9aad44c551ac63f
   - enabled: 1
     path: Assets/Scenes/StoryScenes/C0_S4.unity
-    guid: 6931be719d0f4a345b40d0873e7cfd85
+    guid: 6021e871762fef048a5902e9cc19c559
   - enabled: 1
     path: Assets/Scenes/StoryScenes/C0_S5.unity
-    guid: ab33643473f595d47b3c3253f7924f24
+    guid: 6a1f859a04570794d93fd3166043733b
   - enabled: 1
     path: Assets/Scenes/StoryScenes/C0_S6.unity
+    guid: 412d0cdf91511d64c87c49b68525824c
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S7.unity
+    guid: efeb99570c1e9e6409db0768057ab593
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S8.unity
+    guid: 27003bfd97af3d14ba95e5cae1f95d17
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S9.unity
+    guid: ee68ea56dbc5cfb48acca2b0655de1f3
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S10.unity
+    guid: 40a929bb0d7de2b4d97a6f4f50cd5d62
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S11.unity
+    guid: a0597485bfbebec428329cf0baf72543
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S12.unity
+    guid: 5f29e69a12e7ca947aab44a1c09de656
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S4_Server.unity
+    guid: 26054628e317cf841ba4c71e5fa2fa8a
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S5_Server.unity
+    guid: b21b613e742f0964fa73eaa17b0e2fe5
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S6_Server.unity
+    guid: 02ca27a855fd0c24eb07ce11a1e08c63
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S7_Server.unity
+    guid: bfcab76a1520e74499487ebeec69642f
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S8_Server.unity
+    guid: 348096c979d60ab4b96fad8381271d2e
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S9_Server.unity
+    guid: c01ce246c0b6ec849a99d4e127e1df81
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S10_Server.unity
+    guid: 15360975f3cb6d243ab6c323a157c2e7
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S11_Server.unity
+    guid: 8fda15476742fa94dad6cb246dd66b7d
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S12_Server.unity
+    guid: 90fafe00c181acc48a47696a0c92ad0c
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S13.unity
+    guid: 6931be719d0f4a345b40d0873e7cfd85
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S14.unity
+    guid: ab33643473f595d47b3c3253f7924f24
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C0_S15.unity
     guid: c5c49c460faa667419d31034af0f924e
   - enabled: 1
     path: Assets/Scenes/StoryScenes/C1_S1.unity
@@ -80,6 +134,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/StoryScenes/C1_S3.unity
     guid: e1000000a1534a51bd4c550000000103
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C1_S4.unity
+    guid: a964af7fc520ca64dbae86ce02a96ad7
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C1_S5.unity
+    guid: 1d44e71f40da2a546bd8d5f0242e929d
   - enabled: 1
     path: Assets/Scenes/StoryScenes/C2_S1.unity
     guid: e1000000a2514a51bd4c550000000201
@@ -104,6 +164,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/StoryScenes/C1_S3_Server.unity
     guid: e2000000b1534b51cd5d660000000103
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C1_S4_Server.unity
+    guid: 8bc2cdaff147e0d408e6e09e5ddd4893
+  - enabled: 1
+    path: Assets/Scenes/StoryScenes/C1_S5_Server.unity
+    guid: 7a75ccbf41b8c134097c7ceac7703921
   - enabled: 1
     path: Assets/Scenes/StoryScenes/C2_S1_Server.unity
     guid: e2000000b2514b51cd5d660000000201

@@ -368,6 +368,8 @@ public class MainMenuManager : MonoBehaviour
         UISceneTransition.LoadScene(sceneConfig.gachaScene);
     }
 
+    public bool IsLoading => loadingScreen != null && loadingScreen.activeSelf;
+
     public void GoToStoryProgress()
     {
         matchmakingManager.OnClickCancel();

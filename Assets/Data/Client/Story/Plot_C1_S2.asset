@@ -14,46 +14,150 @@ MonoBehaviour:
   m_EditorClassIdentifier: Client::PlotConfig
   chapterId: 1
   sceneId: 2
+  goalText: Defeat all enemies
+  missTip: Click an enemy, then their weapon. Don't end the Instant on a red tile.
   nodes:
   - type: 0
-    text: 'Chapter 1-2: Crossroads Ambush. Defeat both enemy units.'
+    text: 'Careful from here on: units with 0 HP fall. Lose them all, and we lose.'
     isNonBlockingTip: 0
-    tutorialTargetId: 
+    tutorialTargetId: GoalPanel
     secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
     hasSecondaryTargetCell: 0
     secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
     waitEventId: 
     softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
   - type: 0
-    text: Block the center lane with Paladin while Archer moves diagonally to keep
-      targets exactly 2 tiles away.
+    text: Click an enemy, then their weapon, to see where they can hit.
     isNonBlockingTip: 0
     tutorialTargetId: 
     secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
     hasSecondaryTargetCell: 0
     secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: 2, y: 1}
+    - {x: 2, y: -1}
     waitEventId: 
     softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 
     slideSprite: {fileID: 0}
-  - type: 10
+  - type: 0
+    text: The Archer hits exactly 2 tiles away. Stand right next to them, and they
+      can only stare.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles:
+    - {x: 2, y: -1}
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
     text: 
     isNonBlockingTip: 0
     tutorialTargetId: 
     secondaryTutorialTargetId: 
+    selectUId: 0
     targetCell: {x: 0, y: 0}
     hasSecondaryTargetCell: 0
     secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: TimeFlowed
+    softHighlightOnly: 0
+    hintText: Move closer, but stay off the tiles they can hit.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 0
+    text: Someone in trouble? Guard! swaps the Tank with a unit next to them. After
+      acting, the next hit barely hurts.
+    isNonBlockingTip: 0
+    tutorialTargetId: CSKILL
+    secondaryTutorialTargetId: 
+    selectUId: 2
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
     waitEventId: 
     softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 12
+    text: 
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: BattleWon
+    softHighlightOnly: 0
+    hintText: Get the Assassin above an enemy, and strike down for double damage.
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
+    delay: 0
+    targetWaitTimeout: 10
+    slideId: 
+    slideSprite: {fileID: 0}
+  - type: 5
+    text: Everybody home, more or less in one piece. That's a good day.
+    isNonBlockingTip: 0
+    tutorialTargetId: 
+    secondaryTutorialTargetId: 
+    selectUId: 0
+    targetCell: {x: 0, y: 0}
+    hasSecondaryTargetCell: 0
+    secondaryTargetCell: {x: 0, y: 0}
+    spotlightTiles: []
+    waitEventId: 
+    softHighlightOnly: 0
+    hintText: 
+    choiceA: 
+    choiceB: 
+    choiceSkip: 0
     delay: 0
     targetWaitTimeout: 10
     slideId: 

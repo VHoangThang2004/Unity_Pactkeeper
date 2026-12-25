@@ -440,11 +440,14 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
     }
 
     // Server answers RequestInitialState with this while formation prep runs (repeats every ~1s)
-    public void OnPrepInfo(string mapId, int teamId, float secondsLeft, bool otherReady)
+    public bool InPrep => prep != null && prep.IsActive;
+    public FormationPrepManager Prep => prep;
+
+    public void OnPrepInfo(string mapId, int teamId, float secondsLeft, bool otherReady, LineupData lineup)
     {
         if (prep == null || teamId < 0) return;
         if (prep.IsActive) prep.SyncTimer(secondsLeft, otherReady);
-        else prep.Begin(mapId, teamId, secondsLeft);
+        else prep.Begin(mapId, teamId, secondsLeft, lineup);
     }
 
     public void OnPrepEnded()

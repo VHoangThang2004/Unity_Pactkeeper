@@ -53,6 +53,7 @@ public class ClientMapLoader : MonoBehaviour
             UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(spawnedMap, gameObject.scene);
 
         ApplyMapVisualTheme(spawnedMap, session.MapAsset);
+        MarkGoals(spawnedMap.GetComponent<MapPrefab>(), session.MapAsset);
 
         var mapPrefab = spawnedMap.GetComponent<MapPrefab>();
         if (mapPrefab == null || mapPrefab.movableTilemap == null || mapPrefab.rangeTilemap == null)
@@ -108,6 +109,29 @@ public class ClientMapLoader : MonoBehaviour
         root.position = new Vector3(2f * centerX - root.position.x, root.position.y, root.position.z); // reflect about that centre
         mirrored = want;
         Debug.Log($"[ClientMapLoader] POV team={pov} (session={myTeam}, prepHint={povTeamHint}) → mirrored={mirrored}, centerX={centerX:0.##}, mapX={root.position.x:0.##}");
+    }
+
+    // Gold tile with the hover brackets, under the units
+    private static void MarkGoals(MapPrefab map, GridMapAsset mapAsset)
+    {
+        if (map == null || map.movableTilemap == null || map.highlighter == null || !mapAsset.HasGoal) return;
+        foreach (Vector2Int cell in mapAsset.goalCells)
+        {
+            GameObject mark = Instantiate(map.highlighter, map.movableTilemap.GetCellCenterWorld((Vector3Int)cell), Quaternion.identity, map.highlighter.transform.parent);
+            mark.name = "GoalMark";
+            mark.SetActive(true);
+            var frame = mark.GetComponent<SpriteRenderer>();
+            frame.color = new Color32(0xFF, 0xD2, 0x4A, 0xFF);
+            frame.sortingOrder = 4;
+
+            var fill = new GameObject("Fill").AddComponent<SpriteRenderer>();
+            fill.transform.SetParent(mark.transform, false);
+            Texture2D white = Texture2D.whiteTexture;
+            fill.sprite = Sprite.Create(white, new Rect(0, 0, white.width, white.height), new Vector2(0.5f, 0.5f), white.width);
+            fill.color = new Color32(0xFF, 0xC4, 0x20, 0xB8);
+            fill.sortingLayerID = frame.sortingLayerID;
+            fill.sortingOrder = 2; // over the floor and grid, under the blue range tiles
+        }
     }
 
     private static float UsedTilesCenterX(UnityEngine.Tilemaps.Tilemap tm)

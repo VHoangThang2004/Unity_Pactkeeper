@@ -9,7 +9,7 @@ using TMPro;
 /// <summary>
 /// Chapter 0 Scene 0 ("0.0 - Signing the First Pact").
 /// Phase 1: Mandatory Name Input ("YOUR NAME?" + "CONFIRM") for newly logged-in Google users.
-/// Phase 2: Immediately transitions into the 4-slide Visual Novel intro (Varek & the Heavenly Eye)
+/// Phase 2: Immediately transitions into the 4-slide Visual Novel intro (the player & the Heavenly Eye)
 ///          before advancing to C0_S1.
 /// </summary>
 public class C0_S0 : MonoBehaviour
@@ -101,7 +101,7 @@ public class C0_S0 : MonoBehaviour
             {
                 SlideId = "bg_c0_ambush",
                 Speaker = "THE AMBUSH",
-                Text = "An endless war between two factions has bled the realm dry. Caught in a merciless ambush, over half of Tactician Varek's squad lies fallen - yet Varek refuses to retreat.",
+                Text = "An endless war between two factions has bled the realm dry. Caught in a merciless ambush, over half of your squad lies fallen - yet you refuse to retreat.",
                 FallbackTint = new Color(0.14f, 0.07f, 0.08f, 1f),
                 OverrideSprite = bg_c0_ambush
             },
@@ -116,8 +116,8 @@ public class C0_S0 : MonoBehaviour
             new IntroSlide
             {
                 SlideId = "bg_c0_pactkeeper_awaken",
-                Speaker = "VAREK - THE PACTKEEPER",
-                Text = "\"I accept the Pact. If my blade cannot save them, my command will.\" Varek's consciousness rises above the battlefield, seeing every movement frozen in time.",
+                Speaker = "THE PACTKEEPER",
+                Text = "\"I accept the Pact. If my blade cannot save them, my command will.\" Your consciousness rises above the battlefield, seeing every movement frozen in time.",
                 FallbackTint = new Color(0.12f, 0.09f, 0.18f, 1f),
                 OverrideSprite = bg_c0_pactkeeper_awaken
             },
@@ -125,7 +125,7 @@ public class C0_S0 : MonoBehaviour
             {
                 SlideId = "bg_c0_reinhardt_briefing",
                 Speaker = "COMMANDER REINHARDT",
-                Text = "\"Varek! You are still standing. Before the enemy vanguard arrives, head to the training yard so we can test your command on the dummies first.\"",
+                Text = "\"Commander! You are still standing. Before the enemy vanguard arrives, head to the training yard so we can test your command on the dummies first.\"",
                 FallbackTint = new Color(0.10f, 0.14f, 0.12f, 1f),
                 OverrideSprite = bg_c0_reinhardt_briefing
             }

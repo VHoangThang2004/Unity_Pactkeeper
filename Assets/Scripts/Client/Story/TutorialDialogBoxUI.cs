@@ -9,7 +9,8 @@ public enum DialogPosition
     Top,
     Center,
     Bottom,
-    BottomAboveSkillBar
+    BottomAboveSkillBar,
+    BottomEdge // over the skill bar, so the whole board stays visible
 }
 
 /// <summary>
@@ -52,6 +53,7 @@ public class TutorialDialogBoxUI : MonoBehaviour
     [SerializeField] private Vector2 centerPosition = Vector2.zero;
     [SerializeField] private Vector2 bottomPosition = new Vector2(0f, -352f);
     [SerializeField] private Vector2 bottomAboveSkillBarPosition = new Vector2(0f, -172f);
+    [SerializeField] private Vector2 bottomEdgePosition = new Vector2(0f, -414f);
     [SerializeField] private float positionGlideSpeed = 14f;
 
     [Header("Grow Pop-In Animation")]
@@ -80,6 +82,7 @@ public class TutorialDialogBoxUI : MonoBehaviour
     private Button _confirmButton;
     private GameObject _inputBlocker;
     private TMP_Text _continueHintText;
+    private TutorialMouseIcon _continueMouse;
 
     private bool _pendingShowContinueHint;
     private bool _isConfirmModalMode;
@@ -535,6 +538,9 @@ public class TutorialDialogBoxUI : MonoBehaviour
             return;
         }
 
+        if (_continueMouse != null)
+            _continueMouse.Show(TutorialMouseIcon.Press.None);
+
         if (IsTyping)
         {
             continueHint.SetActive(true);
@@ -551,6 +557,16 @@ public class TutorialDialogBoxUI : MonoBehaviour
         {
             _continueHintText.text = continueHintLabel;
             _continueHintText.color = new Color(0.95f, 0.81f, 0.44f, 0.96f);
+
+            // Left of the words, which are right-aligned
+            var hintRect = _continueHintText.rectTransform;
+            if (_continueMouse == null)
+                _continueMouse = TutorialMouseIcon.Create(hintRect, 2f);
+            var mouseRect = (RectTransform)_continueMouse.transform;
+            mouseRect.anchorMin = mouseRect.anchorMax = new Vector2(1f, 0.5f);
+            mouseRect.pivot = new Vector2(1f, 0.5f);
+            mouseRect.anchoredPosition = new Vector2(-_continueHintText.preferredWidth - 10f, 4f);
+            _continueMouse.Show(TutorialMouseIcon.Press.Left);
         }
     }
 
@@ -689,6 +705,7 @@ public class TutorialDialogBoxUI : MonoBehaviour
             DialogPosition.Top => topPosition,
             DialogPosition.Center => centerPosition,
             DialogPosition.BottomAboveSkillBar => bottomAboveSkillBarPosition,
+            DialogPosition.BottomEdge => bottomEdgePosition,
             _ => bottomPosition,
         };
     }

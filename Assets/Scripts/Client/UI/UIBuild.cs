@@ -77,6 +77,25 @@ public static class UIBuild
         return button;
     }
 
+    /// <summary>A copy of the picture with other colours. Made through the graphics card, because UI textures can't be read directly.</summary>
+    public static Sprite Repaint(Sprite art, Func<Color32, Color32> change)
+    {
+        var rt = RenderTexture.GetTemporary(art.texture.width, art.texture.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Graphics.Blit(art.texture, rt);
+        var before = RenderTexture.active;
+        RenderTexture.active = rt;
+        var copy = new Texture2D((int)art.rect.width, (int)art.rect.height, TextureFormat.RGBA32, false) { filterMode = art.texture.filterMode };
+        copy.ReadPixels(art.rect, 0, 0, false);
+        RenderTexture.active = before;
+        RenderTexture.ReleaseTemporary(rt);
+
+        var pixels = copy.GetPixels32();
+        for (int i = 0; i < pixels.Length; i++) pixels[i] = change(pixels[i]);
+        copy.SetPixels32(pixels);
+        copy.Apply();
+        return Sprite.Create(copy, new Rect(0, 0, copy.width, copy.height), new Vector2(0.5f, 0.5f), art.pixelsPerUnit);
+    }
+
     public static void Clear(Transform parent)
     {
         for (int i = parent.childCount - 1; i >= 0; i--)

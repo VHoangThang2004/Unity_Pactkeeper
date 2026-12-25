@@ -272,9 +272,9 @@ public class AudioManager : MonoBehaviour
                 return mainMenuBgm;
 
             case "C0_S0":
-            case "C0_S4":
-            case "C0_S5":
-            case "C0_S6":
+            case "C0_S13":
+            case "C0_S14":
+            case "C0_S15":
                 return storyAmbientBgm;
 
             case "4_Lobby":
@@ -287,9 +287,20 @@ public class AudioManager : MonoBehaviour
             case "C0_S1":
             case "C0_S2":
             case "C0_S3":
+            case "C0_S4":
+            case "C0_S5":
+            case "C0_S6":
+            case "C0_S7":
+            case "C0_S8":
+            case "C0_S9":
+            case "C0_S10":
+            case "C0_S11":
+            case "C0_S12":
             case "C1_S1":
             case "C1_S2":
             case "C1_S3":
+            case "C1_S4":
+            case "C1_S5":
             case "C2_S1":
             case "C2_S2":
                 return storyBattleBgm;

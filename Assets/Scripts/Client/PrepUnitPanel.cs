@@ -24,7 +24,8 @@ public class PrepUnitPanel : MonoBehaviour
     private string ownedUnitId;
     private UnitSlot? picking;
     private readonly Dictionary<UnitSlot, Image> icons = new();
-    private Image passiveIcon, portrait, wood;
+    private Image passiveIcon, portrait, rim, wood;
+    private BarType bars;
     private Sprite slotFrame;
     private UnitBar hpBar;
     private SkillPointBar spBar;
@@ -35,13 +36,12 @@ public class PrepUnitPanel : MonoBehaviour
 
     /// <param name="bar">A rect where the battle's bottom bar is.</param>
     /// <param name="buttonLook">A button to copy for "Units" (back to the list).</param>
-    public static PrepUnitPanel Create(RectTransform bar, RectTransform battleBar, Button buttonLook, ClientScene scene, UnitLoadoutStore store,
+    public static PrepUnitPanel Create(RectTransform bar, RectTransform battleBar, Button buttonLook, ClientScene scene,
         WeaponDefinitionRegistry weapons, TrinketDefinitionRegistry trinkets, Action back)
     {
         var panel = UIBuild.Fill("PrepUnitPanel", bar).gameObject.AddComponent<PrepUnitPanel>();
-        (panel.store, panel.scene, panel.weapons, panel.trinkets) = (store, scene, weapons, trinkets);
+        (panel.scene, panel.weapons, panel.trinkets) = (scene, weapons, trinkets);
         panel.Build(battleBar, buttonLook, back);
-        store.Changed += panel.Draw;
         return panel;
     }
 
@@ -50,8 +50,16 @@ public class PrepUnitPanel : MonoBehaviour
         if (store != null) store.Changed -= Draw;
     }
 
-    public void Show(string ownedUnitId)
+    public void Show(string ownedUnitId, UnitLoadoutStore from, bool enemy)
     {
+        if (store != from)
+        {
+            if (store != null) store.Changed -= Draw;
+            store = from;
+            store.Changed += Draw;
+        }
+        bars = enemy ? BarType.EnemyHP : BarType.AllyHP;
+        rim.color = enemy ? new Color32(0xFF, 0x50, 0x5C, 255) : new Color32(0x4F, 0xB8, 0xFF, 255);
         this.ownedUnitId = ownedUnitId;
         picking = null;
         gameObject.SetActive(true);
@@ -102,7 +110,7 @@ public class PrepUnitPanel : MonoBehaviour
 
         Transform content = copy.Find("CharacterInfoPanel/Content");
         portrait = content.Find("Portrait").GetComponentsInChildren<Image>(true).First(i => i.name == "Unit");
-        content.Find("Portrait/Rim").GetComponent<Image>().color = new Color32(0x4F, 0xB8, 0xFF, 255);
+        rim = content.Find("Portrait/Rim").GetComponent<Image>();
         nameText = content.Find("Name").GetComponent<TextMeshProUGUI>();
         hpText = content.Find("HpText").GetComponent<TextMeshProUGUI>();
         spText = content.Find("SpText").GetComponent<TextMeshProUGUI>();
@@ -152,11 +160,11 @@ public class PrepUnitPanel : MonoBehaviour
         string classes = unit.unlockedClassIds == null ? "" : string.Join(" · ", unit.unlockedClassIds.Select(CombatTooltipBuilder.GetClassNameById));
         nameText.text = $"{scene.unitPrefabRegistry.GetName(uId)} <size=24><alpha=#BF>{classes}";
         UnitGradeStatsDto s = store.data.Stats(uId);
-        hpBar.Init(s.maxHP, BarType.AllyHP);
+        hpBar.Init(s.maxHP, bars);
         hpBar.UpdateValue(s.maxHP, s.maxHP);
-        spBar.Show(s.maxSkillPoint, s.maxSkillPoint, -1, 1);
+        spBar.Show(0, s.maxSkillPoint, -1, 1); // every unit starts without SP
         hpText.text = $"{s.maxHP} {Small(s.maxHP)}";
-        spText.text = $"{s.maxSkillPoint} {Small(s.maxSkillPoint)}";
+        spText.text = $"0 {Small(s.maxSkillPoint)}";
         stepsText.text = $"Speed <color=#FFE9B0>{s.speed}</color>";
         actionText.text = $"Dmg <color=#FFE9B0>{s.damageMultiplier}%</color>  Def <color=#FFE9B0>{s.damageReduction}%</color>";
 
@@ -261,6 +269,11 @@ public class PrepUnitPanel : MonoBehaviour
 
     private void TogglePicker(UnitSlot slot)
     {
+        if (store.ReadOnly) // nothing to choose: a click reads it
+        {
+            Inspect(slot);
+            return;
+        }
         picking = picking == slot ? null : slot;
         Draw();
     }
@@ -315,7 +328,7 @@ public class PrepUnitPanel : MonoBehaviour
     private Sprite Icon(UnitOption option)
     {
         if (option == null) return null;
-        if (option.slot == UnitSlot.Weapon) return weapons.GetIcon(option.definitionId);
+        if (option.slot == UnitSlot.Weapon && !store.ReadOnly) return weapons.GetIcon(option.definitionId);
         if (option.slot == UnitSlot.Trinket) return trinkets.GetIcon(option.definitionId);
         return Skill(option)?.icon;
     }

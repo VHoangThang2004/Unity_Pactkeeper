@@ -246,7 +246,21 @@ public class ServerMatchSession : MonoBehaviour
         if (backendClient.LoadoutResponse == null) return false;
         if (backendClient.Mode != "story") return true; // pvp, ranked, friendly
         var encounter = GetStoryEncounter();
-        return encounter != null && !encounter.HasPresetPlayerLoadout;
+        return encounter != null && (encounter.unitsToPlace > 0 || !encounter.HasPresetPlayerLoadout);
+    }
+
+    /// <summary>The story battle whose lent units the player picks from; null in every other match.</summary>
+    public StoryEncounterConfig LineupEncounter()
+    {
+        if (backendClient == null || backendClient.Mode != "story") return null;
+        var encounter = GetStoryEncounter();
+        return encounter != null && encounter.unitsToPlace > 0 ? encounter : null;
+    }
+
+    public LineupData LineupInfo()
+    {
+        mapRegistry.Init();
+        return LineupEncounter()?.ToLineupData(mapRegistry.Get(ResolveMapId()).teamSpawns[1].positions) ?? default;
     }
 
     public int TeamIdForPlayer(string playerId)
@@ -264,15 +278,24 @@ public class ServerMatchSession : MonoBehaviour
         int spawnCount = map?.teamSpawns != null && teamId < map.teamSpawns.Length
             ? map.teamSpawns[teamId].positions?.Length ?? 0 : 0;
 
+        PrepPlacements[teamId] = CheckPlacement(LineupEncounter(), spawnCount, uIds, spawnIdx);
+    }
+
+    /// <summary>uId -> start tile, without everything the player may not do.</summary>
+    /// <param name="lineup">Null = the player's own units, which the backend checks.</param>
+    public static Dictionary<int, int> CheckPlacement(StoryEncounterConfig lineup, int spawnCount, int[] uIds, int[] spawnIdx)
+    {
         var placement = new Dictionary<int, int>();
         var used = new HashSet<int>();
         for (int i = 0; i < Mathf.Min(uIds.Length, spawnIdx.Length); i++)
         {
+            if (placement.ContainsKey(uIds[i])) continue;
+            if (lineup != null && (placement.Count >= lineup.unitsToPlace || !lineup.playerUnits.Exists(u => u.uId == uIds[i]))) continue;
             int idx = spawnIdx[i];
             if (idx < 0 || idx >= spawnCount || !used.Add(idx)) continue; // invalid or duplicate cell — falls back at spawn
             placement[uIds[i]] = idx;
         }
-        PrepPlacements[teamId] = placement;
+        return placement;
     }
 
     public void SetMatchData(string matchId, MatchLoadoutsResponse data)
@@ -316,7 +339,12 @@ public class ServerMatchSession : MonoBehaviour
         if (encounter.HasPresetPlayerLoadout)
         {
             string fallbackPlayerId = backendClient.LoadoutResponse?.player1?.playerId ?? "UNKNOWN";
-            loadouts.Add(encounter.ToPlayerTeamLoadout(fallbackPlayerId));
+            TeamLoadout team = encounter.ToPlayerTeamLoadout(fallbackPlayerId);
+            if (encounter.unitsToPlace > 0) // nothing chosen (should not happen): the first ones
+                team.Units = PrepPlacements.TryGetValue(0, out var chosen) && chosen.Count > 0
+                    ? team.Units.FindAll(u => chosen.ContainsKey(u.UId))
+                    : team.Units.GetRange(0, encounter.unitsToPlace);
+            loadouts.Add(team);
             Debug.Log($"[MatchSession] Story player team — preset loadout " +
                       $"({encounter.playerUnits.Count} units) playerId={fallbackPlayerId}");
         }
