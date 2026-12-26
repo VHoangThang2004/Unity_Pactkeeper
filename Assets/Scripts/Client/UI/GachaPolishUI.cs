@@ -10,11 +10,12 @@ using UnityEngine.UI;
 ///   - Restyles the 5 bottom buttons (Pull 1 silver-rimmed, Pull 10 gold-rimmed + "SAVE 100" ribbon,
 ///     compact wood/bronze History & Rates, gilded Inspect Unit button) in-place so C0_S13 tutorial targets stay intact
 ///   - Soft dark gradient vignette behind featured banner description text
-///   - Top-corner dark ribbon timer + Pity Counter pill ("Guaranteed Featured: X / 50")
+///   - Top-corner dark ribbon timer + Pity Counter pill ("Guaranteed Unit: X / 80")
 /// </summary>
 public class GachaPolishUI : MonoBehaviour
 {
     private static readonly Color32 WarmCreamColor      = new Color32(0xFF, 0xF3, 0xD6, 0xFF);
+    public  static readonly Color32 InkColor            = new Color32(0x3A, 0x24, 0x12, 0xFF); // dark text on parchment
     private static readonly Color32 DarkOutlineColor    = new Color32(0x18, 0x11, 0x0C, 0xFF);
     private static readonly Color32 SilverRimColor      = new Color32(0xC8, 0xD4, 0xE3, 0xFF);
     private static readonly Color32 SilverBtnBg         = new Color32(0x23, 0x28, 0x34, 0xFA);
@@ -39,7 +40,6 @@ public class GachaPolishUI : MonoBehaviour
 
     // Banner widgets
     private TextMeshProUGUI _pityCounterText;
-    private Image _roll10GlowPulse;
     private Image _roll1GemIcon;
     private Image _roll10GemIcon;
     private TextMeshProUGUI _roll1PriceText;
@@ -54,20 +54,7 @@ public class GachaPolishUI : MonoBehaviour
         }
     }
 
-    void Update()
-    {
-        // Subtle glow pulse on Pull 10 CTA
-        if (_roll10GlowPulse != null && _roll10GlowPulse.gameObject.activeInHierarchy)
-        {
-            float a = 0.25f + 0.16f * Mathf.Sin(Time.unscaledTime * 2.8f);
-            Color c = _roll10GlowPulse.color;
-            c.a = a;
-            _roll10GlowPulse.color = c;
-        }
-
-    }
-
-    public void Initialize(GachaManager manager, Sprite gemSprite)
+    public void Initialize(GachaManager manager, Sprite gemSprite, Toggle skipToggle)
     {
         if (_built || manager == null) return;
         _built = true;
@@ -77,6 +64,92 @@ public class GachaPolishUI : MonoBehaviour
         AddBannerDescriptionVignette();
         PolishBannerTimerAndPityPill();
         PolishBottomBannerButtons(gemSprite);
+        ArrangeBottomBar(skipToggle);
+        InkTexts(manager.ratesPanel);
+        InkTexts(manager.historyPanel);
+        InkTexts(manager.errorPanel);
+        if (manager.historyPanel != null && manager.historyPanel.transform.Find("Box/Title") is RectTransform title)
+        {
+            title.anchoredPosition = new Vector2(0f, title.anchoredPosition.y);
+            title.GetComponent<TMP_Text>().horizontalAlignment = HorizontalAlignmentOptions.Center;
+        }
+    }
+
+    // The popups are parchment: white text on it is hard to read
+    private static void InkTexts(GameObject popup)
+    {
+        if (popup == null) return;
+        foreach (var text in popup.GetComponentsInChildren<TMP_Text>(true))
+            if (text.color == Color.white && text.GetComponentInParent<Button>(true) == null)
+                text.color = InkColor;
+    }
+
+    // One row, bottom right: [Inspect] [History] [Rates]   [Pull 1] [Pull 10], with Skip above Pull 10
+    private void ArrangeBottomBar(Toggle skipToggle)
+    {
+        const float rowY = 139f;
+        Place(_manager.roll10Button, 0f, rowY);
+        Place(_manager.roll1Button, 256f, rowY);
+        Place(_manager.dropRatesButton, 532f, rowY);
+        Place(_manager.viewHistoryButton, 736f, rowY);
+        Place(FindPreviewButton(), 940f, rowY);
+
+        if (skipToggle == null) return;
+        var rt = (RectTransform)skipToggle.transform;
+        rt.localScale = Vector3.one;
+        rt.sizeDelta = new Vector2(236f, 44f);
+        Place(skipToggle, 0f, rowY + 84f);
+        if (skipToggle.targetGraphic != null)
+        {
+            var box = skipToggle.targetGraphic.rectTransform;
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(0f, 0.5f);
+            box.anchoredPosition = Vector2.zero;
+            box.sizeDelta = new Vector2(40f, 43f);
+        }
+        var label = skipToggle.GetComponentInChildren<TMP_Text>(true);
+        if (label != null)
+        {
+            label.rectTransform.anchorMin = Vector2.zero; label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = new Vector2(52f, 0f); label.rectTransform.offsetMax = Vector2.zero;
+            label.enableAutoSizing = false;
+            label.fontSize = 22f;
+            label.color = WarmCreamColor;
+            label.alignment = TextAlignmentOptions.MidlineLeft;
+            ApplyDarkOutline(label);
+        }
+    }
+
+    // Right edge at the same line as the gem counter; the parents differ, so it goes through the canvas.
+    // Height counts from the canvas middle (1920x1080 layout), like everything else on this screen.
+    private void Place(Selectable item, float fromRight, float centreY)
+    {
+        if (item == null) return;
+        const float margin = 58f;
+        var canvas = (RectTransform)item.GetComponentInParent<Canvas>(true).rootCanvas.transform;
+        var rt = (RectTransform)item.transform;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.position = canvas.TransformPoint(canvas.rect.xMax - margin - fromRight - rt.rect.width * 0.5f, centreY - 540f, 0f);
+    }
+
+    // The selected banner is bright with a gold edge, the others are dimmed
+    public static void MarkSelectedBanner(Transform list, int selected)
+    {
+        if (list == null) return;
+        foreach (Transform item in list)
+        {
+            var view = item.GetComponent<GachaBannerButton>();
+            if (view == null || view.bannerImage == null) continue;
+            bool on = item.name == $"BannerItem_{selected}";
+            view.bannerImage.color = on ? Color.white : new Color(0.45f, 0.45f, 0.45f, 1f);
+            view.bannerImage.rectTransform.offsetMin = Vector2.one * (on ? 6f : 0f);
+            view.bannerImage.rectTransform.offsetMax = Vector2.one * (on ? -6f : 0f);
+            if (item.TryGetComponent(out Image edge) && edge != view.bannerImage) // the frame behind the picture
+            {
+                edge.sprite = null;
+                edge.color = GoldRimColor;
+                edge.enabled = on;
+            }
+        }
     }
 
     public void RefreshBannerOverlay(GachaBannerDto banner, int pityCount, Sprite gemSprite)
@@ -102,9 +175,11 @@ public class GachaPolishUI : MonoBehaviour
         if (_roll1GemIcon != null && gemSprite != null) _roll1GemIcon.sprite = gemSprite;
         if (_roll10GemIcon != null && gemSprite != null) _roll10GemIcon.sprite = gemSprite;
 
-        int threshold = banner.pityThreshold > 0 ? banner.pityThreshold : 50;
+        // The guarantee is "a unit", not "the featured unit"
         if (_pityCounterText != null)
-            _pityCounterText.text = $"Guaranteed Featured: <color=#FFD966>{pityCount} / {threshold}</color>";
+            _pityCounterText.text = banner.pityThreshold > 0
+                ? $"Guaranteed Unit: <color=#FFD966>{pityCount} / {banner.pityThreshold}</color>"
+                : "No Guarantee";
     }
 
     public static string FormatCompactBannerTimer(GachaBannerDto banner)
@@ -199,7 +274,7 @@ public class GachaPolishUI : MonoBehaviour
         if (_manager.bannerTitleText != null)
         {
             var trt = _manager.bannerTitleText.rectTransform;
-            trt.anchoredPosition = new Vector2(340f, 326f);
+            trt.anchoredPosition = new Vector2(357f, 326f);
             trt.sizeDelta = new Vector2(540f, 56f);
             _manager.bannerTitleText.font = TMP_Settings.defaultFontAsset;
             _manager.bannerTitleText.fontSize = 34f;
@@ -210,7 +285,7 @@ public class GachaPolishUI : MonoBehaviour
         }
 
         var drt = _manager.bannerDescText.rectTransform;
-        drt.anchoredPosition = new Vector2(340f, 198f);
+        drt.anchoredPosition = new Vector2(357f, 198f);
         drt.sizeDelta = new Vector2(540f, 188f);
         _manager.bannerDescText.font = TMP_Settings.defaultFontAsset;
         _manager.bannerDescText.fontSize = 21f;
@@ -230,7 +305,7 @@ public class GachaPolishUI : MonoBehaviour
         vrt.anchorMin = drt.anchorMin;
         vrt.anchorMax = drt.anchorMax;
         vrt.pivot     = drt.pivot;
-        vrt.anchoredPosition = new Vector2(340f, 232f);
+        vrt.anchoredPosition = new Vector2(357f, 232f);
         vrt.sizeDelta = new Vector2(588f, 286f);
 
         var img = vig.GetComponent<Image>();
@@ -257,7 +332,7 @@ public class GachaPolishUI : MonoBehaviour
                 trtPill.anchorMin = new Vector2(1f, 1f);
                 trtPill.anchorMax = new Vector2(1f, 1f);
                 trtPill.pivot     = new Vector2(1f, 1f);
-                trtPill.anchoredPosition = new Vector2(-18f, -14f);
+                trtPill.anchoredPosition = new Vector2(0f, -14f);
                 trtPill.sizeDelta = new Vector2(252f, 42f);
                 trtPill.localScale = Vector3.one;
             }
@@ -285,12 +360,12 @@ public class GachaPolishUI : MonoBehaviour
                 prtPill.anchorMin = new Vector2(1f, 1f);
                 prtPill.anchorMax = new Vector2(1f, 1f);
                 prtPill.pivot     = new Vector2(1f, 1f);
-                prtPill.anchoredPosition = new Vector2(-280f, -14f);
+                prtPill.anchoredPosition = new Vector2(-264f, -14f);
                 prtPill.sizeDelta = new Vector2(316f, 42f);
                 prtPill.localScale = Vector3.one;
             }
             _pityCounterText = pityPill.LabelText;
-            pityPill.SetText("Guaranteed Featured: <color=#FFD966>0 / 50</color>");
+            pityPill.SetText("Guaranteed Unit");
             return;
         }
 
@@ -354,7 +429,7 @@ public class GachaPolishUI : MonoBehaviour
 
         _pityCounterText = pTxtObj.GetComponent<TextMeshProUGUI>();
         _pityCounterText.font = TMP_Settings.defaultFontAsset;
-        _pityCounterText.text = "Guaranteed Featured: <color=#FFD966>0 / 50</color>";
+        _pityCounterText.text = "Guaranteed Unit";
         _pityCounterText.fontSize = 15.5f;
         _pityCounterText.fontStyle = FontStyles.Bold;
         _pityCounterText.color = WarmCreamColor;
@@ -372,17 +447,17 @@ public class GachaPolishUI : MonoBehaviour
                 _manager.roll1Button, "PULL 1", "160",
                 SilverBtnBg, SilverRimColor, gemSprite,
                 addSaveRibbon: false,
-                out _roll1GemIcon, out _roll1PriceText, out _);
+                out _roll1GemIcon, out _roll1PriceText);
         }
 
-        // 2. Pull 10 — Gold-rimmed glowing CTA with Gem icon + "1500" + "SAVE 100" corner ribbon
+        // 2. Pull 10 — Gold-rimmed CTA with Gem icon + "1500" + "SAVE 100" corner ribbon
         if (_manager.roll10Button != null)
         {
             StylePullCtaButton(
                 _manager.roll10Button, "PULL 10", "1500",
                 GoldBtnBg, GoldRimColor, gemSprite,
                 addSaveRibbon: true,
-                out _roll10GemIcon, out _roll10PriceText, out _roll10GlowPulse);
+                out _roll10GemIcon, out _roll10PriceText);
         }
 
         // 3. History & Rates — compact dark wood/bronze buttons
@@ -416,11 +491,10 @@ public class GachaPolishUI : MonoBehaviour
         Button btn, string title, string priceStr,
         Color32 bgColor, Color32 rimColor, Sprite gemSprite,
         bool addSaveRibbon,
-        out Image gemImg, out TextMeshProUGUI priceTmp, out Image glowPulseImg)
+        out Image gemImg, out TextMeshProUGUI priceTmp)
     {
         gemImg = null;
         priceTmp = null;
-        glowPulseImg = null;
 
         // Clean duplicate Button components (9_Gacha had 2 on roll buttons)
         var dupBtns = btn.GetComponents<Button>();
@@ -450,20 +524,6 @@ public class GachaPolishUI : MonoBehaviour
         for (int i = 0; i < btn.transform.childCount; i++)
             btn.transform.GetChild(i).gameObject.SetActive(false);
 
-        if (addSaveRibbon)
-        {
-            // Subtle outer glow pulse
-            var glowObj = new GameObject("GoldCtaGlow", typeof(RectTransform), typeof(Image));
-            glowObj.transform.SetParent(btn.transform, false);
-            glowObj.transform.SetAsFirstSibling();
-            var grt = glowObj.GetComponent<RectTransform>();
-            grt.anchorMin = Vector2.zero; grt.anchorMax = Vector2.one;
-            grt.offsetMin = new Vector2(-6f, -6f); grt.offsetMax = new Vector2(6f, 6f);
-            glowPulseImg = glowObj.GetComponent<Image>();
-            glowPulseImg.color = new Color32(0xFF, 0xD7, 0x00, 0x55);
-            glowPulseImg.raycastTarget = false;
-        }
-
         // Top Title ("PULL 1" / "PULL 10")
         var tObj = new GameObject("PullTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
         tObj.transform.SetParent(btn.transform, false);
@@ -490,6 +550,7 @@ public class GachaPolishUI : MonoBehaviour
         phlg.spacing = 6f;
         phlg.childAlignment = TextAnchor.MiddleCenter;
         phlg.childControlWidth = false; phlg.childControlHeight = false;
+        phlg.childForceExpandWidth = false;
 
         var gIconObj = new GameObject("GemIcon", typeof(RectTransform), typeof(Image));
         gIconObj.transform.SetParent(priceRow.transform, false);
@@ -503,6 +564,7 @@ public class GachaPolishUI : MonoBehaviour
         var pObj = new GameObject("PriceText", typeof(RectTransform), typeof(TextMeshProUGUI));
         pObj.transform.SetParent(priceRow.transform, false);
         pObj.GetComponent<RectTransform>().sizeDelta = new Vector2(78f, 30f);
+        pObj.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize; // keeps gem + price centred
         priceTmp = pObj.GetComponent<TextMeshProUGUI>();
         priceTmp.font = TMP_Settings.defaultFontAsset;
         priceTmp.text = priceStr;

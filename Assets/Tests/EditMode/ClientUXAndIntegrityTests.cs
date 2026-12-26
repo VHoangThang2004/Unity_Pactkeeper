@@ -418,7 +418,7 @@ public class ClientUXAndIntegrityTests
 
         var units = PactkeeperTestFixture.LoadAsset<UnitPrefabRegistry>(PactkeeperTestFixture.UnitPrefabRegistryPath);
         units.Init();
-        for (int uId = 1; uId <= 5; uId++)
+        for (int uId = 1; uId <= 7; uId++)
             Assert.IsNotNull(units.GetArt(uId), $"Unit {uId} has no character picture.");
     }
 

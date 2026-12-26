@@ -41,12 +41,12 @@ MonoBehaviour:
   - uId: 6
     unitName: Elowen
     prefab: {fileID: 7328345900343870533, guid: 2d0804a17ced1e04c9709d72d11345b5, type: 3}
-    art: {fileID: 0}
+    art: {fileID: 82245206423081, guid: 38016933dbcb743553d00709ce300d8d, type: 3}
     isNonPlayable: 0
   - uId: 7
     unitName: Rook
     prefab: {fileID: 7328345900343870533, guid: 5194c14873a147e4082b08e1d15bdb08, type: 3}
-    art: {fileID: 0}
+    art: {fileID: 129946220889586, guid: 14db0ecaf56f00f2741ebb36a4bb5dea, type: 3}
     isNonPlayable: 0
   - uId: 99
     unitName: Straw Dummy

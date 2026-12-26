@@ -131,7 +131,7 @@ public class GachaManager : MonoBehaviour
         // Phase 4: Visual polish & interactive Unit Showcase modal (client-side only)
         _polishUI = gameObject.GetOrAddComponent<GachaPolishUI>();
         _showcaseModal = gameObject.GetOrAddComponent<GachaUnitPreviewModal>();
-        _polishUI.Initialize(this, GetGemIcon(100));
+        _polishUI.Initialize(this, GetGemIcon(100), skipToggle);
         GachaMailbox.BindSkip(skipToggle);
 
         // Start initialization sequence
@@ -401,6 +401,7 @@ public class GachaManager : MonoBehaviour
         if (selectedBanner == null) return;
 
         Debug.Log($"[GachaManager] Selected Banner: {banner.name}");
+        GachaPolishUI.MarkSelectedBanner(unitListContainer, activeBanners.IndexOf(banner));
 
         if (bannerTitleText != null) bannerTitleText.text = banner.name;
         if (bannerDescText != null) bannerDescText.text = banner.description;
@@ -1462,23 +1463,74 @@ public class GachaManager : MonoBehaviour
             if (request.result != UnityWebRequest.Result.Success)
             {
                 Debug.LogError($"[Gacha] FetchDropRates failed: {request.error}");
+                ShowErrorPopup("Failed to load drop rates.");
                 yield break;
             }
 
             var ratesDto = JsonUtility.FromJson<BannerDropRatesDto>(request.downloadHandler.text);
-            
-            string desc = $"{ratesDto.bannerName.ToUpper()} DROP RATES:\n\n";
-            foreach (var item in ratesDto.items)
-            {
-                string typeLabel = item.reward.type;
-                string name = GetRewardName(item.reward);
-                string featuredLabel = item.isFeatured ? " [Featured]" : "";
-                desc += $"* {name} ({typeLabel}){featuredLabel}: {item.dropRate:0.00}%\n";
-            }
-
-            if (ratesText != null) ratesText.text = desc;
-            if (ratesPanel != null) ratesPanel.SetActive(true);
+            if (ratesPanel != null) ratesPanel.SetActive(true); // on first: the grid needs the panel's real width
+            BuildRates(ratesDto.items);
         }
+    }
+
+    // Units first, then equipment, then the common things; every group shows its total chance.
+    void BuildRates(DropRateItemDto[] items)
+    {
+        if (ratesText == null || items == null) return;
+
+        // The old text object is the scroll content: keep it as the holder, without its text and its size fitter
+        var content = ratesText.rectTransform;
+        ratesText.enabled = false;
+        var fitter = content.GetComponent<ContentSizeFitter>();
+        if (fitter != null) fitter.enabled = false;
+        UIBuild.Clear(content);
+        Canvas.ForceUpdateCanvases();
+
+        Color cream = new Color32(0xFF, 0xF3, 0xD6, 0xFF), gold = new Color32(0xFF, 0xD9, 0x66, 0xFF), soft = new Color32(0xCD, 0xB6, 0x8A, 0xFF);
+        Color wood = new Color32(0x24, 0x18, 0x12, 0xFF), edge = new Color32(0x7A, 0x54, 0x26, 0xFF);
+        Color ink = GachaPolishUI.InkColor;
+        const int columns = 3;
+        const float gap = 10f, cellHeight = 68f;
+        float width = content.rect.width - gap * 2f, cellWidth = (width - gap * (columns - 1)) / columns, y = gap;
+
+        int pity = selectedBanner != null ? selectedBanner.pityThreshold : 0;
+        if (pity > 0)
+        {
+            string rule = $"No unit in {pity - 1} pulls? Pull {pity} is always a unit.";
+            if (items.Any(i => i.isFeatured)) rule += " At least a 50% chance that it is the rate-up unit.";
+            UIBuild.Text("PityRule", content, gap, y, width, 30f, rule, 20f, ink, TextAlignmentOptions.MidlineLeft);
+            y += 40f;
+        }
+
+        foreach (var group in items.GroupBy(i => i.rewardTier).OrderByDescending(g => g.Key))
+        {
+            string title = group.Key >= 3 ? "Units" : group.Key == 2 ? "Equipment with bonus stats" : "Basic equipment and gems";
+            UIBuild.Text("GroupTitle", content, gap, y, width * 0.7f, 36f, title, 26f, ink, TextAlignmentOptions.MidlineLeft);
+            UIBuild.Text("GroupTotal", content, gap + width * 0.7f, y, width * 0.3f, 36f, $"{group.Sum(i => i.dropRate):0.00}%", 26f, ink, TextAlignmentOptions.MidlineRight);
+            y += 42f;
+
+            int n = 0;
+            foreach (var item in group.OrderByDescending(i => i.isFeatured).ThenByDescending(i => i.dropRate))
+            {
+                bool unit = item.reward.type == "Unit";
+                Transform cell = UIBuild.Box("Rate", content, gap + n % columns * (cellWidth + gap), y + n / columns * (cellHeight + gap),
+                    cellWidth, cellHeight, wood, item.isFeatured ? gold : edge).transform;
+                UIBuild.Picture(UIBuild.Rect("Icon", cell, 8f, 8f, 52f, 52f), GetRewardIcon(item.reward), true);
+
+                // The class tells apart the two entries of a unit with two classes
+                string note = unit ? CombatTooltipBuilder.GetClassNameById(item.reward.classId) : item.reward.type;
+                if (item.isFeatured) note += " · <color=#FFD966>Rate up</color>";
+                UIBuild.Text("Name", cell, 70f, 8f, cellWidth - 164f, 28f, GetRewardName(item.reward), 20f, cream, TextAlignmentOptions.MidlineLeft);
+                UIBuild.Text("Note", cell, 70f, 36f, cellWidth - 164f, 24f, note, 16f, soft, TextAlignmentOptions.MidlineLeft);
+                UIBuild.Text("Chance", cell, cellWidth - 90f, 8f, 80f, 52f, $"{item.dropRate:0.00}%", 20f, item.isFeatured ? gold : cream, TextAlignmentOptions.MidlineRight);
+                n++;
+            }
+            y += Mathf.CeilToInt(n / (float)columns) * (cellHeight + gap) + 14f;
+        }
+
+        content.pivot = new Vector2(0.5f, 1f);
+        content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, y);
+        content.anchoredPosition = new Vector2(content.anchoredPosition.x, 0f); // back to the top
     }
 
     public void OnClickCloseRates()

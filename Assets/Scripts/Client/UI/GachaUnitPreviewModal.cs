@@ -202,7 +202,7 @@ public class GachaUnitPreviewModal : MonoBehaviour
         if (_rateUpTag == null)
         {
             _rateUpTag = new GameObject("RateUpTag", typeof(RectTransform), typeof(Image));
-            _rateUpTag.transform.SetParent(_nameText.transform.parent, false);
+            _rateUpTag.transform.SetParent(_nameText.transform, false);
 
             var image = _rateUpTag.GetComponent<Image>();
             image.color = new Color32(0xC4, 0x8A, 0x12, 0xFF);
@@ -230,17 +230,11 @@ public class GachaUnitPreviewModal : MonoBehaviour
         if (!show)
             return;
 
-        _nameText.ForceMeshUpdate();
-        var nameRt = _nameText.rectTransform;
+        // Child of the name, so it sits right behind it wherever the layout puts the name
         var tagRt = _rateUpTag.GetComponent<RectTransform>();
-        tagRt.anchorMin = new Vector2(0f, 1f);
-        tagRt.anchorMax = new Vector2(0f, 1f);
-        tagRt.pivot = new Vector2(0f, 1f);
+        tagRt.anchorMin = tagRt.anchorMax = tagRt.pivot = new Vector2(0f, 0.5f);
         tagRt.sizeDelta = new Vector2(92f, 28f);
-
-        float nameLeft = nameRt.anchoredPosition.x - nameRt.rect.width * nameRt.pivot.x;
-        float x = nameLeft + Mathf.Min(_nameText.preferredWidth, nameRt.rect.width) + 10f;
-        tagRt.anchoredPosition = new Vector2(x, nameRt.anchoredPosition.y - 6f);
+        tagRt.anchoredPosition = new Vector2(_nameText.preferredWidth + 14f, 0f);
     }
 
     private void BindCurrentUnit()
