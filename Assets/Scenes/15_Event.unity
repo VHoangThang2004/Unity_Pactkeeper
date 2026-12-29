@@ -10281,12 +10281,12 @@ MonoBehaviour:
   ascensionSelectedSprite: {fileID: -978959764066382051, guid: cd1b46047f83fbe499124d8235083b44, type: 3}
   visitWebsiteSelectedSprite: {fileID: -2136877586323304195, guid: cd1b46047f83fbe499124d8235083b44, type: 3}
   activeTabColor: {r: 1, g: 1, b: 1, a: 1}
-  normalTabColor: {r: 0.92, g: 0.92, b: 0.92, a: 1}
-  completedTabColor: {r: 0.42, g: 0.42, b: 0.42, a: 1}
-  selectedCompletedTabColor: {r: 0.58, g: 0.58, b: 0.58, a: 1}
-  selectedTabTextColor: {r: 0.24, g: 0.13, b: 0.05, a: 1}
+  normalTabColor: {r: 0.95, g: 0.95, b: 0.95, a: 1}
+  completedTabColor: {r: 0.8, g: 0.76, b: 0.76, a: 1}
+  selectedCompletedTabColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTabTextColor: {r: 0.22, g: 0.11, b: 0.04, a: 1}
   normalTabTextColor: {r: 1, g: 1, b: 1, a: 1}
-  completedTabTextColor: {r: 0.55, g: 0.55, b: 0.55, a: 1}
+  completedTabTextColor: {r: 0.88, g: 0.84, b: 0.8, a: 1}
   eventNameText: {fileID: 28862732}
   eventDurationText: {fileID: 2092711888}
   goButton: {fileID: 295471200}

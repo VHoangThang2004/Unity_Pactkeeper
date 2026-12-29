@@ -64,6 +64,7 @@ public class UIButtonVisualFeedback : MonoBehaviour,
         if (btn.GetComponentInParent<TutorialDialogBoxUI>(true) != null) return false;
         if (btn.GetComponentInParent<StoryReplayBarUI>(true) != null) return false;
         if (btn.GetComponentInParent<TutorialReplayUIController>(true) != null) return false;
+        if (btn.GetComponent<ProfileChainHoverAnimator>() != null || btn.GetComponent<ProfileChainRelay>() != null) return false;
 
         var rt = btn.transform as RectTransform;
         if (rt != null)

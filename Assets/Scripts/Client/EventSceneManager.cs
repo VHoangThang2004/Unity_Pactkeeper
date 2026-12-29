@@ -14,6 +14,10 @@ public class EventSceneManager : MonoBehaviour
     public const string KeyAscensionRewards = "ascension_rewards";
     public const string KeyVisitWebsite     = "visit_website";
 
+    private const string Login7NormalResourcePath = "UI/EventTabs/UI_EventTab_Login7_Normal";
+    private const string VisitSelectedResourcePath = "UI/EventTabs/UI_EventTab_Visit_Selected";
+    private const float SelectedTabSlideOffsetX = 12f;
+
     [Header("Config")]
     [SerializeField] private BackendConfig config;
     [SerializeField] private SceneConfig sceneConfig;
@@ -48,12 +52,12 @@ public class EventSceneManager : MonoBehaviour
 
     [Header("Tab Visual Colors")]
     [SerializeField] private Color activeTabColor = Color.white;
-    [SerializeField] private Color normalTabColor = new Color(0.92f, 0.92f, 0.92f, 1f);
-    [SerializeField] private Color completedTabColor = new Color(0.42f, 0.42f, 0.42f, 1f);
-    [SerializeField] private Color selectedCompletedTabColor = new Color(0.58f, 0.58f, 0.58f, 1f);
-    [SerializeField] private Color selectedTabTextColor = new Color(0.24f, 0.13f, 0.05f, 1f);
+    [SerializeField] private Color normalTabColor = new Color(0.95f, 0.95f, 0.95f, 1f);
+    [SerializeField] private Color completedTabColor = new Color(0.80f, 0.76f, 0.76f, 1f);
+    [SerializeField] private Color selectedCompletedTabColor = Color.white;
+    [SerializeField] private Color selectedTabTextColor = new Color(0.22f, 0.11f, 0.04f, 1f);
     [SerializeField] private Color normalTabTextColor = Color.white;
-    [SerializeField] private Color completedTabTextColor = new Color(0.55f, 0.55f, 0.55f, 1f);
+    [SerializeField] private Color completedTabTextColor = new Color(0.88f, 0.84f, 0.80f, 1f);
 
     [Header("Content Header & Action Buttons")]
     [SerializeField] private TMP_Text eventNameText;
@@ -92,6 +96,11 @@ public class EventSceneManager : MonoBehaviour
     private TMP_Text _x2TopUpTabLabel;
     private TMP_Text _ascensionTabLabel;
     private TMP_Text _visitWebsiteTabLabel;
+
+    private float _login7BaseX;
+    private float _x2TopUpBaseX;
+    private float _ascensionBaseX;
+    private float _visitWebsiteBaseX;
 
     void Awake()
     {
@@ -138,15 +147,51 @@ public class EventSceneManager : MonoBehaviour
 
     private void CacheTabDefaults()
     {
-        _login7NormalSprite       = GetButtonSprite(login7TabButton);
+        Sprite cleanLogin7Normal = Resources.Load<Sprite>(Login7NormalResourcePath);
+        Sprite cleanVisitSelected = Resources.Load<Sprite>(VisitSelectedResourcePath);
+
+        _login7NormalSprite       = cleanLogin7Normal != null ? cleanLogin7Normal : GetButtonSprite(login7TabButton);
         _x2TopUpNormalSprite      = GetButtonSprite(x2TopUpTabButton);
         _ascensionNormalSprite    = GetButtonSprite(ascensionTabButton);
         _visitWebsiteNormalSprite = GetButtonSprite(visitWebsiteTabButton);
+
+        if (cleanVisitSelected != null)
+            visitWebsiteSelectedSprite = cleanVisitSelected;
 
         _login7TabLabel       = login7TabButton != null ? login7TabButton.GetComponentInChildren<TMP_Text>(true) : null;
         _x2TopUpTabLabel      = x2TopUpTabButton != null ? x2TopUpTabButton.GetComponentInChildren<TMP_Text>(true) : null;
         _ascensionTabLabel    = ascensionTabButton != null ? ascensionTabButton.GetComponentInChildren<TMP_Text>(true) : null;
         _visitWebsiteTabLabel = visitWebsiteTabButton != null ? visitWebsiteTabButton.GetComponentInChildren<TMP_Text>(true) : null;
+
+        _login7BaseX       = GetButtonAnchoredX(login7TabButton);
+        _x2TopUpBaseX      = GetButtonAnchoredX(x2TopUpTabButton);
+        _ascensionBaseX    = GetButtonAnchoredX(ascensionTabButton);
+        _visitWebsiteBaseX = GetButtonAnchoredX(visitWebsiteTabButton);
+
+        // Ensure Unity Selectable ColorTint never darkens the selected tab after click
+        ConfigureTabSelectableColors(login7TabButton);
+        ConfigureTabSelectableColors(x2TopUpTabButton);
+        ConfigureTabSelectableColors(ascensionTabButton);
+        ConfigureTabSelectableColors(visitWebsiteTabButton);
+    }
+
+    private static float GetButtonAnchoredX(Button btn)
+    {
+        if (btn == null) return 0f;
+        var rt = btn.transform as RectTransform;
+        return rt != null ? rt.anchoredPosition.x : 0f;
+    }
+
+    private static void ConfigureTabSelectableColors(Button btn)
+    {
+        if (btn == null) return;
+        var colors = btn.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(1.06f, 1.04f, 1.00f, 1f);
+        colors.selectedColor = Color.white;
+        colors.pressedColor = new Color(0.90f, 0.86f, 0.82f, 1f);
+        colors.colorMultiplier = 1f;
+        btn.colors = colors;
     }
 
     private static Sprite GetButtonSprite(Button btn)
@@ -459,10 +504,10 @@ public class EventSceneManager : MonoBehaviour
         if (_overview == null)
             return;
 
-        BindTabButton(login7TabButton, _login7TabLabel, KeyLogin7Days, _login7NormalSprite, login7SelectedSprite);
-        BindTabButton(x2TopUpTabButton, _x2TopUpTabLabel, KeyX2FirstTopUp, _x2TopUpNormalSprite, x2TopUpSelectedSprite);
-        BindTabButton(ascensionTabButton, _ascensionTabLabel, KeyAscensionRewards, _ascensionNormalSprite, ascensionSelectedSprite);
-        BindTabButton(visitWebsiteTabButton, _visitWebsiteTabLabel, KeyVisitWebsite, _visitWebsiteNormalSprite, visitWebsiteSelectedSprite);
+        BindTabButton(login7TabButton, _login7TabLabel, KeyLogin7Days, _login7NormalSprite, login7SelectedSprite, _login7BaseX);
+        BindTabButton(x2TopUpTabButton, _x2TopUpTabLabel, KeyX2FirstTopUp, _x2TopUpNormalSprite, x2TopUpSelectedSprite, _x2TopUpBaseX);
+        BindTabButton(ascensionTabButton, _ascensionTabLabel, KeyAscensionRewards, _ascensionNormalSprite, ascensionSelectedSprite, _ascensionBaseX);
+        BindTabButton(visitWebsiteTabButton, _visitWebsiteTabLabel, KeyVisitWebsite, _visitWebsiteNormalSprite, visitWebsiteSelectedSprite, _visitWebsiteBaseX);
 
         var selected = FindEvent(_selectedEventKey);
         if (selected == null)
@@ -499,18 +544,19 @@ public class EventSceneManager : MonoBehaviour
         TMP_Text label,
         string eventKey,
         Sprite normalSprite,
-        Sprite selectedSprite)
+        Sprite selectedSprite,
+        float baseAnchoredX)
     {
         if (btn == null) return;
 
-        // Keep all 4 tabs visible; darken completed or ended events instead of hiding them
+        // Keep all tabs visible; always highlight the currently selected tab cleanly at full brightness
         btn.gameObject.SetActive(true);
 
         var ev = FindEvent(eventKey);
         bool isSelected = _selectedEventKey == eventKey;
         bool isFinished = IsEventFinishedOrEnded(ev);
 
-        var img = btn.targetGraphic as Image ?? btn.GetComponent<Image>();
+        var img = btn.targetGraphic as UnityEngine.UI.Image ?? btn.GetComponent<UnityEngine.UI.Image>();
         if (img != null)
         {
             Sprite targetSprite = isSelected
@@ -520,20 +566,50 @@ public class EventSceneManager : MonoBehaviour
             if (targetSprite != null)
                 img.sprite = targetSprite;
 
-            if (isFinished)
-                img.color = isSelected ? selectedCompletedTabColor : completedTabColor;
+            if (isSelected)
+            {
+                // Selected tab ALWAYS highlights brightly at full gold — never dimmed even if completed/ended
+                img.color = activeTabColor;
+            }
+            else if (isFinished)
+            {
+                // Subtle muted crimson (guard against legacy dark scene values like 0.42 gray)
+                Color muted = completedTabColor;
+                if (muted.r < 0.72f)
+                    muted = new Color(0.80f, 0.76f, 0.76f, 1f);
+                img.color = muted;
+            }
             else
-                img.color = isSelected ? activeTabColor : normalTabColor;
+            {
+                img.color = normalTabColor;
+            }
+        }
+
+        // Subtle horizontal pop-out on the selected tab so the active selection is unmistakable
+        if (btn.transform is RectTransform rt)
+        {
+            Vector2 pos = rt.anchoredPosition;
+            pos.x = isSelected ? baseAnchoredX + SelectedTabSlideOffsetX : baseAnchoredX;
+            rt.anchoredPosition = pos;
         }
 
         if (label != null)
         {
             if (isSelected)
+            {
                 label.color = selectedTabTextColor;
+            }
             else if (isFinished)
-                label.color = completedTabTextColor;
+            {
+                Color mutedText = completedTabTextColor;
+                if (mutedText.r < 0.78f)
+                    mutedText = new Color(0.88f, 0.84f, 0.80f, 1f);
+                label.color = mutedText;
+            }
             else
+            {
                 label.color = normalTabTextColor;
+            }
         }
     }
 

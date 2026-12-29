@@ -75,6 +75,9 @@ public class MainMenuManager : MonoBehaviour
                 usernameText = profileContainer.GetComponentInChildren<TMP_Text>();
         }
 
+        // Attach articulated iron-chain hover & pendulum physics between ProfileAndEventContainer and EventPanel
+        ProfileChainHoverAnimator.AttachToMainMenu();
+
         if (AudioManager.Instance != null)
         {
             AudioManager.Instance.PlayBGM(mainMenuBGM);

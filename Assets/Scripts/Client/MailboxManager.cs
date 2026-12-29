@@ -273,6 +273,9 @@ public class MailboxManager : MonoBehaviour
         if (request.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError($"[Mailbox] ClaimReward failed: {request.error} {request.downloadHandler?.text}");
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.Error);
+            CombatActionNoticeUI.Show("Failed to claim mail reward. Please try again.", CombatNoticeTone.Error, playSoftSfx: false);
             ApplyRewardSection(notification);
             yield break;
         }
@@ -281,6 +284,9 @@ public class MailboxManager : MonoBehaviour
         if (result == null || !result.success)
         {
             Debug.LogError($"[Mailbox] ClaimReward returned an invalid response: {request.downloadHandler.text}");
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.Error);
+            CombatActionNoticeUI.Show("Could not claim this mail reward.", CombatNoticeTone.Error, playSoftSfx: false);
             ApplyRewardSection(notification);
             yield break;
         }
@@ -293,8 +299,20 @@ public class MailboxManager : MonoBehaviour
         if (gemBalanceText != null)
             gemBalanceText.text = result.gemsBalance.ToString(CultureInfo.InvariantCulture);
 
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
+        if (result.alreadyClaimed)
+        {
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.Error);
+            CombatActionNoticeUI.Show("This mail reward was already claimed.", CombatNoticeTone.Warning, playSoftSfx: false);
+        }
+        else
+        {
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
+
+            int claimedGems = result.rewardGems > 0 ? result.rewardGems : notification.rewardGems;
+            MailboxRewardModalUI.Show(claimedGems, result.gemsBalance, notification.title);
+        }
 
         var dots = FindAnyObjectByType<NotificationDotManager>();
         if (dots != null)
