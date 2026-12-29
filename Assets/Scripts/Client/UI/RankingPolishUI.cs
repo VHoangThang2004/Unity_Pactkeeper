@@ -11,6 +11,16 @@ using UnityEngine.UI;
 /// </summary>
 public class RankingPolishUI : MonoBehaviour
 {
+    private const string WideLeaderboardFramePath = "UI/Ranking/UI_Leaderboard_Frame_Wide";
+
+    // Exact LeaderboardEntryCard local X centers (card width = 917.2px)
+    private const float ColNoX    = 43.6f;
+    private const float ColNameX  = 208.0f;
+    private const float ColLevelX = 405.1f;
+    private const float ColRankX  = 620.0f;
+    private const float ColScoreX = 865.9f;
+
+    private static readonly Color32 HeaderInkColor   = new Color32(0x2B, 0x19, 0x0E, 0xFF);
     private static readonly Color32 WarmCreamColor   = new Color32(0xFF, 0xF3, 0xD6, 0xFF);
     private static readonly Color32 MutedCreamColor  = new Color32(0xD6, 0xC6, 0xAA, 0xFF);
     private static readonly Color32 GoldBrightColor  = new Color32(0xFF, 0xD9, 0x66, 0xFF);
@@ -65,9 +75,151 @@ public class RankingPolishUI : MonoBehaviour
         _stickyCardPrefab = entryCardPrefab;
         _rankingManager = rankingManager;
 
+        PolishLeaderboardFrameAndHeaders(leaderboardScrollRect);
         BuildStickyMyRankFooter(leaderboardScrollRect);
         BuildRankProgressBar(playerDetailPanel, detailScoreText);
         EnsureRankTierPopupPolished();
+    }
+
+    // -------------------------------------------------------
+    // 0. Widened Pixel-Exact Leaderboard Frame + 5 Aligned Column Headers
+    // -------------------------------------------------------
+
+    private void PolishLeaderboardFrameAndHeaders(UnityEngine.UI.ScrollRect scrollRect)
+    {
+        if (scrollRect == null) return;
+
+        var leftPanelRt = scrollRect.transform.parent as RectTransform;
+        if (leftPanelRt == null) return;
+
+        // 1. Widen LeftPanel cleanly (1060 -> 1108px, x: 14..1122 on 1920x1080, leaving crisp gap before RightPanel at x=1137)
+        leftPanelRt.anchorMin = Vector2.zero;
+        leftPanelRt.anchorMax = Vector2.one;
+        leftPanelRt.pivot = new Vector2(0.5f, 0.5f);
+        leftPanelRt.offsetMin = new Vector2(14f, 0f);
+        leftPanelRt.offsetMax = new Vector2(-798f, -101.76f);
+
+        // 2. Swap Frame to non-stretched widened pixel-art sprite (560x452, clean parchment header strip)
+        Transform frameTf = leftPanelRt.Find("Frame");
+        if (frameTf is RectTransform frameRt)
+        {
+            frameRt.anchorMin = Vector2.zero;
+            frameRt.anchorMax = Vector2.one;
+            frameRt.pivot = new Vector2(0.5f, 0.5f);
+            frameRt.offsetMin = Vector2.zero;
+            frameRt.offsetMax = Vector2.zero;
+
+            var frameImg = frameTf.GetComponent<UnityEngine.UI.Image>();
+            Sprite wideSprite = Resources.Load<Sprite>(WideLeaderboardFramePath);
+            if (frameImg != null && wideSprite != null)
+            {
+                frameImg.sprite = wideSprite;
+                frameImg.type = UnityEngine.UI.Image.Type.Simple;
+                frameImg.color = Color.white;
+                frameImg.raycastTarget = false;
+            }
+        }
+
+        // 3. Keep dark Background1 strictly tucked inside the wooden pillars (never peeking outside)
+        Transform bg1Tf = leftPanelRt.Find("Background1");
+        if (bg1Tf is RectTransform bg1Rt)
+        {
+            bg1Rt.anchorMin = Vector2.zero;
+            bg1Rt.anchorMax = Vector2.one;
+            bg1Rt.pivot = new Vector2(0.5f, 0.5f);
+            bg1Rt.offsetMin = new Vector2(52f, 46f);
+            bg1Rt.offsetMax = new Vector2(-52f, -198f);
+        }
+
+        // 4. Seat LeaderboardScrollView cleanly inside the widened recessed window (left=76, right=70 -> 962px wide;
+        //    holds 917.2px rows + 20px scrollbar with ~22px dark recess padding inside both wooden pillars!)
+        const float scrollLeftInset = 76f;
+        const float scrollRightInset = 70f;
+        var scrollRt = scrollRect.transform as RectTransform;
+        if (scrollRt != null)
+        {
+            scrollRt.anchorMin = Vector2.zero;
+            scrollRt.anchorMax = Vector2.one;
+            scrollRt.pivot = new Vector2(0.5f, 0.5f);
+            scrollRt.offsetMin = new Vector2(scrollLeftInset, 48f);
+            scrollRt.offsetMax = new Vector2(-scrollRightInset, -200f);
+        }
+
+        // Keep Viewport slightly inset from the right scrollbar so rows never touch or clip into the scrollbar
+        if (scrollRect.viewport != null)
+        {
+            scrollRect.viewport.anchorMin = Vector2.zero;
+            scrollRect.viewport.anchorMax = Vector2.one;
+            scrollRect.viewport.offsetMin = Vector2.zero;
+            scrollRect.viewport.offsetMax = new Vector2(-28f, 0f);
+        }
+
+        if (scrollRect.verticalScrollbar != null && scrollRect.verticalScrollbar.transform is RectTransform sbRt)
+        {
+            sbRt.anchorMin = new Vector2(1f, 0f);
+            sbRt.anchorMax = new Vector2(1f, 1f);
+            sbRt.pivot = new Vector2(1f, 0.5f);
+            sbRt.anchoredPosition = new Vector2(-2f, 0f);
+            sbRt.sizeDelta = new Vector2(20f, -8f);
+        }
+
+        // 5. Build 5 dynamic TMP column headers ("No", "Name", "Level", "Rank", "Score") sharing the exact
+        //    left origin (76px) as Viewport so every header aligns pixel-for-pixel with every row below!
+        if (leftPanelRt.Find("LeaderboardColumnHeaders") == null)
+        {
+            var headerBar = new GameObject("LeaderboardColumnHeaders", typeof(RectTransform));
+            headerBar.transform.SetParent(leftPanelRt, false);
+            headerBar.transform.SetAsLastSibling();
+
+            var hbRt = headerBar.GetComponent<RectTransform>();
+            hbRt.anchorMin = new Vector2(0f, 1f);
+            hbRt.anchorMax = new Vector2(1f, 1f);
+            hbRt.pivot = new Vector2(0f, 1f);
+            // Matches parchment strip center (y=124..186 from top of 978px frame) & scrollLeftInset (76px)
+            hbRt.offsetMin = new Vector2(scrollLeftInset, -184f);
+            hbRt.offsetMax = new Vector2(-scrollRightInset, -124f);
+            hbRt.localScale = Vector3.one;
+
+            TMP_FontAsset font = TMP_Settings.defaultFontAsset;
+            if (font == null)
+            {
+                var anyTmp = FindAnyObjectByType<TMP_Text>();
+                if (anyTmp != null) font = anyTmp.font;
+            }
+
+            CreateColumnHeaderLabel(headerBar.transform, "Header_No",    "No",    ColNoX,    84f,  font);
+            CreateColumnHeaderLabel(headerBar.transform, "Header_Name",  "Name",  ColNameX,  250f, font);
+            CreateColumnHeaderLabel(headerBar.transform, "Header_Level", "Level", ColLevelX, 110f, font);
+            CreateColumnHeaderLabel(headerBar.transform, "Header_Rank",  "Rank",  ColRankX,  240f, font);
+            CreateColumnHeaderLabel(headerBar.transform, "Header_Score", "Score", ColScoreX, 130f, font);
+        }
+
+        Canvas.ForceUpdateCanvases();
+    }
+
+    private static void CreateColumnHeaderLabel(
+        Transform parent, string objName, string text, float centerX, float width, TMP_FontAsset font)
+    {
+        var go = new GameObject(objName, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0f, 0.5f);
+        rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(centerX, 0f);
+        rt.sizeDelta = new Vector2(width, 48f);
+        rt.localScale = Vector3.one;
+
+        var tmp = go.GetComponent<TextMeshProUGUI>();
+        if (font != null) tmp.font = font;
+        tmp.text = text;
+        tmp.fontSize = 26f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.color = HeaderInkColor;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.raycastTarget = false;
     }
 
     // -------------------------------------------------------
