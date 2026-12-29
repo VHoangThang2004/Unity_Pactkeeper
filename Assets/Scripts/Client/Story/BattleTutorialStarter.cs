@@ -438,8 +438,7 @@ public class BattleTutorialStarter : MonoBehaviour
         if (waitForReset)
         {
             Debug.Log($"[BattleTutorialStarter] Waiting for server phase reset snapshot (token > {tokenBeforeReset})...");
-            if (controller?.Scene?.loadingScreen != null)
-                controller.Scene.loadingScreen.Show("Loading...");
+            UISceneTransition.Cover();
 
             yield return new WaitUntil(() =>
                 controller != null &&
@@ -447,8 +446,7 @@ public class BattleTutorialStarter : MonoBehaviour
                 controller.session.CurrentToken > tokenBeforeReset &&
                 controller.session.SyncState == SyncStateValue.Idle);
 
-            if (controller?.Scene?.loadingScreen != null)
-                controller.Scene.loadingScreen.Hide();
+            UISceneTransition.Drop();
         }
 
         yield return new WaitUntil(() =>
@@ -831,7 +829,7 @@ public class BattleTutorialStarter : MonoBehaviour
         }
     }
 
-    private void StopBattleVisualsAndShowTransitionCurtain(string message = "Loading...")
+    private void StopBattleVisualsAndShowTransitionCurtain(string message = "Loading", bool intoBattle = false)
     {
         RestoreSecondaryHudAlpha();
         if (controller != null && controller.Scene != null)
@@ -844,14 +842,15 @@ public class BattleTutorialStarter : MonoBehaviour
                 controller.Scene.clientInteractionSystem.ForceLockedInputState();
             }
         }
-        SceneTransitionOverlay.Show(message);
+        if (intoBattle) SceneTransitionOverlay.Show(message, 0.1f);
+        else UISceneTransition.Cover(message); // turns into the full screen by itself when another battle follows
     }
 
     private void AdvanceAfterVictory()
     {
         if (_isTransitioning) return;
         _isTransitioning = true;
-        StopBattleVisualsAndShowTransitionCurtain("Loading...");
+        StopBattleVisualsAndShowTransitionCurtain();
         StartCoroutine(AdvanceAfterVictoryRoutine());
     }
 
@@ -943,7 +942,7 @@ public class BattleTutorialStarter : MonoBehaviour
 
     private void OnWinContinueClicked()
     {
-        StopBattleVisualsAndShowTransitionCurtain("Loading...");
+        StopBattleVisualsAndShowTransitionCurtain();
         if (_winOverlayRoot != null)
             _winOverlayRoot.SetActive(false);
         AdvanceAfterVictory();
@@ -1144,7 +1143,7 @@ public class BattleTutorialStarter : MonoBehaviour
     {
         if (_isTransitioning) return;
         _isTransitioning = true;
-        StopBattleVisualsAndShowTransitionCurtain("Retrying stage...");
+        StopBattleVisualsAndShowTransitionCurtain("Preparing the battle", intoBattle: true);
         StartCoroutine(RetryBattleRoutine());
     }
 
@@ -1231,6 +1230,6 @@ public class BattleTutorialStarter : MonoBehaviour
         PlayerSession.IsAutoResumed = false;
         TutorialContext.Reset();
         string dest = Application.CanStreamedLevelBeLoaded("10_StoryProgress") ? "10_StoryProgress" : "3_MainMenu";
-        SceneManager.LoadScene(dest);
+        UISceneTransition.LoadScene(dest);
     }
 }

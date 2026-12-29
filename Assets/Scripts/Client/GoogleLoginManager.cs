@@ -206,6 +206,7 @@ public class GoogleLoginManager : MonoBehaviour
         PlayerSession.PlayerId = receivedPlayerId;
 
         Debug.Log($"[GoogleLogin] Logged in as {receivedUsername}");
+        SceneTransitionOverlay.Show("Opening the main menu");
         SceneManager.LoadScene(sceneConfig.mainMenuScene);
     }
 

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
@@ -45,15 +46,32 @@ public class ChatMessageItem : MonoBehaviour
 
         if (isMyMessage)
         {
-            if (playerMessageText != null) playerMessageText.text = msg.text;
+            SetMessage(playerMessageText, msg.text);
             if (playerTimeText    != null) playerTimeText.text    = timeStr;
         }
         else
         {
             if (friendSenderNameText != null) friendSenderNameText.text = msg.senderUsername;
-            if (friendMessageText    != null) friendMessageText.text    = msg.text;
+            SetMessage(friendMessageText, msg.text);
             if (friendTimeText       != null) friendTimeText.text       = timeStr;
         }
+    }
+
+    // A long message makes its bubble and this row taller. The list spacing already covers a message of normal height.
+    private void SetMessage(TMP_Text text, string message)
+    {
+        if (text == null) return;
+        text.text = message;
+
+        Rect box = text.rectTransform.rect;
+        float needed = text.GetPreferredValues(message, box.width - text.margin.x - text.margin.z, 0f).y + text.margin.y + text.margin.w;
+        float extra = Mathf.Max(0f, needed - box.height);
+        if (extra <= 0f) return;
+
+        text.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, box.height + extra);
+        var row = gameObject.GetComponent<LayoutElement>();
+        if (row == null) row = gameObject.AddComponent<LayoutElement>();
+        row.preferredHeight = extra;
     }
 
     private void ApplyReadableTextColors()

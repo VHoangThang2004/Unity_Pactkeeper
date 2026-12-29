@@ -54,7 +54,10 @@ public static class FormationApi
         if (request.result != UnityWebRequest.Result.Success)
             Debug.LogError($"[FormationApi] SaveFormation failed: {request.error}");
         else
+        {
+            ApiCache.Put("TeamLoadout", JsonUtility.ToJson(new IntArrayWrapper { items = uIds.ToArray() }).Substring("{\"items\":".Length).TrimEnd('}'));
             Debug.Log("[FormationApi] Formation saved.");
+        }
     }
 
     [Serializable] private class SaveLoadoutDto { public List<int> UIds; }

@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Networking;
 using TMPro;
 
 public class UnitListManager : MonoBehaviour
@@ -92,9 +91,17 @@ public class UnitListManager : MonoBehaviour
         }
         _splitViewUI?.SetLoadingState(true);
 
-        yield return StartCoroutine(FetchPlayerProfileFull());
-        yield return StartCoroutine(FetchFormation());
-        yield return StartCoroutine(FetchCatalogAndEquipmentDefs());
+        string[] texts = null;
+        yield return ApiCache.Load(clientBackendConfig, PlayerSession.Token,
+            new[] { "PlayerProfile", "TeamLoadout", "UnitDefinition", "WeaponDefinition", "TrinketDefinition" }, answer => texts = answer);
+        if (texts == null)
+        {
+            _splitViewUI?.SetLoadingState(false);
+            IsBusy = false;
+            CombatActionNoticeUI.Show("Your units could not be loaded. Go back and try again");
+            yield break;
+        }
+        ReadAnswers(texts);
 
         if (TutorialContext.IsActive && !_initialTutorialSetupDone)
         {
@@ -137,104 +144,30 @@ public class UnitListManager : MonoBehaviour
     }
 
     // -------------------------------------------------------
-    // Fetch (PlayerProfile + TeamLoadout + Catalog + Equip Defs)
+    // Read the answers (PlayerProfile + TeamLoadout + definitions)
     // -------------------------------------------------------
 
-    IEnumerator FetchPlayerProfileFull()
+    private void ReadAnswers(string[] texts)
     {
-        if (clientBackendConfig == null)
-            yield break;
-
-        using var request = UnityWebRequest.Get($"{clientBackendConfig.backendUrl}/api/PlayerProfile");
-        clientBackendConfig.SetHeaders(request, PlayerSession.Token);
-        yield return request.SendWebRequest();
-
-        if (request.result != UnityWebRequest.Result.Success)
-        {
-            Debug.LogError($"[UnitListManager] FetchPlayerProfileFull failed: {request.error}");
-            loadingScreen?.Show("Failed to load units.");
-            yield break;
-        }
-
-        var profile = JsonUtility.FromJson<PlayerProfileResponse>(request.downloadHandler.text);
+        var profile = JsonUtility.FromJson<PlayerProfileResponse>(texts[0]);
         ownedUnits = profile?.ownedUnits != null ? new List<OwnedUnitDto>(profile.ownedUnits) : new List<OwnedUnitDto>();
 
         _ownedWeaponsById.Clear();
-        if (profile?.ownedWeapons != null)
-        {
-            foreach (var w in profile.ownedWeapons)
-                if (w != null && !string.IsNullOrEmpty(w.ownedWeaponId))
-                    _ownedWeaponsById[w.ownedWeaponId] = w;
-        }
+        foreach (var w in profile?.ownedWeapons ?? new OwnedWeaponDto[0])
+            if (!string.IsNullOrEmpty(w?.ownedWeaponId)) _ownedWeaponsById[w.ownedWeaponId] = w;
 
         _ownedTrinketsById.Clear();
-        if (profile?.ownedTrinkets != null)
-        {
-            foreach (var t in profile.ownedTrinkets)
-                if (t != null && !string.IsNullOrEmpty(t.ownedTrinketId))
-                    _ownedTrinketsById[t.ownedTrinketId] = t;
-        }
+        foreach (var t in profile?.ownedTrinkets ?? new OwnedTrinketDto[0])
+            if (!string.IsNullOrEmpty(t?.ownedTrinketId)) _ownedTrinketsById[t.ownedTrinketId] = t;
+
+        formationUIds = new List<int>(ReadList<int>(texts[1]));
+        foreach (var u in ReadList<CatalogUnitDto>(texts[2])) _catalogByUId[u.uId] = u;
+        foreach (var w in ReadList<WeaponDefinitionDto>(texts[3])) _weaponDefsById[w.weaponId] = w;
+        foreach (var t in ReadList<TrinketDefinitionDto>(texts[4])) _trinketDefsById[t.trinketId] = t;
     }
 
-    IEnumerator FetchFormation()
-    {
-        yield return FormationApi.GetFormation(clientBackendConfig, uIds => formationUIds = uIds);
-    }
-
-    IEnumerator FetchCatalogAndEquipmentDefs()
-    {
-        if (clientBackendConfig == null)
-            yield break;
-
-        // Fetch only once per scene lifetime
-        if (_catalogByUId.Count == 0)
-        {
-            using var req = UnityWebRequest.Get($"{clientBackendConfig.backendUrl}/api/UnitDefinition");
-            clientBackendConfig.SetHeaders(req, PlayerSession.Token);
-            yield return req.SendWebRequest();
-            if (req.result == UnityWebRequest.Result.Success)
-            {
-                var wrapper = JsonUtility.FromJson<CatalogUnitListWrapper>("{\"items\":" + req.downloadHandler.text + "}");
-                if (wrapper?.items != null)
-                {
-                    foreach (var u in wrapper.items)
-                        if (u != null) _catalogByUId[u.uId] = u;
-                }
-            }
-        }
-
-        if (_weaponDefsById.Count == 0)
-        {
-            using var req = UnityWebRequest.Get($"{clientBackendConfig.backendUrl}/api/WeaponDefinition");
-            clientBackendConfig.SetHeaders(req, PlayerSession.Token);
-            yield return req.SendWebRequest();
-            if (req.result == UnityWebRequest.Result.Success)
-            {
-                var wrapper = JsonUtility.FromJson<WeaponDefListWrapper>("{\"items\":" + req.downloadHandler.text + "}");
-                if (wrapper?.items != null)
-                {
-                    foreach (var w in wrapper.items)
-                        if (w != null) _weaponDefsById[w.weaponId] = w;
-                }
-            }
-        }
-
-        if (_trinketDefsById.Count == 0)
-        {
-            using var req = UnityWebRequest.Get($"{clientBackendConfig.backendUrl}/api/TrinketDefinition");
-            clientBackendConfig.SetHeaders(req, PlayerSession.Token);
-            yield return req.SendWebRequest();
-            if (req.result == UnityWebRequest.Result.Success)
-            {
-                var wrapper = JsonUtility.FromJson<TrinketDefListWrapper>("{\"items\":" + req.downloadHandler.text + "}");
-                if (wrapper?.items != null)
-                {
-                    foreach (var t in wrapper.items)
-                        if (t != null) _trinketDefsById[t.trinketId] = t;
-                }
-            }
-        }
-    }
+    [System.Serializable] private class Items<T> { public T[] items; } // JsonUtility can't read a bare list
+    private static T[] ReadList<T>(string json) => JsonUtility.FromJson<Items<T>>("{\"items\":" + json + "}").items ?? new T[0];
 
     // -------------------------------------------------------
     // Build Unified Roster Models (Owned + Locked Silhouettes)
@@ -825,9 +758,6 @@ public class UnitListManager : MonoBehaviour
         }
     }
 
-    [System.Serializable] private class CatalogUnitListWrapper { public CatalogUnitDto[] items; }
-    [System.Serializable] private class WeaponDefListWrapper   { public WeaponDefinitionDto[] items; }
-    [System.Serializable] private class TrinketDefListWrapper  { public TrinketDefinitionDto[] items; }
 
     [System.Serializable]
     private class CatalogUnitDto

@@ -118,31 +118,25 @@ public class UnitConfigScreen : MonoBehaviour
     private IEnumerator Load(Action<bool> done)
     {
         string[] paths = { "PlayerProfile", "UnitDefinition", "ClassDefinition", "WeaponDefinition", "TrinketDefinition" };
-        UnityWebRequest[] requests = Array.ConvertAll(paths, path => Request("GET", path, null));
-        foreach (var r in requests) r.SendWebRequest();
-        foreach (var r in requests)
-            while (!r.isDone) yield return null;
-
-        bool ok = Array.TrueForAll(requests, r => r.result == UnityWebRequest.Result.Success);
-        if (ok && saves.Count == 0) // a change made meanwhile is newer than these answers
+        string[] texts = null;
+        yield return ApiCache.Load(backendConfig, PlayerSession.Token, paths, answer => texts = answer);
+        if (texts != null && saves.Count == 0) // a change made meanwhile is newer than these answers
         {
-            data.unitDefinitions = ParseList<UnitDefinitionDto>(requests[1]);
-            data.classDefinitions = ParseList<ClassDefinitionDto>(requests[2]);
-            data.weaponDefinitions = ParseList<WeaponDefinitionDto>(requests[3]);
-            data.trinketDefinitions = ParseList<TrinketDefinitionDto>(requests[4]);
-            data.SetProfile(JsonUtility.FromJson<PlayerProfileResponse>(requests[0].downloadHandler.text));
+            data.unitDefinitions = ParseList<UnitDefinitionDto>(texts[1]);
+            data.classDefinitions = ParseList<ClassDefinitionDto>(texts[2]);
+            data.weaponDefinitions = ParseList<WeaponDefinitionDto>(texts[3]);
+            data.trinketDefinitions = ParseList<TrinketDefinitionDto>(texts[4]);
+            profile = JsonUtility.FromJson<PlayerProfileResponse>(texts[0]);
+            data.SetProfile(profile);
         }
-        for (int i = 0; i < requests.Length; i++)
-        {
-            if (requests[i].result != UnityWebRequest.Result.Success) Debug.LogError($"[UnitConfigScreen] GET {paths[i]}: {requests[i].error}");
-            requests[i].Dispose();
-        }
-        done(ok);
+        done(texts != null);
     }
 
+    private PlayerProfileResponse profile;
+
     [Serializable] private class Items<T> { public T[] items; } // JsonUtility can't read a bare list
-    private static T[] ParseList<T>(UnityWebRequest answer) =>
-        JsonUtility.FromJson<Items<T>>("{\"items\":" + answer.downloadHandler.text + "}").items ?? new T[0];
+    private static T[] ParseList<T>(string answer) =>
+        JsonUtility.FromJson<Items<T>>("{\"items\":" + answer + "}").items ?? new T[0];
 
     private UnityWebRequest Request(string method, string path, string body)
     {
@@ -201,6 +195,7 @@ public class UnitConfigScreen : MonoBehaviour
     private IEnumerator SaveAll()
     {
         saving = true;
+        bool allSaved = true;
         while (saves.Count > 0)
         {
             Save save = saves.Peek();
@@ -214,12 +209,18 @@ public class UnitConfigScreen : MonoBehaviour
 
             // Take back this change and those made on top of it, then ask the backend how things really are
             Debug.LogError($"[UnitConfigScreen] {save.method} {save.path}: {request.error} {request.downloadHandler.text}");
+            allSaved = false;
             saves.Clear();
             data.Restore(save.before);
             DrawUnit();
             CombatActionNoticeUI.Show("Not saved. Your last change was taken back");
             yield return Load(_ => { });
             DrawUnit();
+        }
+        if (allSaved && profile != null)
+        {
+            profile.ownedUnits = data.Units; // what the backend has now: the Units screen doesn't need to ask
+            ApiCache.Put("PlayerProfile", JsonUtility.ToJson(profile));
         }
         saving = false;
     }
@@ -639,15 +640,13 @@ public class UnitConfigScreen : MonoBehaviour
 
     private void BuildPage()
     {
-        Image back = UIBuild.Box("Back", page, 20, 20, 190, 56, Wood, WoodEdge);
+        Image back = UIBuild.BackButton(UIBuild.Rect("Back", page, 0, 0, 0, 0), "Unit configuration");
         UIBuild.Button(back, () =>
         {
             Sound(UISfxType.Cancel);
             StartCoroutine(Leave());
         });
         MarkForTutorial(back, "MainMenuButton");
-        UIBuild.Text("Label", back.transform, 8, 4, 174, 48, "< Back", 26, Cream, TextAlignmentOptions.Center);
-        UIBuild.Text("Title", page, 234, 20, 500, 56, "Unit configuration", 36, Cream, TextAlignmentOptions.MidlineLeft);
 
         card = UnitFlipCard.Create(page, 50, 96, cardFront, cardBack, cardShadow);
         card.transform.localScale = Vector3.one * 1.03f;

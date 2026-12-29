@@ -34,8 +34,14 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private NotificationDotManager notificationDotManager;
     [SerializeField] private ReportTabManager reportTabManager;
 
+    /// <summary>Set by "Play again" on the result screen: the menu starts searching for the same kind of match when it opens.</summary>
+    public static string PlayAgainMode;
+    private string _playAgain;
+
     void Start()
     {
+        _playAgain = PlayAgainMode;
+        PlayAgainMode = null;
         bool skipTavernLoading = UISceneTransition.LastLoadWasUIFade;
         UISceneTransition.ResetUIFadeFlag();
 
@@ -99,7 +105,7 @@ public class MainMenuManager : MonoBehaviour
         // ── 0. Skip all flow checks if loaded as additive subscene (e.g. under C0_S2)
         if (TutorialContext.IsActive)
         {
-            loadingScreen?.SetActive(false);
+            HideLoading();
             yield break;
         }
 
@@ -132,10 +138,12 @@ public class MainMenuManager : MonoBehaviour
         // ── 3. Normal main menu ────────────────────────────────────────────
         if (stayOnMenu)
         {
-            loadingScreen?.SetActive(false);
+            HideLoading();
             var questTrack = GetComponent<QuestTrackPresenter>();
             if (questTrack != null)
                 questTrack.ApplyPendingNavigation(this);
+            if (!string.IsNullOrEmpty(_playAgain))
+                matchmodeMenuManager?.StartMode(_playAgain);
         }
     }
 
@@ -256,8 +264,6 @@ public class MainMenuManager : MonoBehaviour
         }
 
         var profile = JsonUtility.FromJson<PlayerProfileResponse>(request.downloadHandler.text);
-        PlayerSession.PreMatchRating = profile.rating;
-        PlayerSession.HasPreMatchRating = true;
         PlayerSession.OnboardingStage = string.IsNullOrEmpty(profile.onboardingStage)
             ? "Completed"
             : profile.onboardingStage;
@@ -368,7 +374,12 @@ public class MainMenuManager : MonoBehaviour
         UISceneTransition.LoadScene(sceneConfig.gachaScene);
     }
 
-    public bool IsLoading => loadingScreen != null && loadingScreen.activeSelf;
+    public bool IsLoading => loadingScreen != null && loadingScreen.TryGetComponent(out LoadingScreen screen) && screen.IsVisible;
+
+    private void HideLoading()
+    {
+        if (loadingScreen != null && loadingScreen.TryGetComponent(out LoadingScreen screen)) screen.Hide();
+    }
 
     public void GoToStoryProgress()
     {

@@ -234,6 +234,7 @@ public class TutorialReplayUIController : MonoBehaviour
                 yield break;
             }
 
+            SceneTransitionOverlay.Show("Preparing the battle", 0.1f);
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
             {
                 Debug.Log("[TutorialReplayUI] Shutting down NetworkManager before transitioning to next scene...");
@@ -258,7 +259,7 @@ public class TutorialReplayUIController : MonoBehaviour
                 if (!matchStarted && backendConfig != null)
                 {
                     TutorialContext.Reset();
-                    SceneManager.LoadScene(storyProgressSceneName);
+                    UISceneTransition.LoadScene(storyProgressSceneName);
                     yield break;
                 }
             }
@@ -342,6 +343,7 @@ public class TutorialReplayUIController : MonoBehaviour
             sequencer.StopAllCoroutines();
         PlotDirector.Clear();
 
+        UISceneTransition.Cover("Returning to map"); // shows at the press, the server needs a moment
         if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
         {
             Debug.Log("[TutorialReplayUI] Shutting down NetworkManager...");
@@ -355,7 +357,7 @@ public class TutorialReplayUIController : MonoBehaviour
         }
 
         TutorialContext.Reset();
-        SceneManager.LoadScene(storyProgressSceneName);
+        UISceneTransition.LoadScene(storyProgressSceneName);
     }
 
     private void SetButtonsInteractable(bool interactable)

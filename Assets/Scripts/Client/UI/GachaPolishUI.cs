@@ -214,54 +214,9 @@ public class GachaPolishUI : MonoBehaviour
         var backTf = canvas.transform.Find("BackToMenuButton");
         if (backTf == null) return;
 
-        var rt = backTf.GetComponent<RectTransform>();
-        if (rt != null)
-        {
-            rt.localScale = Vector3.one; // 9_Gacha had 0.535x scale on BackToMenuButton
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(0f, 1f);
-            rt.pivot     = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(28f, -22f);
-            rt.sizeDelta = new Vector2(172f, 56f);
-        }
-
         var buttons = backTf.GetComponents<Button>();
         for (int i = 1; i < buttons.Length; i++) Destroy(buttons[i]);
-        if (buttons.Length > 0 && buttons[0] != null)
-        {
-            buttons[0].transition = Selectable.Transition.ColorTint;
-            buttons[0].spriteState = default;
-        }
-
-        var img = backTf.GetComponent<Image>();
-        if (img != null)
-        {
-            if (!PactkeeperUISpriteKit.ApplySilverButton(img, 2.0f))
-            {
-                img.sprite = null;
-                img.color = WoodBtnBg;
-                var outl = backTf.GetOrAddComponent<Outline>();
-                outl.effectColor = GoldRimColor;
-                outl.effectDistance = new Vector2(2f, -2f);
-            }
-        }
-
-        for (int i = 0; i < backTf.childCount; i++) backTf.GetChild(i).gameObject.SetActive(false);
-
-        var lbl = new GameObject("BackLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
-        lbl.transform.SetParent(backTf, false);
-        var lrt = lbl.GetComponent<RectTransform>();
-        lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
-        lrt.offsetMin = Vector2.zero; lrt.offsetMax = Vector2.zero;
-        var tmp = lbl.GetComponent<TextMeshProUGUI>();
-        tmp.font = TMP_Settings.defaultFontAsset;
-        tmp.text = "Back";
-        tmp.fontSize = 24f;
-        tmp.fontStyle = FontStyles.Bold;
-        tmp.color = WarmCreamColor;
-        tmp.alignment = TextAlignmentOptions.Center;
-        tmp.raycastTarget = false;
-        ApplyDarkOutline(tmp);
+        UIBuild.BackButton((RectTransform)backTf, "Gacha");
     }
 
     private void AddBannerDescriptionVignette()

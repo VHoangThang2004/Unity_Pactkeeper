@@ -21,8 +21,8 @@ public class AgeRatingBadge : MonoBehaviour,
     [Header("Layout")]
     [Tooltip("Chiều cao huy hiệu (đơn vị Canvas, tham chiếu 1920x1080). Chiều rộng tự tính theo tỉ lệ sprite.")]
     [SerializeField] private float badgeHeight = 88f;
-    [Tooltip("Vị trí mặc định lần đầu tiên (tính từ góc trên-trái màn hình).")]
-    [SerializeField] private Vector2 defaultOffsetFromTopLeft = new Vector2(24f, -24f);
+    [Tooltip("Starts in the middle of the top edge, this far below it.")]
+    [SerializeField] private float defaultTopMargin = 24f;
     [SerializeField] private bool startExpanded = true;
     [Tooltip("Cho phép ấn vào icon tròn để mở lại banner.")]
     [SerializeField] private bool allowReExpand = true;
@@ -79,7 +79,7 @@ public class AgeRatingBadge : MonoBehaviour,
         _rect.sizeDelta = TargetSize(_expanded);
         _rect.localScale = Vector3.one;
 
-        Vector2 topLeft = s_hasSessionState ? s_sessionTopLeft : defaultOffsetFromTopLeft;
+        Vector2 topLeft = s_hasSessionState ? s_sessionTopLeft : new Vector2((_parentRect.rect.width - _rect.sizeDelta.x) / 2f, -defaultTopMargin);
         SetTopLeft(topLeft);
         ClampInsideParent();
         SaveSession();

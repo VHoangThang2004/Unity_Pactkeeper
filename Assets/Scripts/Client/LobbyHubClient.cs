@@ -150,15 +150,21 @@ public class LobbyHubClient : MonoBehaviour
 
     public void Connect()
     {
-        if (IsConnected) return;
+        if (cts != null) return; // already connecting or connected: a second socket would break the first
         if (!PlayerSession.IsLoggedIn)
         {
             Debug.LogWarning("[LobbyHubClient] Cannot connect — not logged in.");
             return;
         }
 
-        cts = new CancellationTokenSource();
-        Task.Run(() => ConnectAsync(cts.Token));
+        var attempt = cts = new CancellationTokenSource();
+        var token = attempt.Token;
+        var socket = webSocket = new ClientWebSocket();
+        Task.Run(async () =>
+        {
+            await ConnectAsync(socket, token);
+            Interlocked.CompareExchange(ref cts, null, attempt); // ended: allow a new connection, unless one replaced it already
+        });
     }
 
     public void Disconnect()
@@ -184,7 +190,7 @@ public class LobbyHubClient : MonoBehaviour
         mainThreadQueue.Enqueue(() => OnDisconnected?.Invoke());
     }
 
-    private async Task ConnectAsync(CancellationToken token)
+    private async Task ConnectAsync(ClientWebSocket socket, CancellationToken token)
     {
         try
         {
@@ -199,52 +205,51 @@ public class LobbyHubClient : MonoBehaviour
             string rawHost = baseUrl.Substring(baseUrl.IndexOf("://", StringComparison.Ordinal) + 3);
             string wsUrl = $"{wsScheme}://{rawHost}/hubs/lobby?access_token={Uri.EscapeDataString(PlayerSession.Token)}";
 
-            webSocket = new ClientWebSocket();
-            webSocket.Options.SetRequestHeader("ngrok-skip-browser-warning", "true");
+            socket.Options.SetRequestHeader("ngrok-skip-browser-warning", "true");
 
-            Debug.Log($"[LobbyHubClient] Connecting to {wsUrl}...");
-            await webSocket.ConnectAsync(new Uri(wsUrl), token);
+            Debug.Log($"[LobbyHubClient] Connecting to {rawHost}..."); // never log wsUrl: it holds the login token
+            await socket.ConnectAsync(new Uri(wsUrl), token);
 
             // SignalR Handshake
             string handshake = $"{{\"protocol\":\"json\",\"version\":1}}{RecordSeparator}";
             byte[] handshakeBytes = Encoding.UTF8.GetBytes(handshake);
-            await webSocket.SendAsync(new ArraySegment<byte>(handshakeBytes), WebSocketMessageType.Text, true, token);
+            await socket.SendAsync(new ArraySegment<byte>(handshakeBytes), WebSocketMessageType.Text, true, token);
 
             Debug.Log("[LobbyHubClient] Connected and sent handshake.");
 
-            _ = Task.Run(() => PingLoopAsync(token), token);
-            await ReceiveLoopAsync(token);
+            _ = Task.Run(() => PingLoopAsync(socket, token), token);
+            await ReceiveLoopAsync(socket, token);
         }
-        catch (OperationCanceledException) { }
+        catch (Exception) when (token.IsCancellationRequested) { } // we disconnected on purpose
         catch (Exception ex)
         {
             Debug.LogError($"[LobbyHubClient] Connection error: {ex.Message}");
         }
     }
 
-    private async Task PingLoopAsync(CancellationToken token)
+    private async Task PingLoopAsync(ClientWebSocket socket, CancellationToken token)
     {
         byte[] pingBytes = Encoding.UTF8.GetBytes($"{{\"type\":6}}{RecordSeparator}");
-        while (!token.IsCancellationRequested && IsConnected)
+        while (!token.IsCancellationRequested && socket.State == WebSocketState.Open)
         {
             try
             {
                 await Task.Delay(15000, token);
-                if (IsConnected)
-                    await webSocket.SendAsync(new ArraySegment<byte>(pingBytes), WebSocketMessageType.Text, true, token);
+                if (socket.State == WebSocketState.Open)
+                    await socket.SendAsync(new ArraySegment<byte>(pingBytes), WebSocketMessageType.Text, true, token);
             }
             catch { break; }
         }
     }
 
-    private async Task ReceiveLoopAsync(CancellationToken token)
+    private async Task ReceiveLoopAsync(ClientWebSocket socket, CancellationToken token)
     {
         var buffer = new byte[8192];
         var ms = new MemoryStream();
 
-        while (!token.IsCancellationRequested && IsConnected)
+        while (!token.IsCancellationRequested && socket.State == WebSocketState.Open)
         {
-            var result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), token);
+            var result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), token);
             if (result.MessageType == WebSocketMessageType.Close)
             {
                 Debug.Log("[LobbyHubClient] Server closed connection.");

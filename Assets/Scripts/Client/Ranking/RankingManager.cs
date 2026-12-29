@@ -53,7 +53,7 @@ public class RankingManager : MonoBehaviour
 
     // ── Rank tier names (English for UI display) ─────────────────────────────
 
-    private static readonly string[] RankTierNamesEN = new string[]
+    public static readonly string[] RankNames = new string[]
     {
         "Beginner",                 // 0
         "Master",                   // 1
@@ -66,7 +66,7 @@ public class RankingManager : MonoBehaviour
 
     // ── Rank tier score thresholds (100 LP per tier) ─────────────────────────
 
-    private static readonly int[] RankTierMinScores = new int[]
+    public static readonly int[] RankMinScores = new int[]
     {
         0,      // 0 - Beginner
         100,    // 1 - Master
@@ -367,7 +367,7 @@ public class RankingManager : MonoBehaviour
             // Fallback: show current player as single entry
             if (currentPlayerProfile != null)
             {
-                int tier = CalculateRankTier(currentPlayerProfile.rating);
+                int tier = TierOf(currentPlayerProfile.rating);
                 leaderboardEntries.Add(new LeaderboardEntryData
                 {
                     position        = 1,
@@ -410,7 +410,7 @@ public class RankingManager : MonoBehaviour
 
     // ── Rank tier calculation ─────────────────────────────────────────────────
 
-    int CalculateRankTier(int score)
+    public static int TierOf(int score)
     {
         if (score >= 600) return 6; // Union
         if (score >= 500) return 5; // Grand Commander
@@ -419,6 +419,14 @@ public class RankingManager : MonoBehaviour
         if (score >= 200) return 2; // Captain
         if (score >= 100) return 1; // Master
         return 0;                   // Beginner
+    }
+
+    /// <summary>A rating change as two points (0 to 1) on the bar of the rank it ended in.</summary>
+    public static (float from, float to) BarOf(int before, int after)
+    {
+        int tier = TierOf(after), low = RankMinScores[tier];
+        float width = tier + 1 < RankMinScores.Length ? RankMinScores[tier + 1] - low : 100f;
+        return (Mathf.Clamp01((before - low) / width), Mathf.Clamp01((after - low) / width));
     }
 
     Sprite GetRankBadgeSprite(int tier)
@@ -437,10 +445,10 @@ public class RankingManager : MonoBehaviour
         if (tier == -1)
             return "Unranked";
             
-        if (tier < 0 || tier >= RankTierNamesEN.Length)
+        if (tier < 0 || tier >= RankNames.Length)
             return "Unknown";
             
-        return RankTierNamesEN[tier];
+        return RankNames[tier];
     }
 
     int CurrentDetailRankTier()
@@ -537,22 +545,22 @@ public class RankingManager : MonoBehaviour
         // Update Rank Progress Bar toward next tier
         if (_polishUI != null)
         {
-            int maxTierIndex = RankTierNamesEN.Length - 1;
+            int maxTierIndex = RankNames.Length - 1;
             int tier = entry.rankTier;
             if (tier >= maxTierIndex)
             {
                 _polishUI.UpdateRankProgress(
                     entry.score, tier,
-                    RankTierMinScores[maxTierIndex], RankTierMinScores[maxTierIndex],
-                    RankTierNamesEN[maxTierIndex], GetRankBadgeSprite(maxTierIndex),
+                    RankMinScores[maxTierIndex], RankMinScores[maxTierIndex],
+                    RankNames[maxTierIndex], GetRankBadgeSprite(maxTierIndex),
                     isMaxTier: true);
             }
             else if (tier < 0)
             {
                 _polishUI.UpdateRankProgress(
                     entry.score, -1,
-                    0, RankTierMinScores[1],
-                    RankTierNamesEN[1], GetRankBadgeSprite(1),
+                    0, RankMinScores[1],
+                    RankNames[1], GetRankBadgeSprite(1),
                     isMaxTier: false);
             }
             else
@@ -560,8 +568,8 @@ public class RankingManager : MonoBehaviour
                 int nextTier = tier + 1;
                 _polishUI.UpdateRankProgress(
                     entry.score, tier,
-                    RankTierMinScores[tier], RankTierMinScores[nextTier],
-                    RankTierNamesEN[nextTier], GetRankBadgeSprite(nextTier),
+                    RankMinScores[tier], RankMinScores[nextTier],
+                    RankNames[nextTier], GetRankBadgeSprite(nextTier),
                     isMaxTier: false);
             }
         }
@@ -636,13 +644,13 @@ public class RankingManager : MonoBehaviour
         });
 
         // Create cards for each rank tier (0-6)
-        for (int i = 0; i < RankTierNamesEN.Length; i++)
+        for (int i = 0; i < RankNames.Length; i++)
         {
             CreateRankTierCard(new RankTierDisplayData
             {
                 tier            = i,
-                rankName        = RankTierNamesEN[i],
-                minScore        = RankTierMinScores[i],
+                rankName        = RankNames[i],
+                minScore        = RankMinScores[i],
                 badgeSprite     = GetRankBadgeSprite(i)
             });
         }

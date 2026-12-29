@@ -234,26 +234,10 @@ public class MatchmakingManager : MonoBehaviour
                 Loc.Get(LocTables.MainMenu, LocKeys.Matchmaking.LoadingGame));
         }
 
-        StartCoroutine(RefreshPreMatchRating());
         yield return new WaitForSeconds(4f);
 
+        SceneTransitionOverlay.Show("Connecting to the battle server", 0.35f);
         UnityEngine.SceneManagement.SceneManager.LoadScene(sceneConfig.clientMatch);
-    }
-
-    IEnumerator RefreshPreMatchRating()
-    {
-        using var req = UnityWebRequest.Get($"{config.backendUrl}/api/PlayerProfile");
-        config.SetHeaders(req, PlayerSession.Token);
-        yield return req.SendWebRequest();
-        if (req.result == UnityWebRequest.Result.Success)
-        {
-            var profile = JsonUtility.FromJson<PlayerProfileResponse>(req.downloadHandler.text);
-            if (profile != null)
-            {
-                PlayerSession.PreMatchRating = profile.rating;
-                PlayerSession.HasPreMatchRating = true;
-            }
-        }
     }
 
     void ResolveBanners()

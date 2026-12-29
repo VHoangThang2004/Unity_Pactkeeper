@@ -27,6 +27,7 @@ public class ClientMapLoader : MonoBehaviour
         if (targetMapId == loadedMapId)
         {
             ApplyPovMirror();
+            scene.cameraController.SetBoard(UsedTiles(scene.movableTilemap));
             onComplete(true);
             yield break;
         }
@@ -68,6 +69,7 @@ public class ClientMapLoader : MonoBehaviour
         scene.SetMapRefs(mapPrefab.movableTilemap, mapPrefab.rangeTilemap, mapPrefab.highlighter, mapPrefab);
         mirrored = false; // fresh instance
         ApplyPovMirror();
+        scene.cameraController.SetBoard(UsedTiles(scene.movableTilemap));
         scene.clientInteractionSystem.Init();
 
         loadedMapId = targetMapId;
@@ -100,7 +102,7 @@ public class ClientMapLoader : MonoBehaviour
 
         // Centre of the tiles that actually exist. (localBounds covers the tilemap's whole allocated grid, which can be
         // far bigger/off-centre than the board — mirroring around it threw the map off-camera.)
-        float centerX = UsedTilesCenterX(scene.movableTilemap);
+        float centerX = UsedTiles(scene.movableTilemap).center.x;
 
         Transform root = spawnedMap.transform;
         Vector3 scale = root.localScale;
@@ -134,17 +136,21 @@ public class ClientMapLoader : MonoBehaviour
         }
     }
 
-    private static float UsedTilesCenterX(UnityEngine.Tilemaps.Tilemap tm)
+    private static Bounds UsedTiles(UnityEngine.Tilemaps.Tilemap tm)
     {
-        float min = float.MaxValue, max = float.MinValue;
+        Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
         foreach (Vector3Int c in tm.cellBounds.allPositionsWithin)
         {
             if (!tm.HasTile(c)) continue;
-            float x = tm.GetCellCenterWorld(c).x;
-            if (x < min) min = x;
-            if (x > max) max = x;
+            Vector3 cell = tm.GetCellCenterWorld(c);
+            min = Vector3.Min(min, cell);
+            max = Vector3.Max(max, cell);
         }
-        return min == float.MaxValue ? tm.transform.position.x : (min + max) * 0.5f;
+        if (min.x > max.x) return new Bounds(tm.transform.position, Vector3.zero);
+        var tiles = new Bounds((min + max) * 0.5f, max - min);
+        Vector3 cellSize = Vector3.Scale(tm.cellSize, tm.transform.lossyScale);
+        tiles.Expand(new Vector3(Mathf.Abs(cellSize.x), Mathf.Abs(cellSize.y), 0f)); // from cell centres to cell edges
+        return tiles;
     }
 
     private static void ApplyMapVisualTheme(GameObject mapRoot, GridMapAsset mapAsset)

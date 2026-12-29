@@ -15,5 +15,6 @@ public class BackendConfig : ScriptableObject
         request.SetRequestHeader("ngrok-skip-browser-warning", "true");
         if (!string.IsNullOrEmpty(token))
             request.SetRequestHeader("Authorization", $"Bearer {token}");
+        ApiCache.Watch(request);
     }
 }

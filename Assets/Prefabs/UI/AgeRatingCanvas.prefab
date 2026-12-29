@@ -61,7 +61,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 50
+  m_SortingOrder: 11
   m_TargetDisplay: 0
 --- !u!114 &114000000000000001
 MonoBehaviour:
@@ -207,7 +207,7 @@ MonoBehaviour:
   expandedSprite: {fileID: 4207011988818659410, guid: 84a43b787121cc14795799f16eb7a86b, type: 3}
   collapsedSprite: {fileID: 5402425710293020359, guid: 716f8422884bc7743862881a861c622c, type: 3}
   badgeHeight: 88
-  defaultOffsetFromTopLeft: {x: 24, y: -24}
+  defaultTopMargin: 24
   startExpanded: 1
   allowReExpand: 1
   morphDuration: 0.16

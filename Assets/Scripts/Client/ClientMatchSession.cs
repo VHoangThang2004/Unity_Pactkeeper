@@ -198,6 +198,7 @@ public class ClientMatchSession : MonoBehaviour
         scene.visualController?.UpdateReadyUnitBar();
         scene.visualController?.UpdateVisualOnStateChange();
         scene.loadingScreen.Hide();
+        scene.controller?.OnBoardReady();
     }
 
     private IEnumerator WaitForSceneSyncWithTimeout(float timeout)

@@ -109,6 +109,14 @@ public class ComponentLoadingView : MonoBehaviour
         }
     }
 
+    /// <summary>True while any visible part of the screen is still waiting for its data.</summary>
+    public static bool AnyShowingOutside(Transform container)
+    {
+        foreach (var pair in _activeByContainer)
+            if (pair.Key != container && pair.Value != null && pair.Value._isShowing && pair.Value.isActiveAndEnabled) return true;
+        return false;
+    }
+
     private static ComponentLoadingView LoadPrefab()
     {
         if (_cachedPrefab == null)

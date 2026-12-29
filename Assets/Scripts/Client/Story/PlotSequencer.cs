@@ -486,7 +486,7 @@ public class PlotSequencer : MonoBehaviour
         float waited = 0f;
         while (waited < 12f)
         {
-            bool anyLoading = SceneTransitionOverlay.IsVisible;
+            bool anyLoading = SceneTransitionOverlay.IsVisible || UISceneTransition.IsCovering;
             if (!anyLoading)
             {
                 var loaders = FindObjectsByType<LoadingScreen>();

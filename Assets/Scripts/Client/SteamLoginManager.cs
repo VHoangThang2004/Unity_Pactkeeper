@@ -140,6 +140,7 @@ public class SteamLoginManager : MonoBehaviour
         Debug.Log($"[SteamLogin] Logged in as {authResponse.username}");
 
         // Load main menu
+        SceneTransitionOverlay.Show("Opening the main menu");
         SceneManager.LoadScene(sceneConfig.mainMenuScene);
     }
 

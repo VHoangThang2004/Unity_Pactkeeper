@@ -38,6 +38,7 @@ public class GachaManager : MonoBehaviour
     [Header("Gacha Result Card")]
     [Tooltip("Danh sách icon Gems theo mức số lượng. Sắp xếp tăng dần theo minAmount.\n"
            + "Ví dụ: 0 => UI1 (50 gems), 51 => UI2 (100 gems), 101 => UI3 (150+ gems)")]
+    [SerializeField] private Sprite priceGem; // the one gem beside prices and balances; gemIcons are the big reward pictures
     [SerializeField] private GemIconEntry[] gemIcons = new GemIconEntry[3];
 
     [Header("Details Panel References")]
@@ -131,7 +132,7 @@ public class GachaManager : MonoBehaviour
         // Phase 4: Visual polish & interactive Unit Showcase modal (client-side only)
         _polishUI = gameObject.GetOrAddComponent<GachaPolishUI>();
         _showcaseModal = gameObject.GetOrAddComponent<GachaUnitPreviewModal>();
-        _polishUI.Initialize(this, GetGemIcon(100), skipToggle);
+        _polishUI.Initialize(this, priceGem, skipToggle);
         GachaMailbox.BindSkip(skipToggle);
 
         // Start initialization sequence
@@ -406,7 +407,7 @@ public class GachaManager : MonoBehaviour
         if (bannerTitleText != null) bannerTitleText.text = banner.name;
         if (bannerDescText != null) bannerDescText.text = banner.description;
         if (bannerExpireTimeText != null) bannerExpireTimeText.text = GachaPolishUI.FormatCompactBannerTimer(banner);
-        _polishUI?.RefreshBannerOverlay(banner, GetBannerPity(banner.id), GetGemIcon(100));
+        _polishUI?.RefreshBannerOverlay(banner, GetBannerPity(banner.id), priceGem);
 
         if (bannerPromotionalImage != null)
         {
@@ -1218,7 +1219,7 @@ public class GachaManager : MonoBehaviour
         }
 
         GachaMailbox mailbox = OpenMailbox(); // it waits for the answer itself: no loading screen
-        if (mailbox == null) loadingScreen?.Show("Summoning...");
+        if (mailbox == null) UISceneTransition.Cover("Summoning");
         yield return FetchPlayerProfile(); // fresh owned classes (they may have changed since the screen opened): they decide the class merge
 
         var dto = new GachaPullRequestDto { bannerId = selectedBanner.id, pullType = pullType };
@@ -1234,7 +1235,7 @@ public class GachaManager : MonoBehaviour
 
             yield return request.SendWebRequest();
 
-            loadingScreen?.Hide();
+            UISceneTransition.Drop();
 
             if (request.result != UnityWebRequest.Result.Success)
             {
@@ -1262,7 +1263,7 @@ public class GachaManager : MonoBehaviour
             if (pulledBanner != null) UpdateBannerPity(pulledBanner.id, response.results); // saved now, shown after the reveal: it would give away a unit
             if (mailbox != null) { PrepareLooks(response.results); mailbox.Deliver(response.results); yield return new WaitUntil(() => mailbox.Done); }
             if (pulledBanner != null && pulledBanner == selectedBanner)
-                _polishUI?.RefreshBannerOverlay(pulledBanner, GetBannerPity(pulledBanner.id), GetGemIcon(100));
+                _polishUI?.RefreshBannerOverlay(pulledBanner, GetBannerPity(pulledBanner.id), priceGem);
             SetRollButtons(true);
         }
     }
@@ -1451,14 +1452,14 @@ public class GachaManager : MonoBehaviour
 
     IEnumerator FetchDropRates(string bannerId)
     {
-        loadingScreen?.Show("Fetching drop rates...");
+        UISceneTransition.Cover("Loading the rates");
 
         using (var request = UnityWebRequest.Get($"{clientBackendConfig.backendUrl}/api/gachabanner/{bannerId}/droprates"))
         {
             clientBackendConfig.SetHeaders(request, PlayerSession.Token);
             yield return request.SendWebRequest();
 
-            loadingScreen?.Hide();
+            UISceneTransition.Drop();
 
             if (request.result != UnityWebRequest.Result.Success)
             {
@@ -1658,7 +1659,7 @@ public class GachaManager : MonoBehaviour
 
     IEnumerator FetchGachaHistory(string bannerId, int page = 1, int pageSize = 20)
     {
-        loadingScreen?.Show("Fetching history...");
+        UISceneTransition.Cover("Loading the history");
 
         string escapedBannerId = UnityWebRequest.EscapeURL(bannerId ?? string.Empty);
         string url = $"{clientBackendConfig.backendUrl}/api/gacha/history?bannerId={escapedBannerId}&page={page}&pageSize={pageSize}";
@@ -1667,7 +1668,7 @@ public class GachaManager : MonoBehaviour
             clientBackendConfig.SetHeaders(request, PlayerSession.Token);
             yield return request.SendWebRequest();
 
-            loadingScreen?.Hide();
+            UISceneTransition.Drop();
 
             if (request.result != UnityWebRequest.Result.Success)
             {

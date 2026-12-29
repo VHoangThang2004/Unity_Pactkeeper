@@ -100,7 +100,10 @@ public class ChatListItem : MonoBehaviour
     public void SetSelected(bool selected)
     {
         if (selectedBackground != null)
+        {
+            selectedBackground.transform.SetAsFirstSibling(); // the frame goes behind the name and message
             selectedBackground.SetActive(selected);
+        }
 
         var rowImg = GetComponent<Image>();
         if (rowImg != null)

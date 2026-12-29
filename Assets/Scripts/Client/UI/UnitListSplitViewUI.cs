@@ -81,7 +81,6 @@ public class UnitListSplitViewUI : MonoBehaviour
 
     // Top bar
     private TextMeshProUGUI _teamCounterText;
-    private Material _backLabelMat;
 
     // Filter bar
     private readonly Dictionary<RosterClassFilter, Button> _filterButtons = new();
@@ -123,15 +122,6 @@ public class UnitListSplitViewUI : MonoBehaviour
     }
 
     public RosterClassFilter ActiveFilter => _activeFilter;
-
-    void OnDestroy()
-    {
-        if (_backLabelMat != null)
-        {
-            Destroy(_backLabelMat);
-            _backLabelMat = null;
-        }
-    }
 
     void Update()
     {
@@ -329,77 +319,11 @@ public class UnitListSplitViewUI : MonoBehaviour
         if (backTf == null)
             return;
 
-        var rt = backTf.GetComponent<RectTransform>();
-        if (rt != null)
-        {
-            rt.localScale = Vector3.one; // 7_UnitList had 0.535x scale on BackToMenuButton
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(0f, 1f);
-            rt.pivot     = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(32f, -20f);
-            rt.sizeDelta = new Vector2(178f, 54f);
-        }
-
-        // Remove duplicate Button components if present (7_UnitList had 2 Button components)
+        // 7_UnitList has 2 Button components
         var buttons = backTf.GetComponents<Button>();
         for (int i = 1; i < buttons.Length; i++)
             Destroy(buttons[i]);
-        if (buttons.Length > 0 && buttons[0] != null)
-        {
-            // Clear legacy SpriteSwap transition so hovering/clicking Back never reverts to old oval arrow sprite
-            buttons[0].transition = Selectable.Transition.ColorTint;
-            buttons[0].spriteState = default;
-            var cols = buttons[0].colors;
-            cols.normalColor = Color.white;
-            cols.highlightedColor = new Color(1f, 0.96f, 0.88f, 1f);
-            cols.pressedColor = new Color(0.84f, 0.78f, 0.70f, 1f);
-            buttons[0].colors = cols;
-        }
-
-        var img = backTf.GetComponent<Image>();
-        if (img != null)
-        {
-            if (!PactkeeperUISpriteKit.ApplySilverButton(img, 2.0f))
-            {
-                img.sprite = null;
-                img.color = new Color32(0x2B, 0x1D, 0x14, 0xFA); // rich wood
-                var border = backTf.GetOrAddComponent<Outline>();
-                border.effectColor = GoldTrimColor;
-                border.effectDistance = new Vector2(2.5f, -2.5f);
-            }
-        }
-
-        // Hide any old raw icon children and replace with crisp "<- Back" label
-        for (int i = 0; i < backTf.childCount; i++)
-            backTf.GetChild(i).gameObject.SetActive(false);
-
-        var lblObj = new GameObject("BackLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
-        lblObj.transform.SetParent(backTf, false);
-        var lrt = lblObj.GetComponent<RectTransform>();
-        lrt.anchorMin = Vector2.zero;
-        lrt.anchorMax = Vector2.one;
-        lrt.offsetMin = new Vector2(8f, 0f);
-        lrt.offsetMax = new Vector2(-8f, 0f);
-
-        var tmp = lblObj.GetComponent<TextMeshProUGUI>();
-        tmp.font = TMP_Settings.defaultFontAsset;
-        tmp.text = "Back";
-        tmp.fontSize = 25f;
-        tmp.fontStyle = FontStyles.Bold;
-        tmp.color = WarmIvoryColor; // #FFF3D6
-        tmp.alignment = TextAlignmentOptions.Center;
-        tmp.raycastTarget = false;
-
-        if (tmp.fontSharedMaterial != null)
-        {
-            _backLabelMat = new Material(tmp.fontSharedMaterial);
-            _backLabelMat.EnableKeyword("OUTLINE_ON");
-            if (_backLabelMat.HasProperty(ShaderUtilities.ID_OutlineWidth))
-                _backLabelMat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.22f);
-            if (_backLabelMat.HasProperty(ShaderUtilities.ID_OutlineColor))
-                _backLabelMat.SetColor(ShaderUtilities.ID_OutlineColor, new Color32(0x18, 0x11, 0x0C, 0xFF));
-            tmp.fontMaterial = _backLabelMat;
-        }
+        UIBuild.BackButton((RectTransform)backTf, "Units");
     }
 
     // -------------------------------------------------------

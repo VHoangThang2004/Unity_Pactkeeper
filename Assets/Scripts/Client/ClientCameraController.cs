@@ -23,6 +23,14 @@ public class ClientCameraController : MonoBehaviour
     [Header("Camera")]
     [SerializeField] public Camera cam;
 
+    [Header("Board framing")]
+    [Tooltip("Share of the screen height covered by the top bars / the bottom skill panel, and of the width kept free at the left / covered by the goal box and buttons at the right.")]
+    [SerializeField] private float topCover = 0.17f, bottomCover = 0.24f, leftCover = 0.02f, rightCover = 0.17f;
+    private Bounds? board;
+
+    /// The playable tiles. Automatic moves keep them clear of the bars when they fit on screen.
+    public void SetBoard(Bounds tiles) => board = tiles;
+
     // Active glide (eased, fixed duration so it always settles cleanly)
     private bool gliding;
     private float glideT;
@@ -125,7 +133,7 @@ public class ClientCameraController : MonoBehaviour
     // Non-blocking: starts an eased move (player-driven callers like unit select / command log).
     public void CenterOn(Vector3 worldPos, bool instant = false)
     {
-        StartGlide(worldPos, cam != null ? cam.orthographicSize : 0f, instant);
+        StartGlide(cam != null ? KeepBoardClear(worldPos) : worldPos, cam != null ? cam.orthographicSize : 0f, instant);
     }
 
     // Blocking: effect visuals yield on this so their animation starts only once the camera has arrived.
@@ -170,6 +178,24 @@ public class ClientCameraController : MonoBehaviour
         glideToSize = size;
         glideT = 0f;
         gliding = true;
+    }
+
+    Vector3 KeepBoardClear(Vector3 pos)
+    {
+        if (board == null) return pos;
+        Bounds b = board.Value;
+        float halfH = cam.orthographicSize, halfW = halfH * cam.aspect;
+        pos.x = KeepClear(pos.x, b.min.x, b.max.x, halfW, leftCover, rightCover);
+        pos.y = KeepClear(pos.y, b.min.y, b.max.y, halfH, bottomCover, topCover);
+        return pos;
+    }
+
+    // Camera centre on one axis so that min..max stays between the covered edges; unchanged if it can't fit
+    static float KeepClear(float centre, float min, float max, float half, float coverLow, float coverHigh)
+    {
+        float lowest = max - half + coverHigh * 2f * half;
+        float highest = min + half - coverLow * 2f * half;
+        return lowest <= highest ? Mathf.Clamp(centre, lowest, highest) : centre;
     }
 
     void ClampPosition()

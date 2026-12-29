@@ -96,8 +96,9 @@ public class SceneTransitionOverlay : MonoBehaviour
         _loadingScreen.Hide();
     }
 
-    public static void Show(string message = null)
+    public static void Show(string message = null, float progress = -1f)
     {
+        UISceneTransition.Drop(); // the full screen takes over from the small hourglass
         UISceneTransition.ResetUIFadeFlag();
         var inst = EnsureInstance();
         inst.EnsureLoadingScreen();
@@ -109,11 +110,12 @@ public class SceneTransitionOverlay : MonoBehaviour
         }
 
         if (inst._loadingScreen != null)
-            inst._loadingScreen.Show(message);
+            inst._loadingScreen.Show(message, progress);
     }
 
     public static void Hide()
     {
+        UISceneTransition.Drop();
         if (_instance == null)
             return;
 
@@ -184,7 +186,7 @@ public class SceneTransitionOverlay : MonoBehaviour
                 }
             }
 
-            if (hasActiveCamera && (!isOverlayHostScene || hasSceneLoadingScreen || elapsed > 0.5f))
+            if (hasActiveCamera && !ComponentLoadingView.AnyShowingOutside(null) && (!isOverlayHostScene || hasSceneLoadingScreen || elapsed > 0.5f))
             {
                 yield return null;
                 break;

@@ -65,6 +65,29 @@ public static class UIBuild
         return text;
     }
 
+    /// <summary>The one back button of the game: top left corner of a full screen, with the name of the screen beside it.</summary>
+    public static Image BackButton(RectTransform rect, string screenName = null)
+    {
+        rect.localScale = Vector3.one;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(24f, -16f);
+        rect.sizeDelta = new Vector2(72f, 72f);
+
+        if (!rect.TryGetComponent(out Image image)) image = rect.gameObject.AddComponent<Image>();
+        image.sprite = PactkeeperUISpriteKit.ArrowLeft;
+        image.type = Image.Type.Simple;
+        image.color = Color.white;
+
+        if (rect.TryGetComponent(out Button button))
+        {
+            button.transition = Selectable.Transition.ColorTint;
+            button.targetGraphic = image;
+        }
+        if (screenName != null)
+            Text("ScreenName", rect, 88f, 8f, 500f, 56f, screenName, 40f, new Color32(0xFF, 0xF3, 0xD6, 0xFF), TextAlignmentOptions.MidlineLeft);
+        return image;
+    }
+
     public static Button Button(Graphic target, Action onClick)
     {
         target.raycastTarget = true;

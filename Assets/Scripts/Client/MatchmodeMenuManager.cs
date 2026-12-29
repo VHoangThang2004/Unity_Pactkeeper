@@ -404,6 +404,15 @@ public class MatchmodeMenuManager : MonoBehaviour
         group.interactable = open;
     }
 
+    /// <summary>Same as pressing the button of that mode. A friendly match starts from the friend list.</summary>
+    public void StartMode(string mode)
+    {
+        InitializeIfNeeded();
+        if (mode == "ranked") OnRankedClicked();
+        else if (mode == "pvp") OnRandomClicked();
+        else OnInviteClicked();
+    }
+
     void OnRandomClicked()
     {
         Close();

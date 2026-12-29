@@ -76,6 +76,6 @@ public class ClientMenuReturner : MonoBehaviour
         }
 
         Debug.Log("[Client] Disconnected — returning to match result.");
-        SceneManager.LoadScene(sceneConfig.matchResultScene);
+        UISceneTransition.LoadScene(sceneConfig.matchResultScene);
     }
 }

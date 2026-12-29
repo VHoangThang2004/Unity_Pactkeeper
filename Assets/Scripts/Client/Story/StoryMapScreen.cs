@@ -49,7 +49,7 @@ public class StoryMapScreen : MonoBehaviour
 
     [SerializeField] private BackendConfig config;
     [SerializeField] private SceneConfig sceneConfig;
-    [SerializeField] private GameObject loadingIndicator, emptyState;
+    [SerializeField] private GameObject emptyState;
     [SerializeField] private RectTransform canvas;
     [SerializeField] private TMP_FontAsset font;
     [SerializeField] private Sprite[] backgrounds, covers; // by chapter
@@ -75,13 +75,13 @@ public class StoryMapScreen : MonoBehaviour
 
     private IEnumerator Load()
     {
-        loadingIndicator.SetActive(true);
+        ComponentLoadingView.Show(canvas, "Loading the map");
         string chapterJson = null, progressJson = null;
         int open = 2;
         StartCoroutine(Get("chapterconfig", json => { chapterJson = json; open--; }));
         StartCoroutine(Get("story/progress/all", json => { progressJson = json; open--; }));
         yield return new WaitUntil(() => open == 0);
-        loadingIndicator.SetActive(false);
+        ComponentLoadingView.Hide(canvas);
 
         ChapterDto[] found = chapterJson == null ? null : JsonUtility.FromJson<ChapterList>(chapterJson).items;
         // Without the progress every battle would look locked, so that counts as "could not load" too
@@ -111,7 +111,6 @@ public class StoryMapScreen : MonoBehaviour
         sheet = UIBuild.Rect("StoryMap", canvas, 0f, 0f, 1920f, 1080f);
         sheet.anchorMin = sheet.anchorMax = sheet.pivot = new Vector2(0.5f, 0.5f);
         sheet.anchoredPosition = Vector2.zero;
-        loadingIndicator.transform.SetAsLastSibling();
         OpenChapter(Mathf.Max(0, Array.FindIndex(chapters, c => c.chapterId == progress.chapterId)));
     }
 
@@ -200,13 +199,8 @@ public class StoryMapScreen : MonoBehaviour
         top.sprite = fade;
         top.rectTransform.localEulerAngles = new Vector3(0f, 0f, -90f);
 
-        Image exit = UIBuild.Box("Back", sheet, 28f, 24f, 60f, 60f, Wood, Edge, 4f);
-        Image left = UIBuild.Picture(UIBuild.Rect("Arrow", exit.transform, 28f, -30f, 34f, 18f), arrowIcon);
-        left.color = Cream;
-        left.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        left.rectTransform.anchoredPosition = new Vector2(28f, -30f);
-        left.rectTransform.localEulerAngles = new Vector3(0f, 0f, -90f);
-        UIBuild.Button(exit, () => SceneManager.LoadScene(sceneConfig.mainMenuScene));
+        Image exit = UIBuild.BackButton(UIBuild.Rect("Back", sheet, 0f, 0f, 0f, 0f));
+        UIBuild.Button(exit, () => UISceneTransition.LoadScene(sceneConfig.mainMenuScene));
 
         string title = Regex.Replace(chapter.title ?? "", @"^\s*Chapter\s+\d+\s*[-:]\s*", "");
         Text(sheet, 300f, 16f, 1500f, 56f, title == "" ? $"Chapter {chapter.chapterId}" : $"Chapter {chapter.chapterId}: {title}", 46f, Gold);
@@ -396,6 +390,7 @@ public class StoryMapScreen : MonoBehaviour
         starting = true;
         problem = null;
         Draw();
+        SceneTransitionOverlay.Show("Preparing the battle", 0.1f); // the server needs a moment, so this shows at the press
         PlayerSession.IsStoryReplay = replay; // a replay never touches the saved progress
         PlayerSession.IsAutoResumed = false;
 
@@ -404,6 +399,7 @@ public class StoryMapScreen : MonoBehaviour
         if (!ok)
         {
             starting = false;
+            SceneTransitionOverlay.Hide();
             PlayerSession.IsStoryReplay = false;
             problem = "Couldn't start it. Please try again in a moment.";
             Draw();

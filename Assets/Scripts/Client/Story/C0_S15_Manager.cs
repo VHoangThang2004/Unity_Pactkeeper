@@ -79,7 +79,7 @@ public class C0_S15_Manager : MonoBehaviour
     IEnumerator ShowTheWayToTheStory()
     {
         PlayerSession.IsAutoResumed = false;
-        SceneTransitionOverlay.Show("Loading...");
+        UISceneTransition.Cover();
         yield return SceneManager.UnloadSceneAsync("8_UnitConfigNew");
         yield return SceneManager.LoadSceneAsync("3_MainMenu", LoadSceneMode.Additive);
         yield return null;
@@ -92,7 +92,7 @@ public class C0_S15_Manager : MonoBehaviour
         SceneTransitionOverlay.Hide();
         yield return sequencer.PlayOutsideMatch(menuLines);
 
-        SceneTransitionOverlay.Show("Loading...");
+        UISceneTransition.Cover();
         yield return SceneManager.LoadSceneAsync("10_StoryProgress", LoadSceneMode.Additive);
         yield return SceneManager.UnloadSceneAsync("3_MainMenu");
         yield return WaitUpTo(12f, () => TutorialTargetRegistry.Get("StoryPlay") != null);

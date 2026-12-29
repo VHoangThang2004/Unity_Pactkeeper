@@ -78,7 +78,13 @@ public class ClientVisualController : MonoBehaviour
             RectTransform confirmAnchor = confirmGo.transform as RectTransform;
             UIHoverTooltipTrigger.Attach(
                 confirmGo,
-                () => CombatTooltipBuilder.BuildConfirmButtonTooltip(session, scene, confirmBtn, confirmAnchor),
+                () =>
+                {
+                    // Sit above Cancel, not on it: the player may still change their mind
+                    var cancel = cancelButtonLayer != null ? cancelButtonLayer.GetComponentInChildren<Button>() : null;
+                    return CombatTooltipBuilder.BuildConfirmButtonTooltip(session, scene, confirmBtn,
+                        cancel != null ? (RectTransform)cancel.transform : confirmAnchor);
+                },
                 delay: 0.06f,
                 anchor: confirmAnchor);
         }

@@ -22,6 +22,7 @@ public class DevLoginManager : MonoBehaviour
         if (PlayerSession.IsLoggedIn)
         {
             Debug.Log("[DevLogin] Already logged in, skipping to main menu.");
+            SceneTransitionOverlay.Show("Opening the main menu");
             SceneManager.LoadScene(sceneConfig.mainMenuScene);
         }
     }
@@ -73,6 +74,7 @@ public class DevLoginManager : MonoBehaviour
         PlayerSession.Role     = response.role;
 
         Debug.Log($"[DevLogin] Logged in as {response.username}");
+        SceneTransitionOverlay.Show("Opening the main menu");
         SceneManager.LoadScene(sceneConfig.mainMenuScene);
     }
 

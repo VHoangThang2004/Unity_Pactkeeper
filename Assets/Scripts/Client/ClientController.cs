@@ -69,7 +69,7 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
     // -------------------------------------------------------
     private void Start()
     {
-        scene.loadingScreen.Show("Connecting to server...");
+        scene.loadingScreen.Show("Connecting to the battle server", 0.35f);
         StartCoroutine(ConnectWithRetry());
     }
 
@@ -92,7 +92,7 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
         {
             if (attempt > 1)
             {
-                scene.loadingScreen.Show($"Connecting to server... (retry {attempt - 1}/{connectMaxAttempts - 1})");
+                scene.loadingScreen.Show($"Connecting to the battle server, try {attempt} of {connectMaxAttempts}", 0.35f);
 
                 var nm = NetworkManager.Singleton;
                 if (nm != null)
@@ -137,7 +137,7 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
         IsConnecting = false;
 
         Debug.LogError("[ClientController] Could not reach the battle server - leaving the match.");
-        scene.loadingScreen.Show("Cannot reach the battle server. Returning...");
+        scene.loadingScreen.Show("The battle server did not answer. Going back to the menu.");
         yield return new WaitForSecondsRealtime(2f);
 
         bool wasTutorial = TutorialContext.IsActive;
@@ -266,7 +266,7 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
     {
         this.bridge = bridge;
         IsConnecting = false;
-        scene.loadingScreen.Show("Loading...");
+        scene.loadingScreen.Show("Loading the map and the units", 0.7f);
         StartCoroutine(ClientGuard());
         StartCoroutine(InitSequence());
     }
@@ -454,7 +454,18 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
     {
         if (prep == null || !prep.IsActive) return;
         prep.End();
-        scene.loadingScreen.Show("Loading...");
+        startingBattle = true;
+        UISceneTransition.Cover("Starting the battle");
+    }
+
+    private bool startingBattle;
+
+    /// <summary>The first board of the battle is on the screen.</summary>
+    public void OnBoardReady()
+    {
+        if (!startingBattle) return;
+        startingBattle = false;
+        UISceneTransition.Drop();
     }
 
     public void OnUnitSpawned(UnitData unitData)

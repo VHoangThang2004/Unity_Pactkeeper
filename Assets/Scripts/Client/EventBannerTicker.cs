@@ -167,6 +167,7 @@ public class EventBannerTicker : MonoBehaviour
         if (targetText == null)
             return;
 
+        targetText.color = new Color32(0x2B, 0x1B, 0x12, 0xFF); // dark ink on parchment
         targetText.enableAutoSizing = false;
         if (fontSize > 0f)
             targetText.fontSize = fontSize;
