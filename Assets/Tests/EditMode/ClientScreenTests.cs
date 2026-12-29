@@ -71,12 +71,13 @@ public class ClientScreenTests
     {
         float normal = BubbleHeight("Rematch tonight?", out float normalRow);
         float tall = BubbleHeight(string.Concat(Enumerable.Repeat("Sure, I want to try a new lineup. ", 6)), out float tallRow);
-        Assert.AreEqual(0f, normalRow, "a normal message keeps the usual row");
-        Assert.Greater(tall, normal);
-        Assert.AreEqual(tall - normal, tallRow, 0.5f, "the row grows as much as the bubble, so messages don't overlap");
+        Assert.AreEqual(normal + 50f, normalRow, 0.5f, "a normal friend message keeps the fixed bubble + header/time row height");
+        Assert.Greater(tall, normal, "a long message must expand the speech bubble vertically");
+        Assert.Greater(tallRow, normalRow, "a long message must expand the row height so messages don't overlap");
+        Assert.AreEqual(tall - normal, tallRow - normalRow, 0.5f, "the row grows by the exact bubble height delta");
     }
 
-    private float BubbleHeight(string message, out float extraRow)
+    private float BubbleHeight(string message, out float rowHeight)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/ChatMessageItem.prefab");
         var go = Object.Instantiate(prefab);
@@ -84,8 +85,44 @@ public class ClientScreenTests
         var item = go.GetComponent<ChatMessageItem>();
         item.Setup(new DirectChatMessageDto { senderId = "someone-else", senderUsername = "Ironjaw", text = message });
         var row = go.GetComponent<LayoutElement>();
-        extraRow = row != null ? row.preferredHeight : 0f;
-        return ((TMP_Text)Private(item, "friendMessageText")).rectTransform.rect.height;
+        rowHeight = row != null ? row.preferredHeight : 0f;
+        var msgText = (TMP_Text)Private(item, "friendMessageText");
+        var bgRt = msgText.transform.parent as RectTransform;
+        return bgRt != null ? bgRt.sizeDelta.y : msgText.rectTransform.rect.height;
+    }
+
+    [Test]
+    public void FN19_ChatBubble_PlayerMessage_RightAlignedWithZeroFlipRotation()
+    {
+        string prevId = PlayerSession.PlayerId;
+        string prevName = PlayerSession.Username;
+        try
+        {
+            PlayerSession.PlayerId = "me-unit-test";
+            PlayerSession.Username = "Varek";
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/ChatMessageItem.prefab");
+            var go = Object.Instantiate(prefab);
+            _created.Add(go);
+            var item = go.GetComponent<ChatMessageItem>();
+            item.Setup(new DirectChatMessageDto { senderId = "me-unit-test", senderUsername = "Varek", text = "Ready for ranked!" });
+
+            var playerBubble = (GameObject)Private(item, "playerBubble");
+            var friendBubble = (GameObject)Private(item, "friendBubble");
+            var playerText = (TMP_Text)Private(item, "playerMessageText");
+            var bgRt = playerText.transform.parent as RectTransform;
+
+            Assert.IsTrue(playerBubble.activeSelf, "own message must activate playerBubble");
+            Assert.IsFalse(friendBubble.activeSelf, "own message must hide friendBubble");
+            Assert.AreEqual(Quaternion.identity, bgRt.localRotation, "player bubble background must not inherit legacy 180-deg Y flip");
+            Assert.AreEqual(Quaternion.identity, playerText.rectTransform.localRotation, "player message text must not be mirrored");
+            Assert.AreEqual(new Vector2(1f, 1f), bgRt.pivot, "player bubble must anchor/pivot to top-right");
+        }
+        finally
+        {
+            PlayerSession.PlayerId = prevId;
+            PlayerSession.Username = prevName;
+        }
     }
 
     [Test]
@@ -311,5 +348,97 @@ public class ClientScreenTests
         var bar = RankingManager.BarOf(before, after);
         Assert.AreEqual(from, bar.from, 0.001f);
         Assert.AreEqual(to, bar.to, 0.001f);
+    }
+
+    [Test]
+    public void FN19_C0S0_AnimatedSpriteSheets_AndDialogueFrameSpritesExist()
+    {
+        string[] sheets =
+        {
+            "StorySlides/sheet_c0_ambush",
+            "StorySlides/sheet_c0_heavenly_eye",
+            "StorySlides/sheet_c0_pactkeeper_awaken",
+            "StorySlides/sheet_c0_reinhardt_briefing"
+        };
+        foreach (string path in sheets)
+        {
+            Sprite[] frames = Resources.LoadAll<Sprite>(path);
+            Assert.IsNotNull(frames, $"Missing sprite sheet at Resources/{path}");
+            Assert.GreaterOrEqual(frames.Length, 8, $"Expected >= 8 animation frames in {path}");
+            Assert.AreEqual(FilterMode.Point, frames[0].texture.filterMode, $"{path} must use Point filtering for crisp 16-bit pixel art");
+        }
+
+        Sprite box = Resources.Load<Sprite>("StorySlides/UI_Story_DialogueBox");
+        Sprite plaque = Resources.Load<Sprite>("StorySlides/UI_Story_SpeakerPlaque");
+        Assert.IsNotNull(box, "Missing Resources/StorySlides/UI_Story_DialogueBox");
+        Assert.IsNotNull(plaque, "Missing Resources/StorySlides/UI_Story_SpeakerPlaque");
+        Assert.AreEqual(FilterMode.Point, box.texture.filterMode);
+        Assert.AreEqual(FilterMode.Point, plaque.texture.filterMode);
+    }
+
+    [Test]
+    public void FN19_RankingPolish_WideFrameSprite_AndProgressCalculation()
+    {
+        Sprite frame = Resources.Load<Sprite>("UI/Ranking/UI_Leaderboard_Frame_Wide");
+        Assert.IsNotNull(frame, "Missing Resources/UI/Ranking/UI_Leaderboard_Frame_Wide");
+        Assert.AreEqual(FilterMode.Point, frame.texture.filterMode, "Leaderboard frame must remain Point-filtered");
+        Assert.GreaterOrEqual(frame.texture.width, 500, "Leaderboard frame must remain wide enough to prevent row clipping");
+
+        var host = new GameObject("RankingPolishHost", typeof(RectTransform));
+        _created.Add(host);
+        var polish = host.AddComponent<RankingPolishUI>();
+        var detailPanel = new GameObject("DetailPanel", typeof(RectTransform));
+        detailPanel.transform.SetParent(host.transform, false);
+
+        polish.Initialize(null, detailPanel, null, null, null);
+
+        polish.UpdateRankProgress(150, currentTier: 1, currentTierMinScore: 100, nextTierMinScore: 200, nextTierName: "Captain", nextTierBadge: null, isMaxTier: false);
+        var fill = (Image)Private(polish, "_progressFillImg");
+        var label = (TextMeshProUGUI)Private(polish, "_progressLabelText");
+        var caption = (TextMeshProUGUI)Private(polish, "_nextTierCaptionText");
+        Assert.AreEqual(0.5f, fill.fillAmount, 0.001f);
+        StringAssert.Contains("150 / 200", label.text);
+        StringAssert.Contains("Captain", label.text);
+        Assert.AreEqual("NEXT", caption.text);
+
+        polish.UpdateRankProgress(0, currentTier: -1, currentTierMinScore: 0, nextTierMinScore: 100, nextTierName: "Master", nextTierBadge: null, isMaxTier: false);
+        Assert.AreEqual(0f, fill.fillAmount, 0.001f);
+
+        polish.UpdateRankProgress(720, currentTier: 6, currentTierMinScore: 600, nextTierMinScore: 600, nextTierName: "Union", nextTierBadge: null, isMaxTier: true);
+        Assert.AreEqual(1f, fill.fillAmount, 0.001f);
+        StringAssert.Contains("MAX TIER REACHED", label.text);
+        Assert.AreEqual("MAX", caption.text);
+    }
+
+    [Test]
+    public void FN19_BespokePixelUIKits_MailboxSocialGachaProfileChain_ExistAndPointFiltered()
+    {
+        string[] paths =
+        {
+            "UI/MailboxReward/UI_MailboxReward_Frame",
+            "UI/MailboxReward/UI_MailboxReward_GemCrest",
+            "UI/MailboxReward/UI_MailboxReward_ConfirmBtn",
+            "UI/SocialKit/UI_Social_Bubble_Me",
+            "UI/SocialKit/UI_Social_Bubble_Friend",
+            "UI/SocialKit/UI_Social_FriendFrame",
+            "UI/SocialKit/UI_Social_StatusDot",
+            "UI/GachaRedesign/UI_Gacha_HeroFrame",
+            "UI/GachaRedesign/UI_Gacha_BannerRail",
+            "UI/GachaRedesign/UI_Gacha_TabFrame_Active",
+            "UI/GachaRedesign/UI_Gacha_TabFrame_Idle",
+            "UI/GachaRedesign/UI_Gacha_CategoryRibbon",
+            "UI/GachaRedesign/UI_Gacha_GuaranteeStrip",
+            "UI/ProfileChain/UI_ProfileHeader_NoChain",
+            "UI/ProfileChain/UI_EventParchment_NoChain",
+            "UI/ProfileChain/UI_ChainLink_Front",
+            "UI/ProfileChain/UI_ChainLink_Side"
+        };
+
+        foreach (string path in paths)
+        {
+            Sprite sp = Resources.Load<Sprite>(path);
+            Assert.IsNotNull(sp, $"Missing bespoke pixel sprite at Resources/{path}");
+            Assert.AreEqual(FilterMode.Point, sp.texture.filterMode, $"Sprite Resources/{path} must use Point filtering");
+        }
     }
 }

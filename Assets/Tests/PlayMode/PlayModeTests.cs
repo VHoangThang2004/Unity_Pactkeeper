@@ -19,6 +19,7 @@ public class PlayModeTests
     private HoverTooltipUI _tooltip;
     private CombatActionNoticeUI _notice;
     private QuestRewardToastUI _toast;
+    private MailboxRewardModalUI _mailboxModal;
 
     [SetUp]
     public void SetUp()
@@ -38,6 +39,7 @@ public class PlayModeTests
         if (_tooltip != null) Object.Destroy(_tooltip.gameObject);
         if (_notice != null) Object.Destroy(_notice.gameObject);
         if (_toast != null) Object.Destroy(_toast.gameObject);
+        if (_mailboxModal != null) Object.Destroy(_mailboxModal.gameObject);
         if (_canvasGo != null) Object.Destroy(_canvasGo);
         if (_testCamera != null) Object.Destroy(_testCamera.gameObject);
     }
@@ -297,5 +299,46 @@ public class PlayModeTests
         QuestRewardToastUI.Hide();
         yield return null;
         Assert.IsFalse((bool)playingField.GetValue(_toast));
+    }
+
+    [UnityTest]
+    public IEnumerator FN18_MailboxRewardModalUI_ShowAndHide_DisplaysFormattedGemsAndTransitionsCleanly()
+    {
+        foreach (var existing in Object.FindObjectsByType<MailboxRewardModalUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            Object.DestroyImmediate(existing.gameObject);
+
+        var go = new GameObject("TestMailboxRewardModal");
+        _mailboxModal = go.AddComponent<MailboxRewardModalUI>();
+        yield return null;
+
+        const BindingFlags priv = BindingFlags.Instance | BindingFlags.NonPublic;
+        var showInternal = typeof(MailboxRewardModalUI).GetMethod("ShowInternal", priv);
+        Assert.IsNotNull(showInternal);
+
+        showInternal.Invoke(_mailboxModal, new object[] { 1500, 3200, "Maintenance Compensation", "MAIL REWARD CLAIMED" });
+        yield return null;
+
+        var canvas = (Canvas)typeof(MailboxRewardModalUI).GetField("_canvas", priv).GetValue(_mailboxModal);
+        var amountText = (TMPro.TextMeshProUGUI)typeof(MailboxRewardModalUI).GetField("_amountText", priv).GetValue(_mailboxModal);
+        var titleText = (TMPro.TextMeshProUGUI)typeof(MailboxRewardModalUI).GetField("_mailTitleText", priv).GetValue(_mailboxModal);
+        var balanceText = (TMPro.TextMeshProUGUI)typeof(MailboxRewardModalUI).GetField("_balanceText", priv).GetValue(_mailboxModal);
+
+        Assert.IsTrue(canvas.enabled, "Modal canvas must be enabled after ShowInternal");
+        Assert.AreEqual("+1,500 GEMS", amountText.text);
+        Assert.AreEqual("Maintenance Compensation", titleText.text);
+        Assert.IsTrue(balanceText.gameObject.activeSelf);
+        Assert.AreEqual("Total Gems: 3,200", balanceText.text);
+
+        // Negative balance hides total balance line cleanly
+        showInternal.Invoke(_mailboxModal, new object[] { 200, -1, "", null });
+        yield return null;
+        Assert.AreEqual("+200 GEMS", amountText.text);
+        Assert.AreEqual("Mailbox Reward", titleText.text);
+        Assert.IsFalse(balanceText.gameObject.activeSelf);
+
+        MailboxRewardModalUI.Hide();
+        yield return null;
+        var stateVal = typeof(MailboxRewardModalUI).GetField("_state", priv).GetValue(_mailboxModal).ToString();
+        Assert.IsTrue(stateVal == "Closing" || stateVal == "Hidden", $"Expected Closing or Hidden after Hide(), got {stateVal}");
     }
 }
