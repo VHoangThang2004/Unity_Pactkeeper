@@ -70,6 +70,7 @@ public class FriendTabManager : MonoBehaviour
     private Coroutine searchDebounceCoroutine;
     private GameObject searchEmptyStateCard;
     private static Sprite _cachedMagnifierSprite;
+    private FriendSocialPolishUI _socialPolishUI;
 
     private static readonly Color32 SearchSoftCreamColor   = new Color32(0xD8, 0xC8, 0xA8, 0xFF); // #D8C8A8
     private static readonly Color32 SearchPanelBgColor     = new Color32(0x22, 0x19, 0x13, 0xD6); // warm dark wood/parchment
@@ -91,7 +92,7 @@ public class FriendTabManager : MonoBehaviour
 
         EnsureLobbyHubClient();
         InitializeSearchTabUI();
-        ApplySearchTabPolish();
+        InitializeSocialPolishUI();
 
         if (openButton != null) openButton.onClick.AddListener(Open);
         if (closeButton != null) closeButton.onClick.AddListener(Close);
@@ -263,6 +264,7 @@ public class FriendTabManager : MonoBehaviour
 
     public void Open()
     {
+        _socialPolishUI?.SetBackdropVisible(true);
         this.OpenPanel(panel);
         SwitchToFriendsTab();
         StartCoroutine(FetchFriendsList());
@@ -271,6 +273,7 @@ public class FriendTabManager : MonoBehaviour
 
     public void Close()
     {
+        _socialPolishUI?.SetBackdropVisible(false);
         this.ClosePanel(panel);
     }
 
@@ -285,6 +288,7 @@ public class FriendTabManager : MonoBehaviour
 
     private void HidePanel()
     {
+        _socialPolishUI?.SetBackdropVisible(false);
         this.HidePanelImmediate(panel);
     }
 
@@ -330,8 +334,38 @@ public class FriendTabManager : MonoBehaviour
         }
     }
 
+    private void InitializeSocialPolishUI()
+    {
+        if (panel == null) return;
+        _socialPolishUI = panel.GetComponent<FriendSocialPolishUI>();
+        if (_socialPolishUI == null)
+            _socialPolishUI = panel.AddComponent<FriendSocialPolishUI>();
+
+        _socialPolishUI.Initialize(
+            panel,
+            closeButton,
+            onlineCountText,
+            friendsTabButton,
+            requestsTabButton,
+            searchTabButton,
+            requestsBadge,
+            friendsView,
+            requestsView,
+            searchView,
+            searchInput,
+            emptyStateText,
+            emptyRequestsText,
+            emptySearchText,
+            Close);
+    }
+
     private void UpdateTabButtonStates(int activeIndex)
     {
+        if (_socialPolishUI != null)
+        {
+            _socialPolishUI.UpdateActiveTabVisuals(friendsTabButton, requestsTabButton, searchTabButton, activeIndex);
+            return;
+        }
         ApplyTabVisual(friendsTabButton, activeIndex == 0);
         ApplyTabVisual(requestsTabButton, activeIndex == 1);
         ApplyTabVisual(searchTabButton, activeIndex == 2);
@@ -710,6 +744,8 @@ public class FriendTabManager : MonoBehaviour
             challengeBtn.interactable = friend.isOnline && friend.status != "in_match";
             challengeBtn.onClick.AddListener(() => OnChallengeClicked(friend));
         }
+
+        _socialPolishUI?.PolishCard(itemObj, FriendSocialPolishUI.CardKind.Friend, friend.isOnline, friend.status);
     }
 
     private void UpdateOnlineCount()
@@ -781,6 +817,8 @@ public class FriendTabManager : MonoBehaviour
             declineBtn.onClick.RemoveAllListeners();
             declineBtn.onClick.AddListener(() => StartCoroutine(DeclineFriendRequest(req.requestId)));
         }
+
+        _socialPolishUI?.PolishCard(itemObj, FriendSocialPolishUI.CardKind.Request);
     }
 
     // -------------------------------------------------------
@@ -989,6 +1027,8 @@ public class FriendTabManager : MonoBehaviour
                     break;
             }
         }
+
+        _socialPolishUI?.PolishCard(itemObj, FriendSocialPolishUI.CardKind.Search, player.isOnline, player.status);
     }
 
     private IEnumerator SendFriendRequest(string targetPlayerId, Button actionBtn, TMP_Text actionBtnText)

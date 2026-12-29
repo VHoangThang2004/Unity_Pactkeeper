@@ -51,6 +51,9 @@ public class ChatManager : MonoBehaviour
     private readonly Dictionary<string, ChatListItem> _listItemViews = new();
     private readonly Dictionary<string, DirectChatConversationDto> _conversationsCache = new();
     private readonly List<GameObject> _messageObjects = new();
+    private ChatSocialPolishUI _polishUI;
+    private Sprite _myAvatarSprite;
+    private DateTime? _lastRenderedMsgTimeUtc;
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -80,6 +83,10 @@ public class ChatManager : MonoBehaviour
         }
 
         if (emptyState != null) emptyState.SetActive(true);
+
+        _polishUI = GetComponent<ChatSocialPolishUI>();
+        if (_polishUI == null) _polishUI = gameObject.AddComponent<ChatSocialPolishUI>();
+        _polishUI.Initialize(transform, backButton, inputField, sendButton, messageScrollRect);
     }
 
     void Start()
@@ -99,6 +106,7 @@ public class ChatManager : MonoBehaviour
 
         StartCoroutine(LoadConversations());
         StartCoroutine(FetchFriendAvatars());
+        StartCoroutine(FetchMyAvatar());
     }
 
     void OnDestroy()
@@ -231,6 +239,45 @@ public class ChatManager : MonoBehaviour
             AvatarSpriteCatalog.CacheFriendAvatar(entry.playerId, entry.avatarId);
             if (_listItemViews.TryGetValue(entry.playerId, out var itemView) && itemView != null)
                 itemView.SetAvatar(entry.avatarId);
+
+            if (entry.playerId == _selectedFriendId && _conversationsCache.TryGetValue(entry.playerId, out var activeConv))
+            {
+                Sprite friendSp = ProfileTabManager.ResolveAvatar(entry.avatarId) ?? AvatarSpriteCatalog.ResolveAvatar(entry.avatarId);
+                _polishUI?.SetActiveFriendHeader(activeConv.friendUsername, activeConv.isOnline, activeConv.status, friendSp);
+                RefreshRenderedMessageAvatars();
+            }
+        }
+    }
+
+    IEnumerator FetchMyAvatar()
+    {
+        if (config == null || !PlayerSession.IsLoggedIn)
+            yield break;
+
+        using var req = UnityWebRequest.Get($"{config.backendUrl}/api/PlayerProfile");
+        config.SetHeaders(req, PlayerSession.Token);
+        yield return req.SendWebRequest();
+
+        if (req.result != UnityWebRequest.Result.Success)
+            yield break;
+
+        var prof = JsonUtility.FromJson<SelfAvatarProfileDto>(req.downloadHandler.text);
+        if (prof != null && prof.avatarId > 0)
+        {
+            _myAvatarSprite = ProfileTabManager.ResolveAvatar(prof.avatarId)
+                ?? AvatarSpriteCatalog.ResolveAvatar(prof.avatarId);
+            RefreshRenderedMessageAvatars();
+        }
+    }
+
+    private void RefreshRenderedMessageAvatars()
+    {
+        Sprite friendSp = ResolveFriendAvatarSprite(_selectedFriendId);
+        for (int i = 0; i < _messageObjects.Count; i++)
+        {
+            if (_messageObjects[i] == null) continue;
+            var item = _messageObjects[i].GetComponent<ChatMessageItem>();
+            item?.RefreshAvatars(_myAvatarSprite, friendSp);
         }
     }
 
@@ -254,6 +301,12 @@ public class ChatManager : MonoBehaviour
             conv.unreadCount = 0;
             itemView.UpdateDisplay(conv.friendUsername, conv.isOnline, conv.status, conv.latestMessageText, 0);
         }
+
+        _polishUI?.SetActiveFriendHeader(
+            conv.friendUsername,
+            conv.isOnline,
+            conv.status,
+            ResolveFriendAvatarSprite(conv.friendPlayerId));
 
         StartCoroutine(FetchMessages(conv.friendPlayerId));
         StartCoroutine(MarkConversationAsRead(conv.friendPlayerId));
@@ -300,16 +353,42 @@ public class ChatManager : MonoBehaviour
 
     void SpawnMessageBubble(DirectChatMessageDto msg)
     {
-        if (chatMessageItemPrefab == null || messageContainer == null) return;
+        if (chatMessageItemPrefab == null || messageContainer == null || msg == null) return;
+
+        // Insert centered ZZZ-style timestamp pill whenever gap >= 15 minutes or first message
+        if (_polishUI != null && DateTime.TryParse(msg.createdAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out var utc))
+        {
+            if (!_lastRenderedMsgTimeUtc.HasValue || (utc - _lastRenderedMsgTimeUtc.Value).TotalMinutes >= 15.0)
+            {
+                var local = utc.ToLocalTime();
+                string stamp = local.Date == DateTime.Today
+                    ? $"Today {local:HH:mm}"
+                    : local.ToString("dd/MM/yyyy HH:mm");
+                var divObj = _polishUI.SpawnTimestampDivider(messageContainer, stamp);
+                if (divObj != null) _messageObjects.Add(divObj);
+            }
+            _lastRenderedMsgTimeUtc = utc;
+        }
 
         var obj  = Instantiate(chatMessageItemPrefab, messageContainer);
         var item = obj.GetComponent<ChatMessageItem>();
-        item?.Setup(msg);
+        item?.Setup(msg, _myAvatarSprite, ResolveFriendAvatarSprite(_selectedFriendId));
         _messageObjects.Add(obj);
+    }
+
+    private Sprite ResolveFriendAvatarSprite(string friendPlayerId)
+    {
+        if (string.IsNullOrEmpty(friendPlayerId)) return null;
+        if (_listItemViews.TryGetValue(friendPlayerId, out var view) && view != null && view.CurrentAvatarSprite != null)
+            return view.CurrentAvatarSprite;
+        if (AvatarSpriteCatalog.TryGetCachedFriendAvatar(friendPlayerId, out int avatarId))
+            return ProfileTabManager.ResolveAvatar(avatarId) ?? AvatarSpriteCatalog.ResolveAvatar(avatarId);
+        return null;
     }
 
     void ClearMessages()
     {
+        _lastRenderedMsgTimeUtc = null;
         foreach (var obj in _messageObjects)
             if (obj != null) Destroy(obj);
         _messageObjects.Clear();
@@ -479,6 +558,15 @@ public class ChatManager : MonoBehaviour
             {
                 itemView.UpdateDisplay(conv.friendUsername, conv.isOnline, conv.status, conv.latestMessageText, conv.unreadCount);
             }
+
+            if (pres.playerId == _selectedFriendId)
+            {
+                _polishUI?.SetActiveFriendHeader(
+                    conv.friendUsername,
+                    conv.isOnline,
+                    conv.status,
+                    ResolveFriendAvatarSprite(conv.friendPlayerId));
+            }
         }
     }
 
@@ -507,5 +595,11 @@ public class ChatManager : MonoBehaviour
     private class FriendAvatarListWrapper
     {
         public FriendAvatarEntry[] friends;
+    }
+
+    [System.Serializable]
+    private class SelfAvatarProfileDto
+    {
+        public int avatarId;
     }
 }
