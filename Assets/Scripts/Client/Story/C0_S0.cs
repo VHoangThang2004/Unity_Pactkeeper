@@ -32,6 +32,8 @@ public class C0_S0 : MonoBehaviour
     private struct IntroSlide
     {
         public string SlideId;
+        public string SheetResourcePath;
+        public float FrameRate;
         public string Speaker;
         public string Text;
         public Color FallbackTint;
@@ -43,11 +45,14 @@ public class C0_S0 : MonoBehaviour
     private bool _waitingForClick = false;
     private bool _isTypingSlide = false;
     private Coroutine _slideTypeRoutine;
+    private Coroutine _slideAnimRoutine;
+    private Coroutine _slideFadeRoutine;
     private bool _isSubmitting = false;
     private bool _slidesStarted = false;
     private bool _isFinishing = false;
 
-    private Image _backdropImage;
+    private UnityEngine.UI.Image _backdropImage;
+    private UnityEngine.UI.Image _backdropPreviousImage;
     private GameObject _stageGo;
     private TMP_Text _placeholderBadgeText;
     private TMP_Text _speakerText;
@@ -100,6 +105,8 @@ public class C0_S0 : MonoBehaviour
             new IntroSlide
             {
                 SlideId = "bg_c0_ambush",
+                SheetResourcePath = "StorySlides/sheet_c0_ambush",
+                FrameRate = 8f,
                 Speaker = "THE AMBUSH",
                 Text = "An endless war between two factions has bled the realm dry. Caught in a merciless ambush, over half of your squad lies fallen - yet you refuse to retreat.",
                 FallbackTint = new Color(0.14f, 0.07f, 0.08f, 1f),
@@ -108,6 +115,8 @@ public class C0_S0 : MonoBehaviour
             new IntroSlide
             {
                 SlideId = "bg_c0_heavenly_eye",
+                SheetResourcePath = "StorySlides/sheet_c0_heavenly_eye",
+                FrameRate = 10f,
                 Speaker = "THE HEAVENLY EYE",
                 Text = "At the brink of death, the sky splits open. The Heavenly Eye gazes down, offering a forbidden contract: power to halt time at the edge of fate, in exchange for an oath to end this war.",
                 FallbackTint = new Color(0.08f, 0.11f, 0.20f, 1f),
@@ -116,6 +125,8 @@ public class C0_S0 : MonoBehaviour
             new IntroSlide
             {
                 SlideId = "bg_c0_pactkeeper_awaken",
+                SheetResourcePath = "StorySlides/sheet_c0_pactkeeper_awaken",
+                FrameRate = 8f,
                 Speaker = "THE PACTKEEPER",
                 Text = "\"I accept the Pact. If my blade cannot save them, my command will.\" Your consciousness rises above the battlefield, seeing every movement frozen in time.",
                 FallbackTint = new Color(0.12f, 0.09f, 0.18f, 1f),
@@ -124,6 +135,8 @@ public class C0_S0 : MonoBehaviour
             new IntroSlide
             {
                 SlideId = "bg_c0_reinhardt_briefing",
+                SheetResourcePath = "StorySlides/sheet_c0_reinhardt_briefing",
+                FrameRate = 9f,
                 Speaker = "COMMANDER REINHARDT",
                 Text = "\"Commander! You are still standing. Before the enemy vanguard arrives, head to the training yard so we can test your command on the dummies first.\"",
                 FallbackTint = new Color(0.10f, 0.14f, 0.12f, 1f),
@@ -253,20 +266,72 @@ public class C0_S0 : MonoBehaviour
 
     private void RenderSlide(IntroSlide slide, int index, int total)
     {
-        Sprite loaded = slide.OverrideSprite;
-        if (loaded == null && !string.IsNullOrEmpty(slide.SlideId))
-            loaded = Resources.Load<Sprite>($"StorySlides/{slide.SlideId}");
+        if (_slideAnimRoutine != null)
+        {
+            StopCoroutine(_slideAnimRoutine);
+            _slideAnimRoutine = null;
+        }
+        if (_slideFadeRoutine != null)
+        {
+            StopCoroutine(_slideFadeRoutine);
+            _slideFadeRoutine = null;
+        }
+
+        // Load multi-frame animated sprite sheet first (Resources/StorySlides/sheet_c0_*),
+        // falling back cleanly to the serialized OverrideSprite or static Resources sprite.
+        Sprite[] frames = LoadSortedSpriteSheetFrames(slide.SheetResourcePath);
+        Sprite firstFrame = (frames != null && frames.Length > 0)
+            ? frames[0]
+            : slide.OverrideSprite;
+
+        if (firstFrame == null && !string.IsNullOrEmpty(slide.SlideId))
+            firstFrame = Resources.Load<Sprite>($"StorySlides/{slide.SlideId}");
 
         if (_backdropImage != null)
         {
-            _backdropImage.sprite = loaded;
-            _backdropImage.color = loaded != null ? Color.white : slide.FallbackTint;
+            // Snapshot outgoing frame onto _backdropPreviousImage for a smooth cinematic crossfade
+            bool canCrossfade = _backdropPreviousImage != null && _backdropImage.sprite != null && index > 0;
+            if (canCrossfade)
+            {
+                _backdropPreviousImage.sprite = _backdropImage.sprite;
+                _backdropPreviousImage.color = Color.white;
+                _backdropPreviousImage.rectTransform.localScale = _backdropImage.rectTransform.localScale;
+                _backdropPreviousImage.gameObject.SetActive(true);
+            }
+            else if (_backdropPreviousImage != null)
+            {
+                _backdropPreviousImage.gameObject.SetActive(false);
+            }
+
+            _backdropImage.sprite = firstFrame;
+            _backdropImage.rectTransform.localScale = Vector3.one;
+
+            Color targetCol = firstFrame != null ? Color.white : slide.FallbackTint;
+            if (canCrossfade)
+            {
+                _backdropImage.color = new Color(targetCol.r, targetCol.g, targetCol.b, 0f);
+                _slideFadeRoutine = StartCoroutine(CrossfadeSlideRoutine(targetCol, 0.35f));
+            }
+            else
+            {
+                _backdropImage.color = targetCol;
+            }
+
+            if (frames != null && frames.Length > 1)
+            {
+                float fps = slide.FrameRate > 0f ? slide.FrameRate : 8f;
+                _slideAnimRoutine = StartCoroutine(PlaySpriteSheetLoopRoutine(frames, fps));
+            }
+            else if (firstFrame != null)
+            {
+                _slideAnimRoutine = StartCoroutine(PlaySubtleZoomRoutine());
+            }
         }
 
         if (_placeholderBadgeText != null)
         {
-            _placeholderBadgeText.gameObject.SetActive(loaded == null);
-            if (loaded == null)
+            _placeholderBadgeText.gameObject.SetActive(firstFrame == null);
+            if (firstFrame == null)
                 _placeholderBadgeText.text = $"[ Story Illustration: {slide.SlideId} ]";
         }
 
@@ -284,6 +349,85 @@ public class C0_S0 : MonoBehaviour
         {
             _stepCounterText.text = $"Click to continue ({index + 1}/{total}) >>";
         }
+    }
+
+    private static Sprite[] LoadSortedSpriteSheetFrames(string resourcePath)
+    {
+        if (string.IsNullOrEmpty(resourcePath))
+            return null;
+
+        Sprite[] raw = Resources.LoadAll<Sprite>(resourcePath);
+        if (raw == null || raw.Length == 0)
+            return null;
+
+        System.Array.Sort(raw, (a, b) => ExtractTrailingFrameIndex(a != null ? a.name : string.Empty)
+            .CompareTo(ExtractTrailingFrameIndex(b != null ? b.name : string.Empty)));
+        return raw;
+    }
+
+    private static int ExtractTrailingFrameIndex(string spriteName)
+    {
+        if (string.IsNullOrEmpty(spriteName)) return 0;
+        int sep = spriteName.LastIndexOf('_');
+        if (sep >= 0 && sep + 1 < spriteName.Length && int.TryParse(spriteName.Substring(sep + 1), out int idx))
+            return idx;
+        return 0;
+    }
+
+    private IEnumerator CrossfadeSlideRoutine(Color targetCol, float duration)
+    {
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float t = Mathf.Clamp01(elapsed / duration);
+            float smooth = t * t * (3f - 2f * t);
+            if (_backdropImage != null)
+                _backdropImage.color = new Color(targetCol.r, targetCol.g, targetCol.b, smooth);
+            if (_backdropPreviousImage != null)
+                _backdropPreviousImage.color = new Color(1f, 1f, 1f, 1f - smooth);
+            yield return null;
+        }
+
+        if (_backdropImage != null)
+            _backdropImage.color = targetCol;
+        if (_backdropPreviousImage != null)
+            _backdropPreviousImage.gameObject.SetActive(false);
+        _slideFadeRoutine = null;
+    }
+
+    private IEnumerator PlaySpriteSheetLoopRoutine(Sprite[] frames, float fps)
+    {
+        float frameInterval = 1f / Mathf.Max(1f, fps);
+        float timer = 0f;
+        int frameIdx = 0;
+
+        // Keep exact 1.0 integer scale so 320x180 Point-filtered pixel art never shimmers ("mixels")!
+        if (_backdropImage != null)
+            _backdropImage.rectTransform.localScale = Vector3.one;
+
+        while (true)
+        {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            timer += dt;
+
+            if (timer >= frameInterval)
+            {
+                timer -= frameInterval;
+                frameIdx = (frameIdx + 1) % frames.Length;
+                if (_backdropImage != null && frames[frameIdx] != null)
+                    _backdropImage.sprite = frames[frameIdx];
+            }
+
+            yield return null;
+        }
+    }
+
+    private IEnumerator PlaySubtleZoomRoutine()
+    {
+        if (_backdropImage != null)
+            _backdropImage.rectTransform.localScale = Vector3.one;
+        yield break;
     }
 
     private IEnumerator PlaySlideTypewriterRoutine(string fullText, int index, int total)
@@ -423,10 +567,10 @@ public class C0_S0 : MonoBehaviour
                 child.gameObject.SetActive(false);
         }
 
-        // Root full-screen stage
+        // Root full-screen stage (dark letterbox backing + RectMask2D clip for smooth cinematic zoom)
         if (_stageGo != null)
             Destroy(_stageGo);
-        var stageGo = new GameObject("C0_S0_VisualNovelStage", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        var stageGo = new GameObject("C0_S0_VisualNovelStage", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.RectMask2D));
         _stageGo = stageGo;
         stageGo.transform.SetParent(canvas.transform, false);
         var stageRt = stageGo.GetComponent<RectTransform>();
@@ -435,9 +579,34 @@ public class C0_S0 : MonoBehaviour
         stageRt.offsetMin = Vector2.zero;
         stageRt.offsetMax = Vector2.zero;
 
-        _backdropImage = stageGo.GetComponent<Image>();
+        var stageBg = stageGo.GetComponent<UnityEngine.UI.Image>();
+        stageBg.color = new Color(0.06f, 0.05f, 0.08f, 1f);
+
+        // Outgoing crossfade layer
+        var prevGo = new GameObject("BackdropPrevious", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+        prevGo.transform.SetParent(stageGo.transform, false);
+        var prevRt = prevGo.GetComponent<RectTransform>();
+        prevRt.anchorMin = Vector2.zero;
+        prevRt.anchorMax = Vector2.one;
+        prevRt.offsetMin = Vector2.zero;
+        prevRt.offsetMax = Vector2.zero;
+        _backdropPreviousImage = prevGo.GetComponent<UnityEngine.UI.Image>();
+        _backdropPreviousImage.preserveAspect = false;
+        _backdropPreviousImage.raycastTarget = false;
+        prevGo.SetActive(false);
+
+        // Active animated sprite-sheet backdrop layer
+        var curGo = new GameObject("BackdropCurrent", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+        curGo.transform.SetParent(stageGo.transform, false);
+        var curRt = curGo.GetComponent<RectTransform>();
+        curRt.anchorMin = Vector2.zero;
+        curRt.anchorMax = Vector2.one;
+        curRt.offsetMin = Vector2.zero;
+        curRt.offsetMax = Vector2.zero;
+        _backdropImage = curGo.GetComponent<UnityEngine.UI.Image>();
         _backdropImage.color = new Color(0.1f, 0.08f, 0.14f, 1f);
         _backdropImage.preserveAspect = false;
+        _backdropImage.raycastTarget = false;
 
         // Subtle placeholder badge when artwork asset isn't imported yet
         var badgeGo = new GameObject("ArtPlaceholderBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
@@ -453,66 +622,111 @@ public class C0_S0 : MonoBehaviour
         _placeholderBadgeText.color = new Color(0.85f, 0.78f, 0.60f, 0.45f);
         _placeholderBadgeText.raycastTarget = false;
 
-        // Bottom Dialogue Panel
-        var boxGo = new GameObject("DialogueBox", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        // Bottom Dialogue Panel — bespoke 16-bit dark-fantasy forged-iron & gold sprite frame + floating Speaker Plaque
+        Sprite dialogueBoxSprite   = Resources.Load<Sprite>("StorySlides/UI_Story_DialogueBox");
+        Sprite speakerPlaqueSprite = Resources.Load<Sprite>("StorySlides/UI_Story_SpeakerPlaque");
+
+        var boxGo = new GameObject("DialogueBox", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
         boxGo.transform.SetParent(stageGo.transform, false);
         var boxRt = boxGo.GetComponent<RectTransform>();
-        boxRt.anchorMin = new Vector2(0.06f, 0.05f);
-        boxRt.anchorMax = new Vector2(0.94f, 0.34f);
+        boxRt.anchorMin = new Vector2(0.06f, 0.035f);
+        boxRt.anchorMax = new Vector2(0.94f, 0.295f);
         boxRt.offsetMin = Vector2.zero;
         boxRt.offsetMax = Vector2.zero;
 
-        var boxImg = boxGo.GetComponent<Image>();
-        boxImg.color = new Color(0.04f, 0.04f, 0.07f, 0.90f);
+        var boxImg = boxGo.GetComponent<UnityEngine.UI.Image>();
+        if (dialogueBoxSprite != null)
+        {
+            boxImg.sprite = dialogueBoxSprite;
+            boxImg.type = UnityEngine.UI.Image.Type.Sliced;
+            boxImg.pixelsPerUnitMultiplier = 0.55f;
+            boxImg.color = Color.white;
+        }
+        else
+        {
+            boxImg.color = new Color(0.08f, 0.06f, 0.05f, 0.92f);
+        }
 
-        // Speaker Header
+        // Speaker Nameplate Plaque resting cleanly on the top-left rim of the Dialogue Box
+        var plaqueGo = new GameObject("SpeakerPlaque", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+        plaqueGo.transform.SetParent(boxGo.transform, false);
+        var plaqueRt = plaqueGo.GetComponent<RectTransform>();
+        plaqueRt.anchorMin = new Vector2(0f, 1f);
+        plaqueRt.anchorMax = new Vector2(0f, 1f);
+        plaqueRt.pivot = new Vector2(0f, 0.5f);
+        plaqueRt.anchoredPosition = new Vector2(52f, 2f);
+        plaqueRt.sizeDelta = new Vector2(468f, 64f);
+        var plaqueImg = plaqueGo.GetComponent<UnityEngine.UI.Image>();
+        if (speakerPlaqueSprite != null)
+        {
+            plaqueImg.sprite = speakerPlaqueSprite;
+            plaqueImg.type = UnityEngine.UI.Image.Type.Sliced;
+            plaqueImg.pixelsPerUnitMultiplier = 0.72f;
+            plaqueImg.color = Color.white;
+        }
+        else
+        {
+            plaqueImg.color = new Color(0.22f, 0.09f, 0.09f, 0.96f);
+        }
+        plaqueImg.raycastTarget = false;
+
+        // Speaker Header centered cleanly inside the ornate Speaker Plaque
         var speakerGo = new GameObject("SpeakerText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
-        speakerGo.transform.SetParent(boxGo.transform, false);
+        speakerGo.transform.SetParent(plaqueGo.transform, false);
         var speakerRt = speakerGo.GetComponent<RectTransform>();
-        speakerRt.anchorMin = new Vector2(0.04f, 0.72f);
-        speakerRt.anchorMax = new Vector2(0.75f, 0.94f);
-        speakerRt.offsetMin = Vector2.zero;
-        speakerRt.offsetMax = Vector2.zero;
+        speakerRt.anchorMin = Vector2.zero;
+        speakerRt.anchorMax = Vector2.one;
+        speakerRt.offsetMin = new Vector2(44f, 6f);
+        speakerRt.offsetMax = new Vector2(-44f, -6f);
 
         _speakerText = speakerGo.GetComponent<TextMeshProUGUI>();
         if (sharedFont != null) _speakerText.font = sharedFont;
-        _speakerText.fontSize = 30f;
+        _speakerText.fontSize = 24f;
         _speakerText.fontStyle = FontStyles.Bold;
-        _speakerText.alignment = TextAlignmentOptions.BottomLeft;
-        _speakerText.color = new Color(0.96f, 0.80f, 0.42f, 1f);
+        _speakerText.alignment = TextAlignmentOptions.Center;
+        _speakerText.color = new Color32(0xFF, 0xE2, 0x86, 0xFF);
+        _speakerText.textWrappingMode = TextWrappingModes.NoWrap;
         _speakerText.raycastTarget = false;
+        var spShadow = speakerGo.AddComponent<UnityEngine.UI.Shadow>();
+        spShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+        spShadow.effectDistance = new Vector2(1.5f, -1.5f);
 
-        // Body Dialogue Text
+        // Body Dialogue Text padded cleanly inside the forged iron & gold frame
         var bodyGo = new GameObject("DialogueText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
         bodyGo.transform.SetParent(boxGo.transform, false);
         var bodyRt = bodyGo.GetComponent<RectTransform>();
-        bodyRt.anchorMin = new Vector2(0.04f, 0.20f);
-        bodyRt.anchorMax = new Vector2(0.96f, 0.68f);
-        bodyRt.offsetMin = Vector2.zero;
-        bodyRt.offsetMax = Vector2.zero;
+        bodyRt.anchorMin = Vector2.zero;
+        bodyRt.anchorMax = Vector2.one;
+        bodyRt.offsetMin = new Vector2(62f, 52f);
+        bodyRt.offsetMax = new Vector2(-62f, -48f);
 
         _dialogueText = bodyGo.GetComponent<TextMeshProUGUI>();
         if (sharedFont != null) _dialogueText.font = sharedFont;
-        _dialogueText.fontSize = 28f;
+        _dialogueText.fontSize = 27f;
         _dialogueText.alignment = TextAlignmentOptions.TopLeft;
-        _dialogueText.color = new Color(0.94f, 0.94f, 0.96f, 1f);
+        _dialogueText.color = new Color32(0xF6, 0xEC, 0xD8, 0xFF);
         _dialogueText.textWrappingMode = TextWrappingModes.Normal;
         _dialogueText.raycastTarget = false;
+        var bodyShadow = bodyGo.AddComponent<UnityEngine.UI.Shadow>();
+        bodyShadow.effectColor = new Color(0f, 0f, 0f, 0.72f);
+        bodyShadow.effectDistance = new Vector2(1.2f, -1.2f);
 
-        // Step prompt (bottom-right)
+        // Step prompt (bottom-right inside the ornate frame)
         var stepGo = new GameObject("StepPromptText", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
         stepGo.transform.SetParent(boxGo.transform, false);
         var stepRt = stepGo.GetComponent<RectTransform>();
-        stepRt.anchorMin = new Vector2(0.60f, 0.05f);
-        stepRt.anchorMax = new Vector2(0.96f, 0.20f);
-        stepRt.offsetMin = Vector2.zero;
-        stepRt.offsetMax = Vector2.zero;
+        stepRt.anchorMin = new Vector2(0.55f, 0f);
+        stepRt.anchorMax = new Vector2(1f, 0f);
+        stepRt.pivot = new Vector2(1f, 0f);
+        stepRt.offsetMin = new Vector2(0f, 28f);
+        stepRt.offsetMax = new Vector2(-60f, 60f);
 
         _stepCounterText = stepGo.GetComponent<TextMeshProUGUI>();
         if (sharedFont != null) _stepCounterText.font = sharedFont;
-        _stepCounterText.fontSize = 22f;
+        _stepCounterText.fontSize = 20f;
+        _stepCounterText.fontStyle = FontStyles.Bold;
         _stepCounterText.alignment = TextAlignmentOptions.BottomRight;
-        _stepCounterText.color = new Color(0.80f, 0.75f, 0.62f, 0.85f);
+        _stepCounterText.color = new Color32(0xE8, 0xC6, 0x76, 0xEB);
         _stepCounterText.raycastTarget = false;
 
         // Full-screen Click-to-Advance invisible button
