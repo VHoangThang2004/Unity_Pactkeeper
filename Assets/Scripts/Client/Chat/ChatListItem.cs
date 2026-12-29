@@ -44,8 +44,16 @@ public class ChatListItem : MonoBehaviour
         if (_cachedActiveSprite == null) _cachedActiveSprite = Resources.Load<Sprite>(RowActiveSpritePath);
         if (_cachedIdleSprite == null)   _cachedIdleSprite   = Resources.Load<Sprite>(RowIdleSpritePath);
 
-        var le = GetComponent<UnityEngine.UI.LayoutElement>();
-        if (le == null) le = gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+        // If ChatListItem.prefab was baked via SocialUIAssetBaker (it already carries a LayoutElement),
+        // respect all Prefab Inspector layout edits instead of overriding RectTransforms at runtime!
+        var existingLe = GetComponent<UnityEngine.UI.LayoutElement>();
+        if (existingLe != null)
+        {
+            _layoutPolished = true;
+            return;
+        }
+
+        var le = gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
         le.minHeight = 94f;
         le.preferredHeight = 94f;
         le.flexibleHeight = 0f;

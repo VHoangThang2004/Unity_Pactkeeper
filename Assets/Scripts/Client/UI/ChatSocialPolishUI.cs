@@ -44,7 +44,22 @@ public sealed class ChatSocialPolishUI : MonoBehaviour
 
         _font = ResolveFont();
 
-        // 1. Keep Back button cleanly tucked at top-left without overlapping LeftPanel's stone corner
+        // If 14_Chat.unity was baked via Tools -> Pactkeeper -> Apply Friend & Chat UI To Assets,
+        // bind directly to the native Scene GameObjects and never override Inspector/Scene View edits!
+        Transform bakedHeader = chatPanelRoot.Find("RightPanel/ActiveFriendHeader");
+        if (bakedHeader != null)
+        {
+            _headerRoot       = bakedHeader.gameObject;
+            _headerAvatarImg  = bakedHeader.Find("HeaderAvatarFrame/HeaderAvatar")?.GetComponent<UnityEngine.UI.Image>();
+            _headerNameText   = bakedHeader.Find("HeaderFriendName")?.GetComponent<TextMeshProUGUI>();
+            _headerStatusDot  = bakedHeader.Find("HeaderStatusDot")?.GetComponent<UnityEngine.UI.Image>();
+            _headerStatusText = bakedHeader.Find("HeaderStatusText")?.GetComponent<TextMeshProUGUI>();
+            if (_headerStatusDot != null && _headerStatusDot.sprite == null)
+                _headerStatusDot.sprite = GetOrCreateCircleDotSprite();
+            return;
+        }
+
+        // Fallback (before baking): build cleanly at runtime
         if (backButton != null && backButton.transform is RectTransform backRt)
         {
             backRt.anchorMin = new Vector2(0f, 1f);

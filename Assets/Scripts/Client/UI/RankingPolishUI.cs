@@ -13,12 +13,13 @@ public class RankingPolishUI : MonoBehaviour
 {
     private const string WideLeaderboardFramePath = "UI/Ranking/UI_Leaderboard_Frame_Wide";
 
-    // Exact LeaderboardEntryCard local X centers (card width = 917.2px)
-    private const float ColNoX    = 43.6f;
-    private const float ColNameX  = 208.0f;
-    private const float ColLevelX = 405.1f;
-    private const float ColRankX  = 620.0f;
-    private const float ColScoreX = 865.9f;
+    // Exact LeaderboardEntryCard local X centers (card width = 917.2px) + uniform fit scale inside the complete 4-sided parchment window
+    private const float RowFitScale = 0.95f;
+    private const float ColNoX      = 43.6f;
+    private const float ColNameX    = 208.0f;
+    private const float ColLevelX   = 405.1f;
+    private const float ColRankX    = 620.0f;
+    private const float ColScoreX   = 865.9f;
 
     private static readonly Color32 HeaderInkColor   = new Color32(0x2B, 0x19, 0x0E, 0xFF);
     private static readonly Color32 WarmCreamColor   = new Color32(0xFF, 0xF3, 0xD6, 0xFF);
@@ -92,14 +93,14 @@ public class RankingPolishUI : MonoBehaviour
         var leftPanelRt = scrollRect.transform.parent as RectTransform;
         if (leftPanelRt == null) return;
 
-        // 1. Widen LeftPanel cleanly (1060 -> 1108px, x: 14..1122 on 1920x1080, leaving crisp gap before RightPanel at x=1137)
+        // 1. Widen LeftPanel cleanly (1116px, x: 12..1128 on 1920x1080, leaving crisp gap before RightPanel at x=1137)
         leftPanelRt.anchorMin = Vector2.zero;
         leftPanelRt.anchorMax = Vector2.one;
         leftPanelRt.pivot = new Vector2(0.5f, 0.5f);
-        leftPanelRt.offsetMin = new Vector2(14f, 0f);
-        leftPanelRt.offsetMax = new Vector2(-798f, -101.76f);
+        leftPanelRt.offsetMin = new Vector2(12f, 0f);
+        leftPanelRt.offsetMax = new Vector2(-792f, -101.76f);
 
-        // 2. Swap Frame to non-stretched widened pixel-art sprite (560x452, clean parchment header strip)
+        // 2. Swap Frame to complete 4-sided pixel-art parchment & wood/iron Leaderboard frame (560x452)
         Transform frameTf = leftPanelRt.Find("Frame");
         if (frameTf is RectTransform frameRt)
         {
@@ -120,38 +121,47 @@ public class RankingPolishUI : MonoBehaviour
             }
         }
 
-        // 3. Keep dark Background1 strictly tucked inside the wooden pillars (never peeking outside)
+        // 3. UI_Leaderboard_Frame_Wide now has a complete 4-sided frame + continuous aged parchment interior,
+        //    so disable legacy Background1 completely!
         Transform bg1Tf = leftPanelRt.Find("Background1");
-        if (bg1Tf is RectTransform bg1Rt)
-        {
-            bg1Rt.anchorMin = Vector2.zero;
-            bg1Rt.anchorMax = Vector2.one;
-            bg1Rt.pivot = new Vector2(0.5f, 0.5f);
-            bg1Rt.offsetMin = new Vector2(52f, 46f);
-            bg1Rt.offsetMax = new Vector2(-52f, -198f);
-        }
+        if (bg1Tf != null)
+            bg1Tf.gameObject.SetActive(false);
 
-        // 4. Seat LeaderboardScrollView cleanly inside the widened recessed window (left=76, right=70 -> 962px wide;
-        //    holds 917.2px rows + 20px scrollbar with ~22px dark recess padding inside both wooden pillars!)
-        const float scrollLeftInset = 76f;
-        const float scrollRightInset = 70f;
+        if (frameTf != null)
+            frameTf.SetSiblingIndex(0);
+
+        // 4. Seat LeaderboardScrollView strictly INSIDE the continuous parchment opening (x=49..510, y=92..405 of 560x452)
+        //    with clean symmetrical margins on ALL 4 sides (left=108, right=108, bottom=108 above bottom frame, top=205 below ink divider)!
+        const float scrollLeftInset   = 108f;
+        const float scrollRightInset  = 108f;
+        const float scrollBottomInset = 108f;
+        const float scrollTopInset    = 205f;
         var scrollRt = scrollRect.transform as RectTransform;
         if (scrollRt != null)
         {
+            scrollRt.SetSiblingIndex(1);
             scrollRt.anchorMin = Vector2.zero;
             scrollRt.anchorMax = Vector2.one;
             scrollRt.pivot = new Vector2(0.5f, 0.5f);
-            scrollRt.offsetMin = new Vector2(scrollLeftInset, 48f);
-            scrollRt.offsetMax = new Vector2(-scrollRightInset, -200f);
+            scrollRt.offsetMin = new Vector2(scrollLeftInset, scrollBottomInset);
+            scrollRt.offsetMax = new Vector2(-scrollRightInset, -scrollTopInset);
+
+            var scrollBg = scrollRt.GetComponent<UnityEngine.UI.Image>();
+            if (scrollBg != null) scrollBg.color = Color.clear;
         }
 
-        // Keep Viewport slightly inset from the right scrollbar so rows never touch or clip into the scrollbar
+        // Viewport inset cleanly away from right scrollbar (width = 900 - 26 = 874px; fits 917.2 * 0.95 = 871.3px cards with zero clipping!)
         if (scrollRect.viewport != null)
         {
             scrollRect.viewport.anchorMin = Vector2.zero;
             scrollRect.viewport.anchorMax = Vector2.one;
             scrollRect.viewport.offsetMin = Vector2.zero;
-            scrollRect.viewport.offsetMax = new Vector2(-28f, 0f);
+            scrollRect.viewport.offsetMax = new Vector2(-26f, 0f);
+        }
+
+        if (scrollRect.content != null)
+        {
+            scrollRect.content.localScale = new Vector3(RowFitScale, RowFitScale, 1f);
         }
 
         if (scrollRect.verticalScrollbar != null && scrollRect.verticalScrollbar.transform is RectTransform sbRt)
@@ -159,12 +169,12 @@ public class RankingPolishUI : MonoBehaviour
             sbRt.anchorMin = new Vector2(1f, 0f);
             sbRt.anchorMax = new Vector2(1f, 1f);
             sbRt.pivot = new Vector2(1f, 0.5f);
-            sbRt.anchoredPosition = new Vector2(-2f, 0f);
-            sbRt.sizeDelta = new Vector2(20f, -8f);
+            sbRt.anchoredPosition = new Vector2(-1f, 0f);
+            sbRt.sizeDelta = new Vector2(18f, -6f);
         }
 
         // 5. Build 5 dynamic TMP column headers ("No", "Name", "Level", "Rank", "Score") sharing the exact
-        //    left origin (76px) as Viewport so every header aligns pixel-for-pixel with every row below!
+        //    left origin (108px) & 0.95x horizontal mapping as Viewport rows, seated cleanly above the ink divider line!
         if (leftPanelRt.Find("LeaderboardColumnHeaders") == null)
         {
             var headerBar = new GameObject("LeaderboardColumnHeaders", typeof(RectTransform));
@@ -175,9 +185,8 @@ public class RankingPolishUI : MonoBehaviour
             hbRt.anchorMin = new Vector2(0f, 1f);
             hbRt.anchorMax = new Vector2(1f, 1f);
             hbRt.pivot = new Vector2(0f, 1f);
-            // Matches parchment strip center (y=124..186 from top of 978px frame) & scrollLeftInset (76px)
-            hbRt.offsetMin = new Vector2(scrollLeftInset, -184f);
-            hbRt.offsetMax = new Vector2(-scrollRightInset, -124f);
+            hbRt.offsetMin = new Vector2(scrollLeftInset, -192f);
+            hbRt.offsetMax = new Vector2(-scrollRightInset, -120f);
             hbRt.localScale = Vector3.one;
 
             TMP_FontAsset font = TMP_Settings.defaultFontAsset;
@@ -187,11 +196,11 @@ public class RankingPolishUI : MonoBehaviour
                 if (anyTmp != null) font = anyTmp.font;
             }
 
-            CreateColumnHeaderLabel(headerBar.transform, "Header_No",    "No",    ColNoX,    84f,  font);
-            CreateColumnHeaderLabel(headerBar.transform, "Header_Name",  "Name",  ColNameX,  250f, font);
-            CreateColumnHeaderLabel(headerBar.transform, "Header_Level", "Level", ColLevelX, 110f, font);
-            CreateColumnHeaderLabel(headerBar.transform, "Header_Rank",  "Rank",  ColRankX,  240f, font);
-            CreateColumnHeaderLabel(headerBar.transform, "Header_Score", "Score", ColScoreX, 130f, font);
+            CreateColumnHeaderLabel(headerBar.transform, "Header_No",    "No",    ColNoX    * RowFitScale, 80f,  font);
+            CreateColumnHeaderLabel(headerBar.transform, "Header_Name",  "Name",  ColNameX  * RowFitScale, 240f, font);
+            CreateColumnHeaderLabel(headerBar.transform, "Header_Level", "Level", ColLevelX * RowFitScale, 106f, font);
+            CreateColumnHeaderLabel(headerBar.transform, "Header_Rank",  "Rank",  ColRankX  * RowFitScale, 228f, font);
+            CreateColumnHeaderLabel(headerBar.transform, "Header_Score", "Score", ColScoreX * RowFitScale, 124f, font);
         }
 
         Canvas.ForceUpdateCanvases();
@@ -268,9 +277,9 @@ public class RankingPolishUI : MonoBehaviour
                 crt.anchorMin = new Vector2(0f, 1f);
                 crt.anchorMax = new Vector2(0f, 1f);
                 crt.pivot     = new Vector2(0f, 1f);
-                crt.anchoredPosition = new Vector2(0f, -5f);
+                crt.anchoredPosition = new Vector2(0f, -5f * RowFitScale);
                 crt.sizeDelta = Vector2.zero;
-                crt.localScale = Vector3.one;
+                crt.localScale = new Vector3(RowFitScale, RowFitScale, 1f);
             }
             _stickyCardInstance = cardObj.GetComponent<LeaderboardEntryCard>();
         }
@@ -283,8 +292,8 @@ public class RankingPolishUI : MonoBehaviour
     {
         if (_stickyFooterRect == null) return;
 
-        // Exact height of LeaderboardEntryCard's Background sprite (67px) — zero excess gap!
-        const float rowHeight = 67f;
+        // Exact scaled height of LeaderboardEntryCard's Background sprite (67px * RowFitScale) — zero excess gap!
+        const float rowHeight = 67f * RowFitScale;
 
         if (dockAtTop)
         {

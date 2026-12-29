@@ -196,6 +196,17 @@ public class ChatMessageItem : MonoBehaviour
         if (_styled) return;
         _styled = true;
 
+        // If ChatMessageItem.prefab was baked via SocialUIAssetBaker, bind directly to the native prefab avatar frames
+        // (zero duplicate GameObjects created at runtime and zero Inspector overrides!)
+        Transform bakedMyAvatar = playerBubble != null ? playerBubble.transform.Find("MyAvatarFrame/AvatarIcon") : null;
+        Transform bakedFriendAvatar = friendBubble != null ? friendBubble.transform.Find("FriendAvatarFrame/AvatarIcon") : null;
+        if (bakedMyAvatar != null && bakedFriendAvatar != null)
+        {
+            _playerAvatarImg = bakedMyAvatar.GetComponent<UnityEngine.UI.Image>();
+            _friendAvatarImg = bakedFriendAvatar.GetComponent<UnityEngine.UI.Image>();
+            return;
+        }
+
         TMP_FontAsset font = TMP_Settings.defaultFontAsset;
 
         // Disable legacy VerticalLayoutGroup/ContentSizeFitter on PlayerBubble & FriendBubble

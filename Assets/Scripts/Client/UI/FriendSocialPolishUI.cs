@@ -13,6 +13,7 @@ public sealed class FriendSocialPolishUI : MonoBehaviour
 {
     public enum CardKind { Friend, Request, Search }
 
+    private const string FriendFramePath  = "UI/SocialKit/UI_Social_FriendFrame";
     private const string PanelWellPath    = "UI/SocialKit/UI_Social_PanelWell";
     private const string NavActivePath    = "UI/SocialKit/UI_Social_NavTab_Active";
     private const string NavIdlePath      = "UI/SocialKit/UI_Social_NavTab_Idle";
@@ -36,6 +37,7 @@ public sealed class FriendSocialPolishUI : MonoBehaviour
     private static readonly Color32 BattleAmberColor  = new Color32(0xFF, 0xCF, 0x64, 0xFF);
     private static readonly Color32 OfflineMutedColor = new Color32(0x9A, 0x8D, 0x7E, 0xFF);
 
+    private Sprite _friendFrameSprite;
     private Sprite _panelWellSprite;
     private Sprite _navActiveSprite;
     private Sprite _navIdleSprite;
@@ -77,12 +79,46 @@ public sealed class FriendSocialPolishUI : MonoBehaviour
         LoadSprites();
         _font = ResolveFont();
 
+        // If the scene was baked with Tools -> Pactkeeper -> Apply Friend & Chat UI To Assets,
+        // bind directly to the native Scene GameObjects and NEVER overwrite Inspector/Scene View edits!
+        if (panel.transform.Find("FriendLeftNavRail") != null)
+        {
+            BindBakedScene(panel, onBackdropClicked);
+            return;
+        }
+
         BuildDimBackdrop(panel, onBackdropClicked);
         BuildTwoColumnStructure(
             panel, closeButton, onlineCountText,
             friendsTabButton, requestsTabButton, searchTabButton, requestsBadge,
             friendsView, requestsView, searchView, searchInput,
             emptyFriendText, emptyRequestsText, emptySearchText);
+    }
+
+    private void BindBakedScene(GameObject panel, System.Action onBackdropClicked)
+    {
+        Transform parent = panel.transform.parent;
+        if (parent != null)
+        {
+            Transform dimTf = parent.Find("FriendDimBackdrop");
+            if (dimTf != null)
+            {
+                _dimBackdrop = dimTf.gameObject;
+                var dimBtn = _dimBackdrop.GetComponent<UnityEngine.UI.Button>();
+                if (dimBtn != null)
+                {
+                    dimBtn.onClick.RemoveAllListeners();
+                    dimBtn.onClick.AddListener(() => onBackdropClicked?.Invoke());
+                }
+                _dimBackdrop.SetActive(panel.activeSelf);
+            }
+            else
+            {
+                BuildDimBackdrop(panel, onBackdropClicked);
+            }
+        }
+
+        _sectionHeaderText = panel.transform.Find("SectionHeaderTitle")?.GetComponent<TMP_Text>();
     }
 
     public void SetBackdropVisible(bool visible)
@@ -168,67 +204,84 @@ public sealed class FriendSocialPolishUI : MonoBehaviour
     {
         Transform root = panel.transform;
 
-        // Safe interior bounds inside FriendPanel's ornate iron-and-gold outer border:
-        // Left Nav Rail: left=50..350 (300px wide); Right Content Chamber: left=368..right=-50
-        const float outerPadX = 50f;
-        const float outerBottom = 42f;
-        const float topBarHeight = 108f;
+        // Swap outer frame to our clean bespoke UI_Social_FriendFrame if loaded
+        bool hasNewFrame = false;
+        var panelImg = panel.GetComponent<UnityEngine.UI.Image>();
+        if (panelImg != null && _friendFrameSprite != null)
+        {
+            panelImg.sprite = _friendFrameSprite;
+            panelImg.type = UnityEngine.UI.Image.Type.Simple;
+            panelImg.color = Color.white;
+            panelImg.preserveAspect = false;
+            hasNewFrame = true;
+        }
+
+        float outerPadX    = hasNewFrame ? 64f  : 50f;
+        float outerBottom  = hasNewFrame ? 62f  : 42f;
+        float topBarHeight = hasNewFrame ? 190f : 108f;
+        float headerMidY   = hasNewFrame ? -108f : -62f;
         const float navWidth = 296f;
         const float colGap = 18f;
         float rightColLeft = outerPadX + navWidth + colGap;
 
-        // Top-left gilded title centered cleanly INSIDE FriendPanel's built-in dark recessed header plaque
-        // (plaque spans x ≈ 82..420, centerY ≈ -62 from top-left of FriendPanel)
         var titleObj = new GameObject("SocialHubTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
         titleObj.transform.SetParent(root, false);
         var titleRt = titleObj.GetComponent<RectTransform>();
         titleRt.anchorMin = new Vector2(0f, 1f);
         titleRt.anchorMax = new Vector2(0f, 1f);
         titleRt.pivot = new Vector2(0f, 0.5f);
-        titleRt.anchoredPosition = new Vector2(92f, -62f);
-        titleRt.sizeDelta = new Vector2(318f, 40f);
+        titleRt.anchoredPosition = hasNewFrame ? new Vector2(outerPadX + 12f, headerMidY) : new Vector2(92f, headerMidY);
+        titleRt.sizeDelta = hasNewFrame ? new Vector2(navWidth, 48f) : new Vector2(318f, 40f);
         var titleTmp = titleObj.GetComponent<TextMeshProUGUI>();
         if (_font != null) titleTmp.font = _font;
         titleTmp.text = "SOCIAL";
-        titleTmp.fontSize = 26f;
+        titleTmp.fontSize = hasNewFrame ? 32f : 26f;
         titleTmp.fontStyle = FontStyles.Bold;
         titleTmp.color = GoldTextColor;
-        titleTmp.alignment = TextAlignmentOptions.Center;
+        titleTmp.alignment = hasNewFrame ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Center;
         titleTmp.raycastTarget = false;
 
-        // Dynamic section header cleanly to the RIGHT of the recessed plaque, sharing the exact same baseline (y = -62)
         var secObj = new GameObject("SectionHeaderTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
         secObj.transform.SetParent(root, false);
         var secRt = secObj.GetComponent<RectTransform>();
         secRt.anchorMin = new Vector2(0f, 1f);
         secRt.anchorMax = new Vector2(0f, 1f);
         secRt.pivot = new Vector2(0f, 0.5f);
-        secRt.anchoredPosition = new Vector2(468f, -62f);
-        secRt.sizeDelta = new Vector2(460f, 40f);
+        secRt.anchoredPosition = hasNewFrame ? new Vector2(rightColLeft + 6f, headerMidY) : new Vector2(468f, headerMidY);
+        secRt.sizeDelta = new Vector2(480f, 44f);
         _sectionHeaderText = secObj.GetComponent<TextMeshProUGUI>();
         if (_font != null) _sectionHeaderText.font = _font;
         _sectionHeaderText.text = "MY FRIENDS";
-        _sectionHeaderText.fontSize = 25f;
+        _sectionHeaderText.fontSize = 26f;
         _sectionHeaderText.fontStyle = FontStyles.Bold;
         _sectionHeaderText.color = NameCreamColor;
         _sectionHeaderText.alignment = TextAlignmentOptions.MidlineLeft;
         _sectionHeaderText.raycastTarget = false;
 
-        // Position Online count neatly on the right side of the top header bar on the same baseline (y = -62)
         if (onlineCountText != null)
         {
             var ocRt = onlineCountText.rectTransform;
             ocRt.anchorMin = new Vector2(1f, 1f);
             ocRt.anchorMax = new Vector2(1f, 1f);
             ocRt.pivot = new Vector2(1f, 0.5f);
-            ocRt.anchoredPosition = new Vector2(-132f, -62f);
-            ocRt.sizeDelta = new Vector2(280f, 40f);
+            ocRt.anchoredPosition = hasNewFrame ? new Vector2(-162f, headerMidY) : new Vector2(-132f, headerMidY);
+            ocRt.sizeDelta = new Vector2(300f, 44f);
             if (_font != null) onlineCountText.font = _font;
-            onlineCountText.fontSize = 21f;
+            onlineCountText.fontSize = 22f;
             onlineCountText.fontStyle = FontStyles.Bold;
             onlineCountText.color = GoldTextColor;
             onlineCountText.alignment = TextAlignmentOptions.MidlineRight;
             onlineCountText.raycastTarget = false;
+        }
+
+        if (hasNewFrame && closeButton != null && closeButton.transform is RectTransform cRt)
+        {
+            cRt.anchorMin = new Vector2(1f, 1f);
+            cRt.anchorMax = new Vector2(1f, 1f);
+            cRt.pivot = new Vector2(1f, 0.5f);
+            cRt.anchoredPosition = new Vector2(-78f, headerMidY);
+            cRt.sizeDelta = new Vector2(62f, 62f);
+            cRt.localScale = Vector3.one;
         }
 
         // 1. Left Vertical Navigation Rail (ZZZ-style vertical dark-walnut channel)
@@ -519,7 +572,43 @@ public sealed class FriendSocialPolishUI : MonoBehaviour
     {
         if (itemObj == null) return;
 
-        // Guarantee consistent sleek card height inside VerticalLayoutGroup
+        Transform root = itemObj.transform;
+        Color32 statusCol = status == "in_match" ? BattleAmberColor : (isOnline ? OnlineGreenColor : OfflineMutedColor);
+
+        // If prefab was baked via SocialUIAssetBaker, preserve all Prefab RectTransforms/styles
+        // and only update live dynamic states (online presence color & button interactable label color).
+        if (root.Find("AvatarLevelPill") != null)
+        {
+            var bakedDot = FindChild<UnityEngine.UI.Image>(root, "StatusDot");
+            if (bakedDot != null) bakedDot.color = statusCol;
+            var bakedStatus = FindChild<TMP_Text>(root, "StatusText");
+            if (bakedStatus != null) bakedStatus.color = statusCol;
+
+            if (kind == CardKind.Friend)
+            {
+                var chBtn = FindChild<UnityEngine.UI.Button>(root, "ChallengeButton");
+                if (chBtn != null)
+                {
+                    var lbl = chBtn.GetComponentInChildren<TMP_Text>(true);
+                    if (lbl != null) lbl.color = chBtn.interactable ? NameCreamColor : new Color32(0xA4, 0x98, 0x8A, 0xCC);
+                }
+            }
+            else if (kind == CardKind.Search)
+            {
+                var actionBtn = FindChild<UnityEngine.UI.Button>(root, "ActionButton");
+                if (actionBtn != null)
+                {
+                    var img = actionBtn.GetComponent<UnityEngine.UI.Image>();
+                    Sprite sp = actionBtn.interactable ? _btnGoldSprite : _btnBronzeSprite;
+                    if (img != null && sp != null) img.sprite = sp;
+                    var lbl = actionBtn.GetComponentInChildren<TMP_Text>(true);
+                    if (lbl != null) lbl.color = actionBtn.interactable ? NameCreamColor : new Color32(0xA4, 0x98, 0x8A, 0xCC);
+                }
+            }
+            return;
+        }
+
+        // Fallback (before baking): restyle dynamically at runtime
         var le = itemObj.GetComponent<UnityEngine.UI.LayoutElement>();
         if (le == null) le = itemObj.AddComponent<UnityEngine.UI.LayoutElement>();
         le.minHeight = 104f;
@@ -538,8 +627,6 @@ public sealed class FriendSocialPolishUI : MonoBehaviour
         // Disable any legacy HorizontalLayoutGroup on prefab root so our exact ZZZ 2-tier anchors hold cleanly
         var hlg = itemObj.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
         if (hlg != null) hlg.enabled = false;
-
-        Transform root = itemObj.transform;
 
         // --- LEFT: Circular Avatar + Corner Level Badge Pill (ZZZ pattern!) ---
         var avatarImg = FindChild<UnityEngine.UI.Image>(root, "Avatar");
@@ -657,7 +744,6 @@ public sealed class FriendSocialPolishUI : MonoBehaviour
         // --- RIGHT TOP: Presence Dot + Status Label (cleanly right-aligned like ZZZ!) ---
         var statusDot = FindChild<UnityEngine.UI.Image>(root, "StatusDot");
         var statusTxt = FindChild<TMP_Text>(root, "StatusText");
-        Color32 statusCol = status == "in_match" ? BattleAmberColor : (isOnline ? OnlineGreenColor : OfflineMutedColor);
 
         if (statusTxt != null)
         {
@@ -843,6 +929,7 @@ public sealed class FriendSocialPolishUI : MonoBehaviour
 
     private void LoadSprites()
     {
+        _friendFrameSprite  = Resources.Load<Sprite>(FriendFramePath);
         _panelWellSprite    = Resources.Load<Sprite>(PanelWellPath);
         _navActiveSprite    = Resources.Load<Sprite>(NavActivePath);
         _navIdleSprite      = Resources.Load<Sprite>(NavIdlePath);
