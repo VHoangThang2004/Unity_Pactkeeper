@@ -377,7 +377,6 @@ public class ClientUXAndIntegrityTests
     {
         Assert.IsNotNull(Resources.Load<HoverTooltipUI>("UI/HoverTooltip"), "Missing Resources/UI/HoverTooltip.prefab");
         Assert.IsNotNull(Resources.Load<CombatActionNoticeUI>("UI/CombatActionNotice"), "Missing Resources/UI/CombatActionNotice.prefab");
-        Assert.IsNotNull(Resources.Load<QuestRewardToastUI>("UI/QuestRewardToast"), "Missing Resources/UI/QuestRewardToast.prefab");
         Assert.IsNotNull(Resources.Load<TutorialSpotlightView>(TutorialSpotlightView.ResourcePrefabPath), "Missing TutorialSpotlight.prefab");
         Assert.IsNotNull(Resources.Load<TutorialDialogBoxUI>("UI/TutorialDialogBox"), "Missing TutorialDialogBox.prefab");
         Assert.IsNotNull(Resources.Load<ComponentLoadingView>(ComponentLoadingView.ResourcePrefabPath), "Missing ComponentLoadingOverlay.prefab");

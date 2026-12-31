@@ -226,6 +226,76 @@ public class ClientScreenTests
     public void FN19_LoadingScreen_StaysLongEnoughToRead(float secondsShown, bool stays) =>
         Assert.AreEqual(stays, LoadingScreen.TooEarlyToHide(secondsShown));
 
+    private const string LoginEvent = "{\"eventKey\":\"login_7_days\",\"isEnabled\":true,\"loginDays\":[{\"rewardGems\":600,\"isUnlocked\":true},{\"rewardGems\":1000}]}";
+    private const string FinishedVisit = "{\"eventKey\":\"visit_website\",\"isEnabled\":true,\"isCompleted\":true}";
+    private const string TopUpEvent = "{\"eventKey\":\"x2_first_topup\",\"isEnabled\":true}";
+
+    [Test]
+    public void FN19_EventSign_ShowsOnlyRunningEvents_WithTheRealRewards()
+    {
+        string json = $"{{\"events\":[{LoginEvent},{FinishedVisit},{TopUpEvent}]}}";
+        var slides = EventBannerCarousel.SlidesFor(json, true, false);
+        CollectionAssert.AreEqual(new[] { "login_7_days", "rook" }, slides.Select(s => s.key));
+        Assert.AreEqual("Up to 1,600 free gems", slides[0].text);
+        Assert.IsTrue(slides[0].rewardReady);
+        Assert.AreEqual(3, EventBannerCarousel.SlidesFor(json, true, true).Count, "the top-up event only when it is switched on");
+    }
+
+    [TestCase(null, "Events")]
+    [TestCase("{\"events\":[" + FinishedVisit + "]}", "All events finished")]
+    public void FN19_EventSign_IsNeverEmpty(string json, string title) =>
+        Assert.AreEqual(title, EventBannerCarousel.SlidesFor(json, false, false).Single().title);
+
+    [TestCase(5, 5, 0)]
+    [TestCase(-1, 5, 4)]
+    [TestCase(-6, 5, 4)]
+    public void FN19_EventSign_GoesRoundInBothDirections(int position, int count, int expected) =>
+        Assert.AreEqual(expected, EventBannerCarousel.Wrap(position, count));
+
+    [TestCase("login")]
+    [TestCase("ascension")]
+    [TestCase("website")]
+    [TestCase("rook")]
+    [TestCase("topup")]
+    [TestCase("Ring")]
+    public void FN19_EventSign_HasEveryPicture(string picture) =>
+        Assert.IsNotNull(Resources.Load<Sprite>("UI/EventBanners/" + picture));
+
+    [TestCase(150, "Gems1")]
+    [TestCase(200, "Gems2")]
+    [TestCase(3000, "Gems3")]
+    public void FN19_RewardMoment_BiggerRewardBiggerPile(int gems, string pile) => Assert.AreEqual(pile, RewardMoment.PileFor(gems));
+
+    [TestCase(0, 12480)]
+    [TestCase(5, 12542)]
+    [TestCase(12, 12630)]
+    public void FN19_RewardMoment_CounterEndsAtTheNewBalance(int landed, int expected) =>
+        Assert.AreEqual(expected, RewardMoment.BalanceAfter(12630, 150, landed, 12));
+
+    [TestCase("Chest")]
+    [TestCase("ChestGold")]
+    [TestCase("ChestOpen")]
+    [TestCase("Light")]
+    [TestCase("Gems1")]
+    [TestCase("Gems2")]
+    [TestCase("Gems3")]
+    public void FN19_RewardMoment_HasEveryPicture(string picture) =>
+        Assert.IsNotNull(Resources.Load<Sprite>("UI/Reward/" + picture));
+
+    [Test]
+    public void FN19_MatchTimer_NeverCatchesClicks()
+    {
+        // It lies over the top of the open windows, also while it is not to be seen
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/3_MainMenu.unity", UnityEditor.SceneManagement.OpenSceneMode.Additive);
+        try
+        {
+            var timer = scene.GetRootGameObjects().Select(o => o.GetComponentInChildren<MatchmakingTimerUI>(true)).First(t => t != null);
+            foreach (Graphic part in timer.GetComponentsInChildren<Graphic>(true))
+                Assert.IsFalse(part.raycastTarget, part.name);
+        }
+        finally { UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true); }
+    }
+
     [Test]
     public void FN19_BackButton_SamePlaceAndPicture_WhateverItWasBefore()
     {
@@ -415,9 +485,6 @@ public class ClientScreenTests
     {
         string[] paths =
         {
-            "UI/MailboxReward/UI_MailboxReward_Frame",
-            "UI/MailboxReward/UI_MailboxReward_GemCrest",
-            "UI/MailboxReward/UI_MailboxReward_ConfirmBtn",
             "UI/SocialKit/UI_Social_Bubble_Me",
             "UI/SocialKit/UI_Social_Bubble_Friend",
             "UI/SocialKit/UI_Social_FriendFrame",
@@ -440,5 +507,64 @@ public class ClientScreenTests
             Assert.IsNotNull(sp, $"Missing bespoke pixel sprite at Resources/{path}");
             Assert.AreEqual(FilterMode.Point, sp.texture.filterMode, $"Sprite Resources/{path} must use Point filtering");
         }
+    }
+
+    // The counter comes from the server, for the banner list and after every pull
+    [TestCase(30, 12, false, "Guaranteed Unit: 12 / 30")]
+    [TestCase(30, 0, true, "Guaranteed Rate-up Unit: 0 / 30")]
+    [TestCase(0, 5, false, "No Guarantee")]
+    public void FN19_GachaCounter_ShowsTheServersNumbers(int threshold, int pulls, bool rateUp, string expected)
+    {
+        string state = $"\"pullsSinceRare\":{pulls},\"guaranteedFeatured\":{(rateUp ? "true" : "false")}";
+        var banner = JsonUtility.FromJson<GachaBannerDto>($"{{\"pityThreshold\":{threshold},{state}}}");
+        Assert.AreEqual(expected, System.Text.RegularExpressions.Regex.Replace(GachaPolishUI.PityLabel(banner), "<.*?>", ""));
+
+        var pull = JsonUtility.FromJson<GachaPullResponseDto>("{" + state + "}");
+        Assert.AreEqual((pulls, rateUp), (pull.pullsSinceRare, pull.guaranteedFeatured));
+    }
+
+    [TestCase(0, "100 to Master")]
+    [TestCase(284, "16 to Pactkeeper")]
+    [TestCase(300, "100 to Warlord")]
+    [TestCase(640, "Highest rank")]
+    public void FN19_Profile_SaysWhatIsMissingToTheNextRank(int rating, string expected) =>
+        Assert.AreEqual(expected, ProfileTabManager.ToNextRank(rating));
+
+    [TestCase("{\"shownUnitId\":4,\"ownedUnits\":[{\"unitDefinitionUId\":2},{\"unitDefinitionUId\":4}]}", 4)]
+    [TestCase("{\"ownedUnits\":[{\"unitDefinitionUId\":2}]}", 2)]
+    [TestCase("{\"ownedUnits\":[]}", 0)]
+    public void FN19_Profile_ShowsTheChosenUnit_OrTheFirstOwnedOne(string json, int expected) =>
+        Assert.AreEqual(expected, ProfileTabManager.ShownUnit(JsonUtility.FromJson<PlayerProfileResponse>(json)));
+
+    [Test]
+    public void FN19_Profile_HasTheSameRankBadgesAsTheRankingScreen()
+    {
+        string Badges(string scene, string field) => System.Text.RegularExpressions.Regex.Match(
+            System.IO.File.ReadAllText($"Assets/Scenes/{scene}.unity").Replace("\r", ""), $@"\n  {field}:\n((?:  - .*\n)+)").Groups[1].Value;
+
+        string ranking = Badges("11_Ranking", "rankBadgeSprites");
+        Assert.AreEqual(RankingManager.RankNames.Length, ranking.Split("- ").Length - 1);
+        Assert.AreEqual(ranking, Badges("3_MainMenu", "rankTierSprites"));
+    }
+
+    private const string FoundMatch = "{\"matchId\":\"m\",\"mode\":\"MODE\",\"player1Name\":\"Ana\",\"player2Name\":\"Ben\"," +
+        "\"player1\":{\"playerId\":\"a\",\"level\":3,\"rating\":120,\"shownUnitId\":4},\"player2\":{\"playerId\":\"b\",\"level\":9,\"rating\":640,\"shownUnitId\":7}}";
+
+    [TestCase("a", "Ana", 4, "Ben", 7)]
+    [TestCase("b", "Ben", 7, "Ana", 4)]
+    public void FN19_MatchFound_ThisPlayerIsAlwaysOnTheLeft(string myId, string left, int leftUnit, string right, int rightUnit)
+    {
+        var match = MatchmakingManager.MatchFor(JsonUtility.FromJson<LobbyHubClient.MatchReadyData>(FoundMatch.Replace("MODE", "friendly")), myId, null);
+        Assert.AreEqual((left, leftUnit, right, rightUnit), (match.me.name, match.me.unitId, match.opponent.name, match.opponent.unitId));
+        Assert.IsNull(match.me.badge, "a rank badge outside of ranked matches");
+    }
+
+    [Test]
+    public void FN19_MatchFound_RankedShowsTheBadgeOfEachPlayer()
+    {
+        var badges = Enumerable.Range(0, 7).Select(_ => Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.zero)).ToArray();
+        var match = MatchmakingManager.MatchFor(JsonUtility.FromJson<MatchmakingManager.CurrentMatchResponse>(FoundMatch.Replace("MODE", "ranked")), "a", badges);
+        Assert.AreSame(badges[1], match.me.badge);
+        Assert.AreSame(badges[6], match.opponent.badge);
     }
 }

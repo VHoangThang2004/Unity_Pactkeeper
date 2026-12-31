@@ -15,35 +15,14 @@ public class MatchmakingManager : MonoBehaviour
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private GameObject findMatchButton;
     [SerializeField] private GameObject cancelButton;
-    [SerializeField] private GameObject matchFoundPanel;
     [SerializeField] private MatchmakingTimerUI matchmakingTimer;
-    [SerializeField] private TMP_Text player1Text;
-    [SerializeField] private TMP_Text player2Text;
-    [SerializeField] private TMP_Text vsText;
-    [SerializeField] private RectTransform blueBanner;
-    [SerializeField] private RectTransform redBanner;
-    [SerializeField] private RectTransform vsImage;
-
-    [Header("Random Units")]
-    [SerializeField] private Image unitRandomBlue;
-    [SerializeField] private Image unitRandomRed;
-    [SerializeField] private Sprite[] unitRandomSprites;
+    [Tooltip("From Beginner to Union")]
+    [SerializeField] private Sprite[] rankBadges;
 
     private bool isInQueue = false;
     private bool isJoiningQueue = false;
     private Coroutine pollingCoroutine;
-    private Coroutine introRoutine;
-    private Vector2 blueRest;
-    private Vector2 redRest;
-    private Vector3 vsRestScale = Vector3.one;
-    private bool restsCached;
-
-    void Awake()
-    {
-        CacheRests();
-        if (matchFoundPanel != null)
-            matchFoundPanel.SetActive(false);
-    }
+    private bool isLoadingMatch;
 
     public void OnClickFindMatch(string mode = "pvp")
     {
@@ -190,19 +169,15 @@ public class MatchmakingManager : MonoBehaviour
     }
 
     // -------------------------------------------------------
-    // Public: show VS screen then load PvP match scene
+    // Public: show both players while the battle loads
     // -------------------------------------------------------
 
     public IEnumerator ShowMatchLoadingScreenAndLoad(CurrentMatchResponse match)
     {
-        if (match == null)
+        if (match == null || isLoadingMatch) // a friendly match can be announced twice: by the answer and by the hub
             yield break;
-        yield return ShowMatchLoadingScreenAndLoad(match.player1Name, match.player2Name);
-    }
-
-    public IEnumerator ShowMatchLoadingScreenAndLoad(string p1Name, string p2Name)
-    {
-        Debug.Log($"[Matchmaking] ShowMatchLoadingScreenAndLoad: {p1Name} vs {p2Name}");
+        isLoadingMatch = true;
+        Debug.Log($"[Matchmaking] Match found: {match.player1Name} vs {match.player2Name}");
         isInQueue = false;
         if (pollingCoroutine != null) StopCoroutine(pollingCoroutine);
 
@@ -213,168 +188,30 @@ public class MatchmakingManager : MonoBehaviour
         if (AudioManager.Instance != null)
             AudioManager.Instance.PlayUI(UISfxType.MatchFound);
 
-        if (matchFoundPanel != null)
-        {
-            matchFoundPanel.SetActive(true);
-            if (player1Text != null) player1Text.text = p1Name;
-            if (player2Text != null) player2Text.text = p2Name;
-            if (vsText != null) vsText.text = Loc.Get(LocTables.MainMenu, LocKeys.MainMenu.Vs);
-            ResolveBanners();
-            AssignRandomUnits();
-            PlayIntro();
-        }
-        else
-        {
-            statusText.text = Loc.Format(
-                LocTables.MainMenu,
-                LocKeys.Matchmaking.MatchFoundFormat,
-                p1Name,
-                Loc.Get(LocTables.MainMenu, LocKeys.MainMenu.Vs),
-                p2Name,
-                Loc.Get(LocTables.MainMenu, LocKeys.Matchmaking.LoadingGame));
-        }
-
-        yield return new WaitForSeconds(4f);
+        LoadingScreen.SetMatch(MatchFor(match, PlayerSession.PlayerId, rankBadges));
+        SceneTransitionOverlay.Show("Match found", 0.1f);
+        yield return new WaitForSecondsRealtime(1.5f); // the entrance plays undisturbed, loading the scene would make it stutter
 
         SceneTransitionOverlay.Show("Connecting to the battle server", 0.35f);
         UnityEngine.SceneManagement.SceneManager.LoadScene(sceneConfig.clientMatch);
     }
 
-    void ResolveBanners()
+    /// <summary>The match as this player sees it: "me" is always this player.</summary>
+    public static MatchFound MatchFor(CurrentMatchResponse match, string myId, Sprite[] badges)
     {
-        if (matchFoundPanel == null)
-            return;
-        var root = matchFoundPanel.transform;
-        if (blueBanner == null)
-            blueBanner = root.Find("ImageForBlue") as RectTransform;
-        if (redBanner == null)
-            redBanner = root.Find("ImageForRed") as RectTransform;
-        if (vsImage == null)
-            vsImage = root.Find("VS_UI") as RectTransform;
-        CacheRests();
-    }
-
-    void CacheRests()
-    {
-        if (restsCached)
-            return;
-        if (blueBanner != null)
-            blueRest = blueBanner.anchoredPosition;
-        if (redBanner != null)
-            redRest = redBanner.anchoredPosition;
-        if (vsImage != null)
-            vsRestScale = vsImage.localScale;
-        restsCached = blueBanner != null || redBanner != null || vsImage != null;
-    }
-
-    void PlayIntro()
-    {
-        if (introRoutine != null)
-            StopCoroutine(introRoutine);
-        introRoutine = StartCoroutine(IntroRoutine());
-    }
-
-    IEnumerator IntroRoutine()
-    {
-        const float duration = 0.6f;
-        var blueStart = blueRest + Vector2.left * 1400f;
-        var redStart = redRest + Vector2.right * 1400f;
-        if (blueBanner != null)
-            blueBanner.anchoredPosition = blueStart;
-        if (redBanner != null)
-            redBanner.anchoredPosition = redStart;
-        if (vsImage != null)
+        MatchFound.Side Side(string name, MatchPlayer player) => new()
         {
-            vsImage.SetAsLastSibling();
-            vsImage.localScale = vsRestScale * 0.05f;
-        }
+            name = name,
+            unitId = player.shownUnitId,
+            level = player.level,
+            rating = player.rating,
+            badge = match.mode == "ranked" ? badges[RankingManager.TierOf(player.rating)] : null
+        };
 
-        float elapsed = 0f;
-        while (elapsed < duration)
-        {
-            elapsed += Time.deltaTime;
-            float slide = EaseOutCubic(elapsed / duration);
-            float drop = EaseOutBack(elapsed / duration);
-            if (blueBanner != null)
-                blueBanner.anchoredPosition = Vector2.LerpUnclamped(blueStart, blueRest, slide);
-            if (redBanner != null)
-                redBanner.anchoredPosition = Vector2.LerpUnclamped(redStart, redRest, slide);
-            if (vsImage != null)
-                vsImage.localScale = vsRestScale * Mathf.LerpUnclamped(0.05f, 1f, drop);
-            yield return null;
-        }
-
-        if (blueBanner != null)
-            blueBanner.anchoredPosition = blueRest;
-        if (redBanner != null)
-            redBanner.anchoredPosition = redRest;
-        if (vsImage != null)
-            vsImage.localScale = vsRestScale;
-    }
-
-    static float EaseOutCubic(float t)
-    {
-        t = Mathf.Clamp01(t);
-        return 1f - Mathf.Pow(1f - t, 3f);
-    }
-
-    static float EaseOutBack(float t)
-    {
-        const float c1 = 1.70158f;
-        const float c3 = c1 + 1f;
-        t = Mathf.Clamp01(t);
-        return 1f + c3 * Mathf.Pow(t - 1f, 3f) + c1 * Mathf.Pow(t - 1f, 2f);
-    }
-
-    void AssignRandomUnits()
-    {
-        if (matchFoundPanel != null)
-        {
-            var images = matchFoundPanel.GetComponentsInChildren<Image>(true);
-            for (int i = 0; i < images.Length; i++)
-            {
-                if (unitRandomBlue == null && images[i].gameObject.name == "UnitRandomBlue")
-                    unitRandomBlue = images[i];
-                else if (unitRandomRed == null && images[i].gameObject.name == "UnitRandomRed")
-                    unitRandomRed = images[i];
-            }
-        }
-
-        var pool = new List<Sprite>();
-        if (unitRandomSprites != null)
-        {
-            for (int i = 0; i < unitRandomSprites.Length; i++)
-            {
-                if (unitRandomSprites[i] != null)
-                    pool.Add(unitRandomSprites[i]);
-            }
-        }
-
-        Sprite blue = null;
-        Sprite red = null;
-        if (pool.Count > 0)
-        {
-            int blueIndex = Random.Range(0, pool.Count);
-            blue = pool[blueIndex];
-            pool.RemoveAt(blueIndex);
-        }
-        if (pool.Count > 0)
-        {
-            int redIndex = Random.Range(0, pool.Count);
-            red = pool[redIndex];
-        }
-
-        ApplyUnitSprite(unitRandomBlue, blue);
-        ApplyUnitSprite(unitRandomRed, red);
-    }
-
-    static void ApplyUnitSprite(Image image, Sprite sprite)
-    {
-        if (image == null || sprite == null)
-            return;
-        image.sprite = sprite;
-        image.enabled = true;
-        image.color = Color.white;
+        var first = Side(match.player1Name, match.player1);
+        var second = Side(match.player2Name, match.player2);
+        bool iAmSecond = match.player2.playerId == myId;
+        return new MatchFound { mode = match.mode, me = iAmSecond ? second : first, opponent = iAmSecond ? first : second };
     }
 
     // -------------------------------------------------------
@@ -396,5 +233,16 @@ public class MatchmakingManager : MonoBehaviour
         public string mode;
         public string player1Name;
         public string player2Name;
+        public MatchPlayer player1;
+        public MatchPlayer player2;
+    }
+
+    [System.Serializable]
+    public class MatchPlayer
+    {
+        public string playerId;
+        public int level;
+        public int rating;
+        public int shownUnitId;
     }
 }

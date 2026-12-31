@@ -196,6 +196,7 @@ public class GachaManager : MonoBehaviour
             : FindAnyObjectByType<Canvas>()?.rootCanvas;
         Transform sceneHost = rootCanvas != null ? rootCanvas.transform : null;
         ComponentLoadingView.Show(sceneHost, "Loading Banners");
+        _loadFailed = false;
 
         // 1. Fetch Weapon and Trinket definitions from the backend catalog
         yield return StartCoroutine(FetchCatalogDefinitions());
@@ -213,11 +214,12 @@ public class GachaManager : MonoBehaviour
         // 5. Select Default Banner
         if (activeBanners.Count > 0)
         {
-            SelectBanner(activeBanners[0]);
-            loadingScreen?.Hide();
+            SelectBanner(activeBanners.Find(b => b.id == OpenBannerId) ?? activeBanners[0]);
+            OpenBannerId = null;
         }
 
         ComponentLoadingView.Hide(sceneHost);
+        if (_loadFailed || activeBanners.Count == 0) ShowLoadProblem(sceneHost, _loadFailed);
     }
 
     IEnumerator FetchCatalogDefinitions()
@@ -259,7 +261,7 @@ public class GachaManager : MonoBehaviour
         if (request.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError($"[Gacha] FetchPlayerProfile failed: {request.error}");
-            ShowErrorOverlay(Loc.Get(LocTables.Gacha, LocKeys.Gacha.ConnectionError));
+            _loadFailed = true;
             yield break;
         }
 
@@ -282,17 +284,12 @@ public class GachaManager : MonoBehaviour
         if (request.result != UnityWebRequest.Result.Success)
         {
             Debug.LogError($"[Gacha] FetchActiveBanners failed: {request.error}");
-            ShowErrorOverlay(Loc.Get(LocTables.Gacha, LocKeys.Gacha.FetchBannersFailed));
+            _loadFailed = true;
             yield break;
         }
 
         var wrapper = JsonUtility.FromJson<GachaBannersWrapper>("{\"items\":" + request.downloadHandler.text + "}");
         activeBanners = wrapper != null && wrapper.items != null ? new List<GachaBannerDto>(wrapper.items) : new List<GachaBannerDto>();
-
-        if (activeBanners.Count == 0)
-        {
-            ShowErrorOverlay(Loc.Get(LocTables.Gacha, LocKeys.Gacha.NoActiveBanners));
-        }
     }
 
     void UpdateGemsDisplay(int gems)
@@ -303,9 +300,44 @@ public class GachaManager : MonoBehaviour
         }
     }
 
-    void ShowErrorOverlay(string message)
+    /// <summary>The banner to open with, set by the event sign on the main menu.</summary>
+    public static string OpenBannerId;
+
+    private bool _loadFailed;
+
+    /// <summary>Tells why there is nothing to see, with a way out. Trying again only helps when the connection failed.</summary>
+    internal void ShowLoadProblem(Transform host, bool failed)
     {
-        loadingScreen?.Show(message);
+        RectTransform cover = UIBuild.Fill("LoadProblem", host);
+        cover.offsetMax = new Vector2(0f, -150f); // the gems and the back button stay visible
+        cover.gameObject.AddComponent<Image>().color = new Color32(0x0A, 0x06, 0x08, 0xC4);
+
+        RectTransform window = UIBuild.Rect("Window", cover, 0f, 0f, 940f, 420f);
+        window.anchorMin = window.anchorMax = window.pivot = new Vector2(0.5f, 0.5f);
+        window.anchoredPosition = new Vector2(0f, 85f);
+        UIBuild.Picture(window, PactkeeperUISpriteKit.OrnatePanelDarkOak).type = Image.Type.Sliced;
+
+        UIBuild.Text("Title", window, 70f, 90f, 800f, 56f, Loc.Get(LocTables.Gacha, failed ? LocKeys.Gacha.FetchBannersFailed : LocKeys.Gacha.NoActiveBanners),
+            40f, new Color32(0xF3, 0xE6, 0xCC, 0xFF), TextAlignmentOptions.Center);
+        UIBuild.Text("Text", window, 70f, 154f, 800f, 44f, failed ? Loc.Get(LocTables.Gacha, LocKeys.Gacha.ConnectionError) : "Please come back later.",
+            28f, new Color32(0xC0, 0xAD, 0x90, 0xFF), TextAlignmentOptions.Center);
+
+        ProblemButton(window, failed ? 140f : 320f, "Back", false, OnClickReturnMainMenu);
+        if (failed) ProblemButton(window, 500f, "Try again", true, () =>
+        {
+            Destroy(cover.gameObject);
+            StartCoroutine(InitSequence());
+        });
+    }
+
+    private static void ProblemButton(Transform window, float x, string label, bool gold, System.Action onClick)
+    {
+        Image image = UIBuild.Rect(label, window, x, 260f, 300f, 84f).gameObject.AddComponent<Image>();
+        if (gold) PactkeeperUISpriteKit.ApplyGoldButton(image);
+        else PactkeeperUISpriteKit.ApplyWoodButton(image);
+        UIBuild.Text("Label", image.transform, 24f, 12f, 252f, 58f, label, 32f,
+            gold ? new Color32(0x2B, 0x1C, 0x12, 0xFF) : new Color32(0xF3, 0xE6, 0xCC, 0xFF), TextAlignmentOptions.Center);
+        UIBuild.Button(image, onClick);
     }
 
     void PopulateBannersList()
@@ -407,7 +439,7 @@ public class GachaManager : MonoBehaviour
         if (bannerTitleText != null) bannerTitleText.text = banner.name;
         if (bannerDescText != null) bannerDescText.text = banner.description;
         if (bannerExpireTimeText != null) bannerExpireTimeText.text = GachaPolishUI.FormatCompactBannerTimer(banner);
-        _polishUI?.RefreshBannerOverlay(banner, GetBannerPity(banner.id), priceGem);
+        _polishUI?.RefreshBannerOverlay(banner, priceGem);
 
         if (bannerPromotionalImage != null)
         {
@@ -692,34 +724,6 @@ public class GachaManager : MonoBehaviour
             7 => "Warrior - Frontline Berserker",
             _ => "Tactical Specialist"
         };
-    }
-
-    private static int GetBannerPity(string bannerId)
-    {
-        if (string.IsNullOrEmpty(bannerId)) return 0;
-        return Mathf.Max(0, PlayerPrefs.GetInt($"GachaPity_{bannerId}", 0));
-    }
-
-    private static void UpdateBannerPity(string bannerId, GachaPullResultItemDto[] results)
-    {
-        if (string.IsNullOrEmpty(bannerId) || results == null || results.Length == 0)
-            return;
-
-        int pity = GetBannerPity(bannerId);
-        foreach (var item in results)
-        {
-            if (item?.reward != null &&
-                string.Equals(item.reward.type, "Unit", System.StringComparison.OrdinalIgnoreCase))
-            {
-                pity = 0;
-            }
-            else
-            {
-                pity++;
-            }
-        }
-        PlayerPrefs.SetInt($"GachaPity_{bannerId}", pity);
-        PlayerPrefs.Save();
     }
 
     void ClosePreviewDetail()
@@ -1260,10 +1264,14 @@ public class GachaManager : MonoBehaviour
                 PlayerSession.OnboardingStage = "NeedUnitConfig";
             UpdateGemsDisplay(response.gemsRemaining);
             GachaBannerDto pulledBanner = selectedBanner;
-            if (pulledBanner != null) UpdateBannerPity(pulledBanner.id, response.results); // saved now, shown after the reveal: it would give away a unit
+            if (pulledBanner != null) // shown after the reveal: it would give away a unit
+            {
+                pulledBanner.pullsSinceRare = response.pullsSinceRare;
+                pulledBanner.guaranteedFeatured = response.guaranteedFeatured;
+            }
             if (mailbox != null) { PrepareLooks(response.results); mailbox.Deliver(response.results); yield return new WaitUntil(() => mailbox.Done); }
             if (pulledBanner != null && pulledBanner == selectedBanner)
-                _polishUI?.RefreshBannerOverlay(pulledBanner, GetBannerPity(pulledBanner.id), priceGem);
+                _polishUI?.RefreshBannerOverlay(pulledBanner, priceGem);
             SetRollButtons(true);
         }
     }
@@ -1498,7 +1506,7 @@ public class GachaManager : MonoBehaviour
         if (pity > 0)
         {
             string rule = $"No unit in {pity - 1} pulls? Pull {pity} is always a unit.";
-            if (items.Any(i => i.isFeatured)) rule += " At least a 50% chance that it is the rate-up unit.";
+            if (items.Any(i => i.isFeatured)) rule += " Not a rate-up unit? Then your next unit is one.";
             UIBuild.Text("PityRule", content, gap, y, width, 30f, rule, 20f, ink, TextAlignmentOptions.MidlineLeft);
             y += 40f;
         }

@@ -606,15 +606,7 @@ public class LobbyHubClient : MonoBehaviour
     }
 
     [Serializable]
-    public class MatchReadyData
-    {
-        public string matchId;
-        public string serverIp;
-        public int serverPort;
-        public string mode;
-        public string player1Name;
-        public string player2Name;
-    }
+    public class MatchReadyData : MatchmakingManager.CurrentMatchResponse { }
 
     [Serializable]
     public class FriendPresenceData

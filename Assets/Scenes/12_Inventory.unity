@@ -410,6 +410,7 @@ MonoBehaviour:
   openDuration: 0.25
   closeDuration: 0.18
   slideDistance: 40
+  autoModalBackdrop: 1
 --- !u!225 &173200420
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1392,7 +1393,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4279376683
-  m_fontColor: {r: 0.168627, g: 0.105882, b: 0.070588, a: 1.000000}
+  m_fontColor: {r: 0.168627, g: 0.105882, b: 0.070588, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1470,6 +1471,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1918810540}
     m_Modifications:
+    - target: {fileID: 166670352072882278, guid: e97f78886fd0ce14d89c99ff6b648596, type: 3}
+      propertyPath: m_Transition
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 958614839364663706, guid: e97f78886fd0ce14d89c99ff6b648596, type: 3}
+      propertyPath: m_Transition
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1079677552820390235, guid: e97f78886fd0ce14d89c99ff6b648596, type: 3}
       propertyPath: m_SizeDelta.x
       value: 44.9967
@@ -2492,7 +2501,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4279376683
-  m_fontColor: {r: 0.168627, g: 0.105882, b: 0.070588, a: 1.000000}
+  m_fontColor: {r: 0.168627, g: 0.105882, b: 0.070588, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2796,6 +2805,7 @@ MonoBehaviour:
   openDuration: 0.25
   closeDuration: 0.18
   slideDistance: 40
+  autoModalBackdrop: 1
 --- !u!225 &1699780381
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -3148,6 +3158,7 @@ MonoBehaviour:
   openDuration: 0.25
   closeDuration: 0.18
   slideDistance: 40
+  autoModalBackdrop: 1
 --- !u!225 &1782521166
 CanvasGroup:
   m_ObjectHideFlags: 0

@@ -252,7 +252,7 @@ public class MatchInviteModal : MonoBehaviour
 
         if (matchmakingManager != null)
         {
-            StartCoroutine(matchmakingManager.ShowMatchLoadingScreenAndLoad(match.player1Name, match.player2Name));
+            StartCoroutine(matchmakingManager.ShowMatchLoadingScreenAndLoad(match));
         }
         else
         {

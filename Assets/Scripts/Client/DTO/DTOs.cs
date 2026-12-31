@@ -23,6 +23,7 @@ public class PlayerProfileResponse
     public int rankLosses;
     public int avatarId;
     public string signature;
+    public int shownUnitId; // the unit that stands for the player in large pictures
     public OwnedUnitDto[] ownedUnits;
     public OwnedWeaponDto[] ownedWeapons;
     public OwnedTrinketDto[] ownedTrinkets;
@@ -153,6 +154,8 @@ public class GachaBannerDto
     public string expiryDate;
     public int pityThreshold;
     public string createdAt;
+    public int pullsSinceRare;       // this player's counter, kept by the server
+    public bool guaranteedFeatured;  // the next unit is a rate-up unit
 }
 
 [System.Serializable]
@@ -182,6 +185,8 @@ public class GachaPullResponseDto
     public GachaPullResultItemDto[] results;
     public int gemsSpent;
     public int gemsRemaining;
+    public int pullsSinceRare;
+    public bool guaranteedFeatured;
 }
 
 [System.Serializable]

@@ -11,8 +11,7 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private TMP_Text profileText;
     [SerializeField] private TMP_Text gemsText;
     [SerializeField] private TMP_Text usernameText;
-    [SerializeField] private TMP_Text eventBannerText;
-    [SerializeField] private EventBannerTicker eventBannerTicker;
+    [SerializeField] private EventBannerCarousel eventBanners;
     [SerializeField] private GameObject loadingScreen;
 
     [Header("Audio")]
@@ -95,7 +94,7 @@ public class MainMenuManager : MonoBehaviour
     IEnumerator FetchAllData()
     {
         yield return StartCoroutine(FetchProfile());
-        StartCoroutine(FetchEventBannerSummary());
+        StartCoroutine(FetchEventBanners());
 
         // Refresh notification dots after profile is loaded
         if (notificationDotManager != null)
@@ -444,56 +443,41 @@ public class MainMenuManager : MonoBehaviour
         UISceneTransition.LoadScene(targetScene);
     }
 
-    IEnumerator FetchEventBannerSummary()
+    /// <summary>A click on the event sign.</summary>
+    public void OpenShownEvent()
     {
-        if (config == null)
-            yield break;
-
-        if (eventBannerTicker == null && eventBannerText != null)
-            eventBannerTicker = eventBannerText.GetComponentInParent<EventBannerTicker>();
-
-        if (eventBannerTicker == null && eventBannerText == null)
-            yield break;
-
-        using var request = UnityWebRequest.Get($"{config.backendUrl}/api/events");
-        config.SetHeaders(request, PlayerSession.Token);
-        yield return request.SendWebRequest();
-
-        if (request.result != UnityWebRequest.Result.Success)
-            yield break;
-
-        if (eventBannerTicker != null)
+        string key = eventBanners != null ? eventBanners.ShownKey : string.Empty;
+        if (key == EventSceneManager.KeyX2FirstTopUp)
         {
-            eventBannerTicker.ApplyEventsOverviewJson(request.downloadHandler.text);
-            yield break;
+            OpenTopUpTab();
+            return;
         }
-
-        var overview = JsonUtility.FromJson<EventBannerOverviewResponse>(request.downloadHandler.text);
-        if (overview?.events == null)
-            yield break;
-
-        int activeCount = 0;
-        for (int i = 0; i < overview.events.Length; i++)
+        if (key == EventBannerCarousel.RookBanner)
         {
-            if (overview.events[i] != null && overview.events[i].isVisible)
-                activeCount++;
+            GachaManager.OpenBannerId = eventBanners.GachaBannerId;
+            GoToGacha();
+            return;
         }
-
-        eventBannerText.text = activeCount > 0
-            ? "Ongoing Events"
-            : Loc.Get(LocTables.MainMenu, LocKeys.MainMenu.NoOngoingEvent);
+        EventSceneManager.OpenEventKey = key;
+        GoToEvent();
     }
 
-    [System.Serializable]
-    private class EventBannerOverviewResponse
+    IEnumerator FetchEventBanners()
     {
-        public EventBannerItemDto[] events;
-    }
+        if (config == null || eventBanners == null)
+            yield break;
 
-    [System.Serializable]
-    private class EventBannerItemDto
-    {
-        public bool isVisible;
+        using var events = UnityWebRequest.Get($"{config.backendUrl}/api/events");
+        using var gacha = UnityWebRequest.Get($"{config.backendUrl}/api/gachabanner/active");
+        config.SetHeaders(events, PlayerSession.Token);
+        config.SetHeaders(gacha, PlayerSession.Token);
+        var gachaAnswer = gacha.SendWebRequest(); // both at the same time
+        yield return events.SendWebRequest();
+        yield return gachaAnswer;
+
+        GachaBannerDto[] banners = gacha.result == UnityWebRequest.Result.Success
+            ? JsonUtility.FromJson<GachaBannersWrapper>("{\"items\":" + gacha.downloadHandler.text + "}")?.items : null;
+        eventBanners.Apply(events.result == UnityWebRequest.Result.Success ? events.downloadHandler.text : null, banners);
     }
 
     public void OpenReportTab()

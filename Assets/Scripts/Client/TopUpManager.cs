@@ -408,10 +408,10 @@ public class TopUpManager : MonoBehaviour
                 }
             }
 
-            // Keep MainMenu EventPanel ticker in sync if present
-            var ticker = FindAnyObjectByType<EventBannerTicker>();
-            if (ticker != null)
-                ticker.ApplyEventsOverviewJson(json);
+            // Keep MainMenu EventPanel pictures in sync if present
+            var banners = FindAnyObjectByType<EventBannerCarousel>();
+            if (banners != null)
+                banners.Apply(json);
         }
         catch (Exception ex)
         {

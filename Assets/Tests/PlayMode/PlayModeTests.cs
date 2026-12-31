@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -18,8 +19,6 @@ public class PlayModeTests
     private TutorialDialogBoxUI _dialog;
     private HoverTooltipUI _tooltip;
     private CombatActionNoticeUI _notice;
-    private QuestRewardToastUI _toast;
-    private MailboxRewardModalUI _mailboxModal;
 
     [SetUp]
     public void SetUp()
@@ -38,8 +37,6 @@ public class PlayModeTests
         if (_dialog != null) Object.Destroy(_dialog.gameObject);
         if (_tooltip != null) Object.Destroy(_tooltip.gameObject);
         if (_notice != null) Object.Destroy(_notice.gameObject);
-        if (_toast != null) Object.Destroy(_toast.gameObject);
-        if (_mailboxModal != null) Object.Destroy(_mailboxModal.gameObject);
         if (_canvasGo != null) Object.Destroy(_canvasGo);
         if (_testCamera != null) Object.Destroy(_testCamera.gameObject);
     }
@@ -276,69 +273,97 @@ public class PlayModeTests
         }
     }
 
+
     [UnityTest]
-    public IEnumerator FN18_QuestRewardToastUI_ShowInternalAndHide_TransitionsCleanly()
+    public IEnumerator FN19_LoadingScreen_FadesOutAsOnePicture()
     {
-        var prefab = Resources.Load<QuestRewardToastUI>("UI/QuestRewardToast");
-        Assert.IsNotNull(prefab, "Missing UI/QuestRewardToast.prefab.");
-
-        foreach (var existing in Object.FindObjectsByType<QuestRewardToastUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            Object.DestroyImmediate(existing.gameObject);
-
-        _toast = Object.Instantiate(prefab);
+        if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            Assert.Ignore("Needs a graphics card");
+        _canvasGo = new GameObject("Canvas", typeof(Canvas));
+        _canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        var screen = Object.Instantiate(Resources.Load<LoadingScreen>("UI/LoadingScreen"), _canvasGo.transform);
+        screen.Show("Loading");
         yield return null;
 
-        var showInternal = typeof(QuestRewardToastUI).GetMethod("ShowInternal", BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsNotNull(showInternal);
-        showInternal.Invoke(_toast, new object[] { "+500 Gems", "First Victory", null, null, "REWARD CLAIMED!" });
+        typeof(LoadingScreen).GetField("_since", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, -100f); // it was up long enough
+        screen.Hide();
+        yield return null;
         yield return null;
 
-        var playingField = typeof(QuestRewardToastUI).GetField("_isPlaying", BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.IsTrue((bool)playingField.GetValue(_toast));
+        Assert.IsFalse(screen.IsVisible);
+        Graphic[] shown = screen.GetComponentsInChildren<Graphic>();
+        Assert.AreEqual(1, shown.Length, "only one flat picture may fade, layers fade unevenly");
+        Assert.IsInstanceOf<RawImage>(shown[0]);
 
-        QuestRewardToastUI.Hide();
-        yield return null;
-        Assert.IsFalse((bool)playingField.GetValue(_toast));
+        screen.Show("Loading"); // a new loading during the fade brings everything back
+        Assert.IsTrue(screen.IsVisible);
+        Assert.Greater(screen.GetComponentsInChildren<Graphic>().Length, 3);
     }
 
     [UnityTest]
-    public IEnumerator FN18_MailboxRewardModalUI_ShowAndHide_DisplaysFormattedGemsAndTransitionsCleanly()
+    public IEnumerator FN18_RewardMoment_OpensAndCountsByItself_ThenCleansUp()
     {
-        foreach (var existing in Object.FindObjectsByType<MailboxRewardModalUI>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            Object.DestroyImmediate(existing.gameObject);
+        RewardMoment.Big("Season reward", 1500, 3200);
+        var moment = Object.FindAnyObjectByType<RewardMoment>();
+        yield return new WaitForSecondsRealtime(2.2f);
+        var texts = moment.GetComponentsInChildren<TMPro.TMP_Text>().Select(t => t.text).ToArray();
+        CollectionAssert.Contains(texts, "+1,500 gems", "nobody has to click the chest");
+        CollectionAssert.Contains(texts, "1,700", "the counter still shows the gems from before");
 
-        var go = new GameObject("TestMailboxRewardModal");
-        _mailboxModal = go.AddComponent<MailboxRewardModalUI>();
+        float limit = Time.realtimeSinceStartup + 6f;
+        bool counted = false;
+        while (moment != null && Time.realtimeSinceStartup < limit)
+        {
+            counted |= moment.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text == "3,200");
+            yield return null;
+        }
+        Assert.IsTrue(counted, "the counter ends at the new balance");
+        Assert.IsTrue(moment == null, "nothing may stay on the screen");
+    }
+
+    [UnityTest]
+    public IEnumerator FN18_RewardMoment_QuickOneStartsAtThePressedButton()
+    {
+        _canvasGo = new GameObject("Screen", typeof(Canvas));
+        _canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        var button = new GameObject("Claim", typeof(RectTransform)).GetComponent<RectTransform>();
+        button.SetParent(_canvasGo.transform, false);
+        button.position = new Vector3(Screen.width * 0.7f, Screen.height * 0.3f);
+
+        RewardMoment.Quick(button, "+150 Gems", null, 150, 3200);
+        var moment = Object.FindAnyObjectByType<RewardMoment>();
         yield return null;
-
-        const BindingFlags priv = BindingFlags.Instance | BindingFlags.NonPublic;
-        var showInternal = typeof(MailboxRewardModalUI).GetMethod("ShowInternal", priv);
-        Assert.IsNotNull(showInternal);
-
-        showInternal.Invoke(_mailboxModal, new object[] { 1500, 3200, "Maintenance Compensation", "MAIL REWARD CLAIMED" });
         yield return null;
+        var note = (RectTransform)moment.transform.Find("Note");
+        Assert.AreEqual(button.position.x, note.position.x, Screen.width * 0.02f);
+        Assert.AreEqual(button.position.y, note.position.y, Screen.height * 0.2f, "the text sits just above the button");
+        Object.Destroy(moment.gameObject);
+    }
 
-        var canvas = (Canvas)typeof(MailboxRewardModalUI).GetField("_canvas", priv).GetValue(_mailboxModal);
-        var amountText = (TMPro.TextMeshProUGUI)typeof(MailboxRewardModalUI).GetField("_amountText", priv).GetValue(_mailboxModal);
-        var titleText = (TMPro.TextMeshProUGUI)typeof(MailboxRewardModalUI).GetField("_mailTitleText", priv).GetValue(_mailboxModal);
-        var balanceText = (TMPro.TextMeshProUGUI)typeof(MailboxRewardModalUI).GetField("_balanceText", priv).GetValue(_mailboxModal);
-
-        Assert.IsTrue(canvas.enabled, "Modal canvas must be enabled after ShowInternal");
-        Assert.AreEqual("+1,500 GEMS", amountText.text);
-        Assert.AreEqual("Maintenance Compensation", titleText.text);
-        Assert.IsTrue(balanceText.gameObject.activeSelf);
-        Assert.AreEqual("Total Gems: 3,200", balanceText.text);
-
-        // Negative balance hides total balance line cleanly
-        showInternal.Invoke(_mailboxModal, new object[] { 200, -1, "", null });
+    [UnityTest]
+    public IEnumerator FN18_RewardMoment_CutShort_StillUpdatesTheMenuCounter()
+    {
+        int told = 0;
+        RewardMoment.Big("Season reward", 150, 3200, counted: () => told++);
+        var moment = Object.FindAnyObjectByType<RewardMoment>();
         yield return null;
-        Assert.AreEqual("+200 GEMS", amountText.text);
-        Assert.AreEqual("Mailbox Reward", titleText.text);
-        Assert.IsFalse(balanceText.gameObject.activeSelf);
-
-        MailboxRewardModalUI.Hide();
+        Assert.AreEqual(0, told, "not before the gems have landed");
+        Object.Destroy(moment.gameObject);
         yield return null;
-        var stateVal = typeof(MailboxRewardModalUI).GetField("_state", priv).GetValue(_mailboxModal).ToString();
-        Assert.IsTrue(stateVal == "Closing" || stateVal == "Hidden", $"Expected Closing or Hidden after Hide(), got {stateVal}");
+        Assert.AreEqual(1, told);
+    }
+
+    [UnityTest]
+    public IEnumerator FN18_RewardMoment_ClickSkipsToTheResult()
+    {
+        RewardMoment.Big("Season reward", 150, 3200);
+        var moment = Object.FindAnyObjectByType<RewardMoment>();
+        yield return null;
+        moment.OnPointerDown(null);
+        yield return null;
+        yield return null;
+        yield return null;
+        Assert.IsTrue(moment.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text == "+150 gems"));
+        Object.Destroy(moment.gameObject);
     }
 }

@@ -449,7 +449,7 @@ public class GachaPolishUI : MonoBehaviour
 
         _pityCounterText = pityTxtObj.GetComponent<TextMeshProUGUI>();
         _pityCounterText.font = TMP_Settings.defaultFontAsset;
-        _pityCounterText.text = "Guaranteed Unit: 0 / 80";
+        _pityCounterText.text = string.Empty; // filled when the banner arrives
         _pityCounterText.fontSize = 20f;
         _pityCounterText.fontStyle = FontStyles.Bold;
         _pityCounterText.color = WarmCreamColor;
@@ -696,7 +696,7 @@ public class GachaPolishUI : MonoBehaviour
     // 6. Live Banner Data Refresh
     // -------------------------------------------------------
 
-    public void RefreshBannerOverlay(GachaBannerDto banner, int pityCount, Sprite gemSprite)
+    public void RefreshBannerOverlay(GachaBannerDto banner, Sprite gemSprite)
     {
         if (banner == null) return;
 
@@ -727,14 +727,12 @@ public class GachaPolishUI : MonoBehaviour
 
         if (_pityCounterText != null)
         {
-            _pityCounterText.text = banner.pityThreshold > 0
-                ? $"Guaranteed Unit: <color=#FFD966>{pityCount} / {banner.pityThreshold}</color>"
-                : "No Guarantee";
+            _pityCounterText.text = PityLabel(banner);
         }
         if (_pityProgressFill != null)
         {
             float ratio = banner.pityThreshold > 0
-                ? Mathf.Clamp01((float)pityCount / banner.pityThreshold)
+                ? Mathf.Clamp01((float)banner.pullsSinceRare / banner.pityThreshold)
                 : 0f;
             var fillRt = _pityProgressFill.rectTransform;
             fillRt.anchorMax = new Vector2(ratio, 1f);
@@ -742,6 +740,10 @@ public class GachaPolishUI : MonoBehaviour
             fillRt.offsetMax = Vector2.zero;
         }
     }
+
+    public static string PityLabel(GachaBannerDto banner) => banner.pityThreshold <= 0
+        ? "No Guarantee"
+        : $"Guaranteed {(banner.guaranteedFeatured ? "Rate-up Unit" : "Unit")}: <color=#FFD966>{banner.pullsSinceRare} / {banner.pityThreshold}</color>";
 
     public static string FormatCompactBannerTimer(GachaBannerDto banner)
     {

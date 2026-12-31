@@ -16,7 +16,6 @@ public class EventSceneManager : MonoBehaviour
 
     private const string Login7NormalResourcePath = "UI/EventTabs/UI_EventTab_Login7_Normal";
     private const string VisitSelectedResourcePath = "UI/EventTabs/UI_EventTab_Visit_Selected";
-    private const float SelectedTabSlideOffsetX = 12f;
 
     [Header("Config")]
     [SerializeField] private BackendConfig config;
@@ -80,6 +79,9 @@ public class EventSceneManager : MonoBehaviour
     [SerializeField] private TMP_Text[] ascensionAmountTexts;
     [SerializeField] private GameObject[] ascensionTickObjects;
 
+    /// <summary>The event to open with, set by the sign on the main menu.</summary>
+    public static string OpenEventKey;
+
     private PlayerEventsOverviewDto _overview;
     private string _selectedEventKey = KeyLogin7Days;
     private bool _hasUserSelectedTab;
@@ -96,11 +98,6 @@ public class EventSceneManager : MonoBehaviour
     private TMP_Text _x2TopUpTabLabel;
     private TMP_Text _ascensionTabLabel;
     private TMP_Text _visitWebsiteTabLabel;
-
-    private float _login7BaseX;
-    private float _x2TopUpBaseX;
-    private float _ascensionBaseX;
-    private float _visitWebsiteBaseX;
 
     void Awake()
     {
@@ -119,6 +116,13 @@ public class EventSceneManager : MonoBehaviour
             SceneManager.LoadScene(loginScene);
             return;
         }
+
+        if (!string.IsNullOrEmpty(OpenEventKey))
+        {
+            _selectedEventKey = OpenEventKey;
+            _hasUserSelectedTab = true;
+        }
+        OpenEventKey = null;
 
         StartCoroutine(FetchEventsOverview());
     }
@@ -163,23 +167,11 @@ public class EventSceneManager : MonoBehaviour
         _ascensionTabLabel    = ascensionTabButton != null ? ascensionTabButton.GetComponentInChildren<TMP_Text>(true) : null;
         _visitWebsiteTabLabel = visitWebsiteTabButton != null ? visitWebsiteTabButton.GetComponentInChildren<TMP_Text>(true) : null;
 
-        _login7BaseX       = GetButtonAnchoredX(login7TabButton);
-        _x2TopUpBaseX      = GetButtonAnchoredX(x2TopUpTabButton);
-        _ascensionBaseX    = GetButtonAnchoredX(ascensionTabButton);
-        _visitWebsiteBaseX = GetButtonAnchoredX(visitWebsiteTabButton);
-
         // Ensure Unity Selectable ColorTint never darkens the selected tab after click
         ConfigureTabSelectableColors(login7TabButton);
         ConfigureTabSelectableColors(x2TopUpTabButton);
         ConfigureTabSelectableColors(ascensionTabButton);
         ConfigureTabSelectableColors(visitWebsiteTabButton);
-    }
-
-    private static float GetButtonAnchoredX(Button btn)
-    {
-        if (btn == null) return 0f;
-        var rt = btn.transform as RectTransform;
-        return rt != null ? rt.anchoredPosition.x : 0f;
     }
 
     private static void ConfigureTabSelectableColors(Button btn)
@@ -346,7 +338,7 @@ public class EventSceneManager : MonoBehaviour
     private void OnClaimLoginDayClicked(int day)
     {
         if (_isBusy) return;
-        StartCoroutine(PostEventAction($"{config.backendUrl}/api/events/login7/claim/{day}"));
+        StartCoroutine(PostEventAction($"{config.backendUrl}/api/events/login7/claim/{day}", $"7-Day Login: Day {day}", day == 7));
     }
 
     private void OnClaimAscensionSlotClicked(int slotIndex)
@@ -357,7 +349,7 @@ public class EventSceneManager : MonoBehaviour
             return;
 
         int requiredLevel = ev.ascensionItems[slotIndex].requiredLevel;
-        StartCoroutine(PostEventAction($"{config.backendUrl}/api/events/ascension/claim/{requiredLevel}"));
+        StartCoroutine(PostEventAction($"{config.backendUrl}/api/events/ascension/claim/{requiredLevel}", $"Ascension Rewards: Level {requiredLevel}"));
     }
 
     private void OnGoClicked()
@@ -381,7 +373,7 @@ public class EventSceneManager : MonoBehaviour
     private void OnVisitRewardClicked()
     {
         if (_isBusy) return;
-        StartCoroutine(PostEventAction($"{config.backendUrl}/api/events/visit/claim"));
+        StartCoroutine(PostEventAction($"{config.backendUrl}/api/events/visit/claim", "Visit our website"));
     }
 
     private IEnumerator HandleVisitGoFlow()
@@ -391,11 +383,11 @@ public class EventSceneManager : MonoBehaviour
         {
             var visitEv = FindEvent(KeyVisitWebsite);
             if (visitEv != null && visitEv.websiteVisited && !visitEv.websiteRewardClaimed)
-                yield return StartCoroutine(PostEventAction($"{config.backendUrl}/api/events/visit/claim"));
+                yield return StartCoroutine(PostEventAction($"{config.backendUrl}/api/events/visit/claim", "Visit our website"));
         }
     }
 
-    private IEnumerator PostEventAction(string url)
+    private IEnumerator PostEventAction(string url, string rewardTitle = null, bool special = false)
     {
         if (config == null) yield break;
 
@@ -419,12 +411,13 @@ public class EventSceneManager : MonoBehaviour
             yield break;
         }
 
-        if (url != null && url.IndexOf("/claim", StringComparison.OrdinalIgnoreCase) >= 0 && AudioManager.Instance != null)
-            AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
-
         var actionResult = JsonUtility.FromJson<EventActionResultDto>(req.downloadHandler.text);
         if (actionResult?.overview != null)
+        {
             ApplyOverview(actionResult.overview);
+            if (rewardTitle != null)
+                RewardMoment.Big(rewardTitle, actionResult.rewardGemsGranted, actionResult.overview.playerGems, special);
+        }
         else
             yield return StartCoroutine(FetchEventsOverview());
     }
@@ -504,10 +497,10 @@ public class EventSceneManager : MonoBehaviour
         if (_overview == null)
             return;
 
-        BindTabButton(login7TabButton, _login7TabLabel, KeyLogin7Days, _login7NormalSprite, login7SelectedSprite, _login7BaseX);
-        BindTabButton(x2TopUpTabButton, _x2TopUpTabLabel, KeyX2FirstTopUp, _x2TopUpNormalSprite, x2TopUpSelectedSprite, _x2TopUpBaseX);
-        BindTabButton(ascensionTabButton, _ascensionTabLabel, KeyAscensionRewards, _ascensionNormalSprite, ascensionSelectedSprite, _ascensionBaseX);
-        BindTabButton(visitWebsiteTabButton, _visitWebsiteTabLabel, KeyVisitWebsite, _visitWebsiteNormalSprite, visitWebsiteSelectedSprite, _visitWebsiteBaseX);
+        BindTabButton(login7TabButton, _login7TabLabel, KeyLogin7Days, _login7NormalSprite, login7SelectedSprite);
+        BindTabButton(x2TopUpTabButton, _x2TopUpTabLabel, KeyX2FirstTopUp, _x2TopUpNormalSprite, x2TopUpSelectedSprite);
+        BindTabButton(ascensionTabButton, _ascensionTabLabel, KeyAscensionRewards, _ascensionNormalSprite, ascensionSelectedSprite);
+        BindTabButton(visitWebsiteTabButton, _visitWebsiteTabLabel, KeyVisitWebsite, _visitWebsiteNormalSprite, visitWebsiteSelectedSprite);
 
         var selected = FindEvent(_selectedEventKey);
         if (selected == null)
@@ -544,8 +537,7 @@ public class EventSceneManager : MonoBehaviour
         TMP_Text label,
         string eventKey,
         Sprite normalSprite,
-        Sprite selectedSprite,
-        float baseAnchoredX)
+        Sprite selectedSprite)
     {
         if (btn == null) return;
 
@@ -583,14 +575,6 @@ public class EventSceneManager : MonoBehaviour
             {
                 img.color = normalTabColor;
             }
-        }
-
-        // Subtle horizontal pop-out on the selected tab so the active selection is unmistakable
-        if (btn.transform is RectTransform rt)
-        {
-            Vector2 pos = rt.anchoredPosition;
-            pos.x = isSelected ? baseAnchoredX + SelectedTabSlideOffsetX : baseAnchoredX;
-            rt.anchoredPosition = pos;
         }
 
         if (label != null)

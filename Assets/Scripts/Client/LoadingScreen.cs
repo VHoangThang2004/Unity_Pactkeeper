@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Full loading screen: one character with a tip about their class, or a lineup of the class cards.
+/// Full loading screen: one character with a tip about their class, a lineup of the class cards, or both players of a found match.
 /// The bar shows only when a caller knows the real progress, and never runs backwards.
 /// Several of these can follow each other while a battle loads (the one that survives scene changes, then the battle's own),
 /// so what is shown is shared between them.
@@ -18,6 +18,7 @@ public class LoadingScreen : MonoBehaviour
 
     public const int Lineup = 0;
     private const int ClassCount = 7;
+    private const int Match = ClassCount + 1;
     private const int SameLoadingFrames = 60; // a new Show within this many frames continues the same loading
     private const float LineupSeconds = 4f, FadeSeconds = 0.4f;
     private const float ReadSeconds = 3f; // long enough to see the character and read the tip
@@ -39,15 +40,19 @@ public class LoadingScreen : MonoBehaviour
     private static int _loadings, _start = -1, _look, _lastFrame = int.MinValue / 2;
     private static float _progress, _barShown, _lineupSince, _since;
     private static string _message;
+    private static MatchFound _match;
+    private static bool _matchWaits;
 
     private RectTransform _content, _barFill;
     private GameObject _bar;
     private TextMeshProUGUI _percent, _lineupTip;
     private readonly List<(int id, Image card, TextMeshProUGUI name)> _cards = new();
     private int _builtLook = -1;
+    private MatchFound _builtMatch;
 
     private CanvasGroup _group;
     private bool _leaving, _hideWanted;
+    private RawImage _picture; // what fades out: one flat picture, so all parts leave at the same time
 
     /// <summary>False once it starts to fade out.</summary>
     public bool IsVisible => !_leaving && panel != null && panel.activeInHierarchy;
@@ -58,6 +63,13 @@ public class LoadingScreen : MonoBehaviour
 
     /// <summary>The bar never runs backwards. A negative value means "not known" and changes nothing.</summary>
     public static float NextProgress(float current, float wanted) => Mathf.Max(current, Mathf.Clamp01(wanted));
+
+    /// <summary>The next Show starts a new loading with these two players.</summary>
+    public static void SetMatch(MatchFound match)
+    {
+        _match = match;
+        _matchWaits = true;
+    }
 
     public static string TipFor(int classId) => classId switch
     {
@@ -75,15 +87,17 @@ public class LoadingScreen : MonoBehaviour
     public void Show(string message = null, float progress = -1f)
     {
         _leaving = _hideWanted = false;
+        DropPicture();
         if (panel != null) panel.SetActive(true);
         if (_group == null) _group = gameObject.GetOrAddComponent<CanvasGroup>();
         _group.alpha = 1f;
         _group.blocksRaycasts = true;
 
-        if (Time.frameCount < _lastFrame || Time.frameCount - _lastFrame > SameLoadingFrames)
+        if (_matchWaits || Time.frameCount < _lastFrame || Time.frameCount - _lastFrame > SameLoadingFrames)
         {
             if (_start < 0) _start = Random.Range(0, ClassCount);
-            _look = LookFor(_loadings++, _start);
+            _look = _matchWaits ? Match : LookFor(_loadings++, _start);
+            _matchWaits = false;
             _progress = _barShown = 0f;
             _lineupSince = Time.unscaledTime;
             _since = Time.realtimeSinceStartup;
@@ -121,6 +135,7 @@ public class LoadingScreen : MonoBehaviour
             _group.alpha -= Mathf.Min(Time.unscaledDeltaTime, 1f / 30f) / FadeSeconds;
             if (_group.alpha > 0f) return;
             _leaving = false;
+            DropPicture();
             panel.SetActive(false);
             return;
         }
@@ -130,11 +145,69 @@ public class LoadingScreen : MonoBehaviour
             _hideWanted = false;
             _leaving = true;
             _group.blocksRaycasts = false;
+            TakePicture();
             return;
         }
         _lastFrame = Time.frameCount;
         _barShown = Mathf.MoveTowards(_barShown, _progress, Time.unscaledDeltaTime);
         Refresh(Time.unscaledDeltaTime * 4f);
+    }
+
+    /// <summary>Replaces the finished screen by one picture of itself. Fading the layers one by one lets the ones below shine through.</summary>
+    private void TakePicture()
+    {
+        Canvas root = GetComponentInParent<Canvas>()?.rootCanvas;
+        if (root == null || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+        Rect size = root.pixelRect;
+        if (size.width < 1f || size.height < 1f) return;
+
+        var target = new RenderTexture((int)size.width, (int)size.height, 24);
+        var camera = new GameObject("PictureCamera").AddComponent<Camera>();
+        camera.enabled = false;
+        camera.transform.position = new Vector3(0f, 0f, -50000f); // far from everything in the scene
+        camera.orthographic = true;
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = Color.black;
+        camera.nearClipPlane = 0.1f;
+        camera.farClipPlane = 10f;
+        camera.targetTexture = target;
+
+        var canvas = new GameObject("PictureCanvas").AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = camera;
+        canvas.planeDistance = 5f;
+        canvas.scaleFactor = root.scaleFactor;
+        canvas.referencePixelsPerUnit = root.referencePixelsPerUnit;
+        canvas.additionalShaderChannels = root.additionalShaderChannels;
+
+        _content.SetParent(canvas.transform, false);
+        Canvas.ForceUpdateCanvases();
+        camera.Render();
+        _content.SetParent(transform, false);
+        _content.gameObject.SetActive(false);
+        camera.targetTexture = null;
+        Destroy(canvas.gameObject);
+        Destroy(camera.gameObject);
+
+        _picture = UIBuild.Fill("Picture", transform).gameObject.AddComponent<RawImage>();
+        _picture.texture = target;
+        _picture.raycastTarget = false;
+    }
+
+    private void DropPicture()
+    {
+        if (_picture == null) return;
+        var texture = (RenderTexture)_picture.texture;
+        Destroy(_picture.gameObject);
+        _picture = null;
+        texture.Release();
+        Destroy(texture);
+        if (_content != null) _content.gameObject.SetActive(true);
+    }
+
+    private void OnDestroy()
+    {
+        if (_picture != null) ((RenderTexture)_picture.texture).Release();
     }
 
     private void Refresh(float blend)
@@ -165,7 +238,8 @@ public class LoadingScreen : MonoBehaviour
 
     private void Build()
     {
-        if (_builtLook == _look && _content != null) return;
+        if (_builtLook == _look && _content != null && (_look != Match || _builtMatch == _match)) return;
+        _builtMatch = _match;
         _builtLook = _look;
         if (_content != null)
         {
@@ -179,17 +253,19 @@ public class LoadingScreen : MonoBehaviour
         var hourglass = GetComponentInChildren<SpriteFrameAnimator>(true);
         _content = UIBuild.Fill("Content", transform);
         var backdrop = _content.gameObject.AddComponent<Image>(); // also catches clicks, so nothing behind can be pressed
-        backdrop.color = _look == Lineup ? LineupTone : Tones[_look];
+        backdrop.color = _look is Lineup or Match ? LineupTone : Tones[_look];
 
         RectTransform stage = UIBuild.Rect("Stage", _content, 0f, 0f, 1920f, 1080f);
         stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(0.5f, 0.5f);
         stage.anchoredPosition = Vector2.zero;
 
-        if (_look == Lineup) BuildLineup(stage);
+        if (_look == Match) _content.gameObject.AddComponent<MatchFoundLook>().Build(_match, units, stage);
+        else if (_look == Lineup) BuildLineup(stage);
         else BuildCharacter(stage, _look);
 
-        float x = _look == Lineup ? 380f : 900f, y = _look == Lineup ? 880f : 850f, width = _look == Lineup ? 1160f : 860f;
-        if (hourglass != null) Place((RectTransform)hourglass.transform, stage, x, y, 128f, 128f);
+        var (x, y, width) = _look switch { Match => (510f, 950f, 900f), Lineup => (380f, 880f, 1160f), _ => (900f, 850f, 860f) };
+        float glass = _look == Match ? 112f : 128f;
+        if (hourglass != null) Place((RectTransform)hourglass.transform, stage, x, y, glass, glass);
         Place(loadingText.rectTransform, stage, x + 154f, y + 14f, width - 254f, 40f);
         loadingText.alignment = TextAlignmentOptions.Left;
         loadingText.color = Cream;

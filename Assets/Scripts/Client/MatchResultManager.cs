@@ -235,7 +235,7 @@ public class MatchResultManager : MonoBehaviour
             if (unit == best) UIBuild.Fill("Best", row).gameObject.AddComponent<Image>().color = BestRow;
             else UIBuild.Rect("Line", row, 0f, 65f, 619f, 2f).gameObject.AddComponent<Image>().color = new Color(Line.r, Line.g, Line.b, 0.5f);
 
-            UnitPicture(row, unit.uId, 28f, 33f, 1.6f, unit.alive);
+            UnitPicture(units, row, unit.uId, 28f, 33f, 1.6f, unit.alive);
             Color ink = unit.alive ? Ink : Fallen;
             string fell = unit.alive ? "" : unit.diedAtInstant >= 0 ? $" <size=23>fell at {unit.diedAtInstant}</size>" : " <size=23>fell</size>";
             UIBuild.Text("Name", row, 70f, 0f, 250f, 65f, units.GetName(unit.uId) + fell, 32f, ink, TextAlignmentOptions.MidlineLeft);
@@ -261,7 +261,7 @@ public class MatchResultManager : MonoBehaviour
         {
             MatchResult.Kill kill = kills[i];
             RectTransform at = UIBuild.Rect("Kill", box, first + x[i] - 45f, 0f, 90f, 206f);
-            UnitPicture(at, kill.Victim, 45f, kill.Mine ? 40f : 146f, 1.6f, false, grey: false);
+            UnitPicture(units, at, kill.Victim, 45f, kill.Mine ? 40f : 146f, 1.6f, false, grey: false);
             string by = kill.Killer >= 0 ? "by " + units.GetName(kill.Killer) : "";
             UIBuild.Text("By", at, 47f - gap / 2f, kill.Mine ? 62f : 172f, gap - 4f, 28f, by, 22f, Dim, TextAlignmentOptions.Center);
             Transform tag = UIBuild.Box("Instant", at, 21f, 89f, 48f, 32f, Panel, kill.Mine ? Mine : Foe, 3f).transform;
@@ -338,7 +338,7 @@ public class MatchResultManager : MonoBehaviour
     }
 
     /// <summary>The unit as it looks in battle, centred on x, y. Standing units breathe, fallen ones are grey and still.</summary>
-    private void UnitPicture(Transform parent, int uId, float x, float y, float scale, bool moving, bool grey = true)
+    internal static void UnitPicture(UnitPrefabRegistry units, Transform parent, int uId, float x, float y, float scale, bool moving, bool grey = true)
     {
         GameObject prefab = units.Get(uId);
         ClientUnit unit = prefab != null ? prefab.GetComponent<ClientUnit>() : null;

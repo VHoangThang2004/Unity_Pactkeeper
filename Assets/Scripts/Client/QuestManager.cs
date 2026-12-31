@@ -725,17 +725,24 @@ public class QuestManager : MonoBehaviour
         }
 
         data.progress.isReceived = true;
-        if (AudioManager.Instance != null) AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
 
         if (QuestTrackPresenter.IsTracking(data.rule?.id))
             QuestTrackPresenter.Forget();
 
-        ResolveRewardSprites(data.rule?.reward, out Sprite rewardIcon, out Sprite rewardFrame);
-        QuestRewardToastUI.Show(
-            BuildClaimToastRewardText(data.rule?.reward),
-            GetQuestTitle(data.rule),
-            rewardIcon,
-            rewardFrame);
+        RewardDto reward = data.rule?.reward;
+        int gems = reward != null && (string.IsNullOrEmpty(reward.type) || reward.type == "Gems") ? reward.amount : 0;
+        int balance = -1;
+        if (gems > 0)
+        {
+            using var profile = UnityWebRequest.Get($"{config.backendUrl}/api/PlayerProfile");
+            config.SetHeaders(profile, PlayerSession.Token);
+            profile.timeout = 3; // without the balance only the text shows
+            yield return profile.SendWebRequest();
+            if (profile.result == UnityWebRequest.Result.Success)
+                balance = JsonUtility.FromJson<PlayerProfileResponse>(profile.downloadHandler.text)?.gems ?? -1;
+        }
+        ResolveRewardSprites(reward, out Sprite rewardIcon, out _);
+        RewardMoment.Quick(claimButton != null ? (RectTransform)claimButton.transform : null, BuildClaimToastRewardText(reward), rewardIcon, gems, balance);
 
         RenderList(preferredRuleId: data.rule?.id, autoSelectFirst: true);
         RefreshEntryDots();

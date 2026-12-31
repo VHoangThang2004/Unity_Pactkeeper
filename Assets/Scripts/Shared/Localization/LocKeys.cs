@@ -30,7 +30,6 @@ public static class LocKeys
         public const string History = "History_key";
         public const string Cancel = "Cancel_key";
         public const string Vs = "Vs_key";
-        public const string NoOngoingEvent = "NoOngoingEvent_key";
         public const string ProfileLoadFailed = "ProfileLoadFailed_key";
         public const string ProfileFormat = "ProfileFormat_key";
         public const string ProfileLevelFormat = "ProfileLevelFormat_key";

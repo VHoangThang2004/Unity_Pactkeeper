@@ -1447,7 +1447,7 @@ public class FriendTabManager : MonoBehaviour
         if (avatar == null)
             return;
 
-        var sprite = ProfileTabManager.ResolveAvatar(avatarId);
+        var sprite = AvatarSpriteCatalog.ResolveAvatar(avatarId);
         if (sprite != null)
             avatar.sprite = sprite;
     }

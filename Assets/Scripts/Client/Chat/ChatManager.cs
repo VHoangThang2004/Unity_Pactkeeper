@@ -242,7 +242,7 @@ public class ChatManager : MonoBehaviour
 
             if (entry.playerId == _selectedFriendId && _conversationsCache.TryGetValue(entry.playerId, out var activeConv))
             {
-                Sprite friendSp = ProfileTabManager.ResolveAvatar(entry.avatarId) ?? AvatarSpriteCatalog.ResolveAvatar(entry.avatarId);
+                Sprite friendSp = AvatarSpriteCatalog.ResolveAvatar(entry.avatarId);
                 _polishUI?.SetActiveFriendHeader(activeConv.friendUsername, activeConv.isOnline, activeConv.status, friendSp);
                 RefreshRenderedMessageAvatars();
             }
@@ -264,8 +264,7 @@ public class ChatManager : MonoBehaviour
         var prof = JsonUtility.FromJson<SelfAvatarProfileDto>(req.downloadHandler.text);
         if (prof != null && prof.avatarId > 0)
         {
-            _myAvatarSprite = ProfileTabManager.ResolveAvatar(prof.avatarId)
-                ?? AvatarSpriteCatalog.ResolveAvatar(prof.avatarId);
+            _myAvatarSprite = AvatarSpriteCatalog.ResolveAvatar(prof.avatarId);
             RefreshRenderedMessageAvatars();
         }
     }
@@ -382,7 +381,7 @@ public class ChatManager : MonoBehaviour
         if (_listItemViews.TryGetValue(friendPlayerId, out var view) && view != null && view.CurrentAvatarSprite != null)
             return view.CurrentAvatarSprite;
         if (AvatarSpriteCatalog.TryGetCachedFriendAvatar(friendPlayerId, out int avatarId))
-            return ProfileTabManager.ResolveAvatar(avatarId) ?? AvatarSpriteCatalog.ResolveAvatar(avatarId);
+            return AvatarSpriteCatalog.ResolveAvatar(avatarId);
         return null;
     }
 

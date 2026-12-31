@@ -296,22 +296,23 @@ public class MailboxManager : MonoBehaviour
 
         GameObject gemObject = GameObject.Find("Gem");
         TMP_Text gemBalanceText = gemObject != null ? gemObject.GetComponentInChildren<TMP_Text>() : null;
-        if (gemBalanceText != null)
-            gemBalanceText.text = result.gemsBalance.ToString(CultureInfo.InvariantCulture);
+        void ShowBalance()
+        {
+            if (gemBalanceText != null)
+                gemBalanceText.text = result.gemsBalance.ToString(CultureInfo.InvariantCulture);
+        }
 
         if (result.alreadyClaimed)
         {
+            ShowBalance();
             if (AudioManager.Instance != null)
                 AudioManager.Instance.PlayUI(UISfxType.Error);
             CombatActionNoticeUI.Show("This mail reward was already claimed.", CombatNoticeTone.Warning, playSoftSfx: false);
         }
         else
         {
-            if (AudioManager.Instance != null)
-                AudioManager.Instance.PlayUI(UISfxType.RewardClaim);
-
             int claimedGems = result.rewardGems > 0 ? result.rewardGems : notification.rewardGems;
-            MailboxRewardModalUI.Show(claimedGems, result.gemsBalance, notification.title);
+            RewardMoment.Big(notification.title, claimedGems, result.gemsBalance, counted: ShowBalance);
         }
 
         var dots = FindAnyObjectByType<NotificationDotManager>();
