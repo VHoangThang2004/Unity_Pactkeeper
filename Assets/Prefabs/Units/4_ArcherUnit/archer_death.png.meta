@@ -531,7 +531,9 @@ TextureImporter:
     indices: 
     edges: []
     weights: []
-    secondaryTextures: []
+    secondaryTextures:
+    - texture: {fileID: 2800000, guid: d93774d5f61787c40b28a04576b46f07, type: 3}
+      name: _NormalMap
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
@@ -539,6 +541,13 @@ TextureImporter:
     nameFileIdTable:
       archer_death_0: 7460343584421508742
       archer_death_1: 8426685607360238371
+      archer_death_10: 1953486727916816457
+      archer_death_11: 7108731958090796220
+      archer_death_12: 2452510113964343730
+      archer_death_13: -395917232661875127
+      archer_death_14: -7344142291554198145
+      archer_death_15: 6224440323829500969
+      archer_death_16: -172838223134798833
       archer_death_2: 6870559609482137178
       archer_death_3: -8306053022526489769
       archer_death_4: 7670759877147997730
@@ -547,13 +556,6 @@ TextureImporter:
       archer_death_7: -7159706840087062792
       archer_death_8: -3637646818768483053
       archer_death_9: 373469310231220817
-      archer_death_10: 1953486727916816457
-      archer_death_11: 7108731958090796220
-      archer_death_12: 2452510113964343730
-      archer_death_13: -395917232661875127
-      archer_death_14: -7344142291554198145
-      archer_death_15: 6224440323829500969
-      archer_death_16: -172838223134798833
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

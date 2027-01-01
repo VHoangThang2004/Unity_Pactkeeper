@@ -1581,7 +1581,9 @@ TextureImporter:
     indices: 
     edges: []
     weights: []
-    secondaryTextures: []
+    secondaryTextures:
+    - texture: {fileID: 2800000, guid: 1d45590168d37134b92df6c1b562f3fc, type: 3}
+      name: _NormalMap
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
@@ -1589,14 +1591,6 @@ TextureImporter:
     nameFileIdTable:
       druid_attack_0: 4543850018580651535
       druid_attack_1: -5592452346331001908
-      druid_attack_2: 5202339549301727320
-      druid_attack_3: -9080781716067384025
-      druid_attack_4: -2582843007069840654
-      druid_attack_5: 6831191450039364163
-      druid_attack_6: -4711797223282464150
-      druid_attack_7: -3423349072771579998
-      druid_attack_8: 2787408650604797202
-      druid_attack_9: 5224695934260331228
       druid_attack_10: 8801116077497201503
       druid_attack_11: -5995428134865070108
       druid_attack_12: 8803940234365573812
@@ -1607,6 +1601,7 @@ TextureImporter:
       druid_attack_17: 3162816558449075922
       druid_attack_18: -931319834144105191
       druid_attack_19: 7294264943741049433
+      druid_attack_2: 5202339549301727320
       druid_attack_20: 1760044509615630808
       druid_attack_21: 8365320560318316214
       druid_attack_22: 8809984696797056367
@@ -1617,6 +1612,7 @@ TextureImporter:
       druid_attack_27: 881775984171870326
       druid_attack_28: -3455877591778252256
       druid_attack_29: 3303059812604231599
+      druid_attack_3: -9080781716067384025
       druid_attack_30: -4397457717741545546
       druid_attack_31: 1323155313164110871
       druid_attack_32: 2778648853533840819
@@ -1627,6 +1623,7 @@ TextureImporter:
       druid_attack_37: 7311345635673141839
       druid_attack_38: 740435606173888808
       druid_attack_39: -2146808705239358403
+      druid_attack_4: -2582843007069840654
       druid_attack_40: 8440269185572605899
       druid_attack_41: -2249216741889229718
       druid_attack_42: -5633717146647864969
@@ -1637,6 +1634,7 @@ TextureImporter:
       druid_attack_47: 4926680526513387632
       druid_attack_48: 5707442963134064422
       druid_attack_49: -6693332893386443423
+      druid_attack_5: 6831191450039364163
       druid_attack_50: -241577451503742219
       druid_attack_51: 4423792255645469422
       druid_attack_52: 193687527417824777
@@ -1646,6 +1644,10 @@ TextureImporter:
       druid_attack_56: 2244048654949492406
       druid_attack_57: 8641559187509120049
       druid_attack_58: -670095026895406554
+      druid_attack_6: -4711797223282464150
+      druid_attack_7: -3423349072771579998
+      druid_attack_8: 2787408650604797202
+      druid_attack_9: 5224695934260331228
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

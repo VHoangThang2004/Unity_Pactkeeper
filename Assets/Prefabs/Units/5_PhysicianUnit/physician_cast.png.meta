@@ -1131,7 +1131,9 @@ TextureImporter:
     indices: 
     edges: []
     weights: []
-    secondaryTextures: []
+    secondaryTextures:
+    - texture: {fileID: 2800000, guid: f9f0c1acfe266144fac5954c6dfdb24c, type: 3}
+      name: _NormalMap
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
@@ -1139,14 +1141,6 @@ TextureImporter:
     nameFileIdTable:
       physician_cast_0: -5472163643045396521
       physician_cast_1: -1218084213892085574
-      physician_cast_2: -7443124256827171974
-      physician_cast_3: -1756222596323872793
-      physician_cast_4: -9121487744396769563
-      physician_cast_5: -68890575403354352
-      physician_cast_6: -3780891563062464204
-      physician_cast_7: 8885760055553014403
-      physician_cast_8: -8510651381091965377
-      physician_cast_9: -8998079765502700136
       physician_cast_10: 5219065289203265234
       physician_cast_11: -7856597375534805624
       physician_cast_12: -3387477219320559327
@@ -1157,6 +1151,7 @@ TextureImporter:
       physician_cast_17: 2707925696171579214
       physician_cast_18: 2016430531713164665
       physician_cast_19: 6684468872078910863
+      physician_cast_2: -7443124256827171974
       physician_cast_20: 7992519652959230844
       physician_cast_21: -6059938047823863568
       physician_cast_22: -6781298456584611716
@@ -1167,6 +1162,7 @@ TextureImporter:
       physician_cast_27: 3662942216698356647
       physician_cast_28: 2311296924649726359
       physician_cast_29: -1332782217228143783
+      physician_cast_3: -1756222596323872793
       physician_cast_30: 1597109592037268965
       physician_cast_31: -6720490653430255443
       physician_cast_32: -7825866945045235826
@@ -1177,7 +1173,13 @@ TextureImporter:
       physician_cast_37: 645371701137537279
       physician_cast_38: 1553842651648555656
       physician_cast_39: -7429374308671069706
+      physician_cast_4: -9121487744396769563
       physician_cast_40: 3782636220954510896
+      physician_cast_5: -68890575403354352
+      physician_cast_6: -3780891563062464204
+      physician_cast_7: 8885760055553014403
+      physician_cast_8: -8510651381091965377
+      physician_cast_9: -8998079765502700136
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
