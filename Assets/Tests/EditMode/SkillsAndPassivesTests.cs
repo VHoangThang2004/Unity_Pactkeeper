@@ -77,6 +77,77 @@ public class SkillsAndPassivesTests
     }
 
     [Test]
+    public void FN08_QueuedAttack_SnapshotSendsLiveTargetCell_ThroughTheNetwork()
+    {
+        var attacker = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        var enemy = PactkeeperTestFixture.CreateUnit(2, 2, new Vector3Int(1, 0, 0), hp: 4);
+        var session = PactkeeperTestFixture.CreateHeadlessServerSession(out _sessionGo, out _mapAsset, new List<UnitData> { attacker, enemy }, new List<int> { 1 }, new List<int> { 2 });
+        session.QueuedAttacks.Add((attacker.Id, attacker.CurrentCell, enemy.CurrentCell, 10002, 2001));
+
+        AttackOrder[] Sent()
+        {
+            using var writer = new Unity.Netcode.FastBufferWriter(1024, Unity.Collections.Allocator.Temp, 65536);
+            writer.WriteNetworkSerializable(session.FullSnapshot().Timeline);
+            using var reader = new Unity.Netcode.FastBufferReader(writer, Unity.Collections.Allocator.Temp);
+            reader.ReadNetworkSerializable(out TimelineData received);
+            return received.attackOrders;
+        }
+
+        AttackOrder order = Sent()[0];
+        Assert.AreEqual((attacker.Id, 2001, new Vector3Int(1, 0, 0)), (order.UnitId, order.SkillId, order.Cells[0]));
+
+        attacker.CurrentCell = new Vector3Int(0, 1, 0); // pushed one tile: the aim moves along
+        Assert.AreEqual(new Vector3Int(1, 1, 0), Sent()[0].Cells[0]);
+        Assert.AreEqual(4, enemy.CurrentHP, "Looking ahead must not hurt anyone.");
+
+        session.Kill(attacker.Id);
+        Assert.AreEqual(0, Sent().Length, "A fallen attacker's order is gone.");
+    }
+
+    [Test]
+    public void FN08_MatchEvents_KeepTheWholeMatch_AndStaySmall()
+    {
+        var attacker = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        var enemy = PactkeeperTestFixture.CreateUnit(2, 2, new Vector3Int(1, 0, 0), hp: 1);
+        var session = PactkeeperTestFixture.CreateHeadlessServerSession(out _sessionGo, out _mapAsset, new List<UnitData> { attacker, enemy }, new List<int> { 1 }, new List<int> { 2 });
+        List<UnitData> before = session.GetAllCopyUnits();
+        var result = (session.effectRegistry.Get(10002) as NormalAttackEffectServer).Apply(session, attacker.Id, attacker.CurrentCell, enemy.CurrentCell);
+        MatchEvent landed = MatchEvent.Of(result, 2001, true, 3, before, session.GetAllCopyUnits(), id => id - 1);
+
+        int Bytes(MatchEvent[] sent, out MatchEvent[] got)
+        {
+            using var writer = new Unity.Netcode.FastBufferWriter(1024, Unity.Collections.Allocator.Temp, 1 << 20);
+            writer.WriteNetworkSerializable(new TimelineData { events = sent });
+            using var reader = new Unity.Netcode.FastBufferReader(writer, Unity.Collections.Allocator.Temp);
+            reader.ReadNetworkSerializable(out TimelineData received);
+            got = received.events;
+            return writer.Length;
+        }
+
+        session.AddEvent(MatchEventType.InstantPaused);
+        session.Events.Add(landed);
+        Bytes(session.FullSnapshot().Timeline.events, out MatchEvent[] back);
+        Assert.AreEqual(MatchEventType.InstantPaused, back[0].Type);
+        MatchEvent.Hit hit = back[1].Hits[0];
+        Assert.AreEqual((2, 2, (sbyte)1, (short)-1, true), (hit.UnitId, hit.UId, hit.Team, hit.Change, hit.Died), "The fallen unit must still be known.");
+
+        // A very long match: 100 paused instants, each with 2 orders that hit someone and 2 waits
+        var all = new List<MatchEvent>();
+        for (int i = 0; i < 100; i++)
+            for (int team = 0; team < 2; team++)
+            {
+                if (team == 0) all.Add(new MatchEvent { Type = MatchEventType.InstantPaused, Team = -1, Instant = (short)i });
+                all.Add(new MatchEvent { Type = MatchEventType.Ordered, Instant = (short)i, UnitId = 1, UId = 1, SkillId = 2001 });
+                all.Add(landed);
+                all.Add(new MatchEvent { Type = MatchEventType.Waited, Instant = (short)i });
+            }
+        int bytes = Bytes(all.ToArray(), out back);
+        Debug.Log($"[MatchEvents] {all.Count} events = {bytes} bytes");
+        Assert.AreEqual(all.Count, back.Length);
+        Assert.Less(bytes, 16000);
+    }
+
+    [Test]
     public void FN08_NormalHealEffect_HealsWoundedAllyAndRejectsEnemy()
     {
         var doc = PactkeeperTestFixture.CreateUnit(1, 5, new Vector3Int(0, 0, 0));
@@ -420,6 +491,23 @@ public class SkillsAndPassivesTests
         PactkeeperTestFixture.DrainPendingTriggers(session);
 
         Assert.IsNotNull(session.GetUnitActiveEffects(druid.Id).Find(e => e.effect.effectId == 20017), "Pull! must awaken Catastrophe Naturelle! (20017).");
+    }
+
+    [Test]
+    public void FN10_Catastrophe_LookingAheadShowsEveryCellButDoesNotSpendIt()
+    {
+        var druid = PactkeeperTestFixture.CreateUnit(1, 6, new Vector3Int(0, 0, 0), weaponSkillId: 2001);
+        var enemy = PactkeeperTestFixture.CreateUnit(2, 2, new Vector3Int(1, 0, 0), hp: 4);
+        var session = PactkeeperTestFixture.CreateHeadlessServerSession(out _sessionGo, out _mapAsset, new List<UnitData> { druid, enemy }, new List<int> { 1 }, new List<int> { 2 });
+        druid.SkillPatterns = new[] { new CurrentPatterns { SkillId = 2001, TargetCells = new[] { new Vector3Int(1, 0, 1), new Vector3Int(0, 1, 1) } } };
+        session.AddEffect(druid.Id, session.effectRegistry.Get(20017) as ServerPassiveEffectBase);
+        ActiveEffectInstance status = session.GetUnitActiveEffects(druid.Id).Find(e => e.effect.effectId == 20017);
+        var attack = session.effectRegistry.Get(System.Array.Find(session.skillLibrary.Get(2001).effectIds, id => session.effectRegistry.Get(id) is DamageEffectServerBase)) as DamageEffectServerBase;
+
+        Assert.AreEqual(2, attack.CellsHit(session, druid, druid.CurrentCell, enemy.CurrentCell).Count);
+        druid.WeaponSkillId = 3001; // the next attack that lands is not a weapon attack
+        attack.Apply(session, druid.Id, druid.CurrentCell, new Vector3Int(0, 1, 0));
+        Assert.Contains(status, session.GetUnitActiveEffects(druid.Id), "Only an attack that used the status may spend it.");
     }
 
     [Test]

@@ -1,81 +1,102 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="9" result="Passed" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-27 13:19:54Z" end-time="2026-12-27 13:19:55Z" duration="0.3142863">
-  <test-suite type="TestSuite" id="1015" name="PACTKEEPER" fullname="PACTKEEPER" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-27 13:19:54Z" end-time="2026-12-27 13:19:55Z" duration="0.314286" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="12" result="Passed" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:32Z" duration="6.0184718">
+  <test-suite type="TestSuite" id="1018" name="PACTKEEPER" fullname="PACTKEEPER" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:32Z" duration="6.018472" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties>
       <property name="platform" value="PlayMode" />
     </properties>
-    <test-suite type="Assembly" id="1011" name="PlayMode.dll" fullname="D:/SRPG-SRPG/Library/ScriptAssemblies/PlayMode.dll" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-27 13:19:54Z" end-time="2026-12-27 13:19:55Z" duration="0.307744" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <test-suite type="Assembly" id="1014" name="PlayMode.dll" fullname="E:/Unity Projects/My project/Library/ScriptAssemblies/PlayMode.dll" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:32Z" duration="6.007332" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="48904" />
+        <property name="_PID" value="33076" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="PlayMode" />
         <property name="EditorOnly" value="False" />
       </properties>
-      <test-suite type="TestFixture" id="1001" name="PlayModeTests" fullname="PlayModeTests" classname="PlayModeTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-27 13:19:54Z" end-time="2026-12-27 13:19:55Z" duration="0.306263" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <test-suite type="TestFixture" id="1001" name="PlayModeTests" fullname="PlayModeTests" classname="PlayModeTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:32Z" duration="6.004764" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <test-case id="1008" name="FN18_ClientMatchSession_PauseGhostFiltering_ExcludesGhostsFromReadyQueueAndCounts" fullname="PlayModeTests.FN18_ClientMatchSession_PauseGhostFiltering_ExcludesGhostsFromReadyQueueAndCounts" methodname="FN18_ClientMatchSession_PauseGhostFiltering_ExcludesGhostsFromReadyQueueAndCounts" classname="PlayModeTests" runstate="Runnable" seed="1921298053" result="Passed" start-time="2026-12-27 13:19:54Z" end-time="2026-12-27 13:19:54Z" duration="0.019084" asserts="0">
+        <test-case id="1008" name="FN18_ClientMatchSession_PauseGhostFiltering_ExcludesGhostsFromReadyQueueAndCounts" fullname="PlayModeTests.FN18_ClientMatchSession_PauseGhostFiltering_ExcludesGhostsFromReadyQueueAndCounts" methodname="FN18_ClientMatchSession_PauseGhostFiltering_ExcludesGhostsFromReadyQueueAndCounts" classname="PlayModeTests" runstate="Runnable" seed="1558250094" result="Passed" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:26Z" duration="0.030902" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
         </test-case>
-        <test-case id="1007" name="FN18_CombatActionNoticeUI_ShowInternalAndHide_TransitionsCleanly" fullname="PlayModeTests.FN18_CombatActionNoticeUI_ShowInternalAndHide_TransitionsCleanly" methodname="FN18_CombatActionNoticeUI_ShowInternalAndHide_TransitionsCleanly" classname="PlayModeTests" runstate="Runnable" seed="2093976255" result="Passed" start-time="2026-12-27 13:19:54Z" end-time="2026-12-27 13:19:54Z" duration="0.163668" asserts="0">
+        <test-case id="1007" name="FN18_CombatActionNoticeUI_ShowInternalAndHide_TransitionsCleanly" fullname="PlayModeTests.FN18_CombatActionNoticeUI_ShowInternalAndHide_TransitionsCleanly" methodname="FN18_CombatActionNoticeUI_ShowInternalAndHide_TransitionsCleanly" classname="PlayModeTests" runstate="Runnable" seed="1610578768" result="Passed" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:26Z" duration="0.226230" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
         </test-case>
-        <test-case id="1005" name="FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly" fullname="PlayModeTests.FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly" methodname="FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly" classname="PlayModeTests" runstate="Runnable" seed="1300013710" result="Passed" start-time="2026-12-27 13:19:54Z" end-time="2026-12-27 13:19:54Z" duration="0.022758" asserts="0">
+        <test-case id="1005" name="FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly" fullname="PlayModeTests.FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly" methodname="FN18_ComponentLoadingView_ShowAndHideImmediate_MountsOnContainerCleanly" classname="PlayModeTests" runstate="Runnable" seed="745452225" result="Passed" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:26Z" duration="0.016458" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
         </test-case>
-        <test-case id="1006" name="FN18_HoverTooltipUI_PrefabLifecycle_NonBlockingRaycastsAndOwnerHide" fullname="PlayModeTests.FN18_HoverTooltipUI_PrefabLifecycle_NonBlockingRaycastsAndOwnerHide" methodname="FN18_HoverTooltipUI_PrefabLifecycle_NonBlockingRaycastsAndOwnerHide" classname="PlayModeTests" runstate="Runnable" seed="2021094994" result="Passed" start-time="2026-12-27 13:19:54Z" end-time="2026-12-27 13:19:54Z" duration="0.016634" asserts="0">
+        <test-case id="1006" name="FN18_HoverTooltipUI_PrefabLifecycle_NonBlockingRaycastsAndOwnerHide" fullname="PlayModeTests.FN18_HoverTooltipUI_PrefabLifecycle_NonBlockingRaycastsAndOwnerHide" methodname="FN18_HoverTooltipUI_PrefabLifecycle_NonBlockingRaycastsAndOwnerHide" classname="PlayModeTests" runstate="Runnable" seed="1975752507" result="Passed" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:26Z" duration="0.042170" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
         </test-case>
-        <test-case id="1010" name="FN18_MailboxRewardModalUI_ShowAndHide_DisplaysFormattedGemsAndTransitionsCleanly" fullname="PlayModeTests.FN18_MailboxRewardModalUI_ShowAndHide_DisplaysFormattedGemsAndTransitionsCleanly" methodname="FN18_MailboxRewardModalUI_ShowAndHide_DisplaysFormattedGemsAndTransitionsCleanly" classname="PlayModeTests" runstate="Runnable" seed="1907490576" result="Passed" start-time="2026-12-27 13:19:54Z" end-time="2026-12-27 13:19:55Z" duration="0.023958" asserts="0">
+        <test-case id="1013" name="FN18_RewardMoment_ClickSkipsToTheResult" fullname="PlayModeTests.FN18_RewardMoment_ClickSkipsToTheResult" methodname="FN18_RewardMoment_ClickSkipsToTheResult" classname="PlayModeTests" runstate="Runnable" seed="1233197344" result="Passed" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:26Z" duration="0.028048" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
         </test-case>
-        <test-case id="1009" name="FN18_QuestRewardToastUI_ShowInternalAndHide_TransitionsCleanly" fullname="PlayModeTests.FN18_QuestRewardToastUI_ShowInternalAndHide_TransitionsCleanly" methodname="FN18_QuestRewardToastUI_ShowInternalAndHide_TransitionsCleanly" classname="PlayModeTests" runstate="Runnable" seed="1510482105" result="Passed" start-time="2026-12-27 13:19:55Z" end-time="2026-12-27 13:19:55Z" duration="0.006475" asserts="0">
+        <test-case id="1012" name="FN18_RewardMoment_CutShort_StillUpdatesTheMenuCounter" fullname="PlayModeTests.FN18_RewardMoment_CutShort_StillUpdatesTheMenuCounter" methodname="FN18_RewardMoment_CutShort_StillUpdatesTheMenuCounter" classname="PlayModeTests" runstate="Runnable" seed="581180098" result="Passed" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:26Z" duration="0.004632" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
         </test-case>
-        <test-case id="1003" name="FN18_TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly" fullname="PlayModeTests.FN18_TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly" methodname="FN18_TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly" classname="PlayModeTests" runstate="Runnable" seed="93192187" result="Passed" start-time="2026-12-27 13:19:55Z" end-time="2026-12-27 13:19:55Z" duration="0.022245" asserts="0">
+        <test-case id="1010" name="FN18_RewardMoment_OpensAndCountsByItself_ThenCleansUp" fullname="PlayModeTests.FN18_RewardMoment_OpensAndCountsByItself_ThenCleansUp" methodname="FN18_RewardMoment_OpensAndCountsByItself_ThenCleansUp" classname="PlayModeTests" runstate="Runnable" seed="649250922" result="Passed" start-time="2026-12-28 09:01:26Z" end-time="2026-12-28 09:01:31Z" duration="5.207319" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
         </test-case>
-        <test-case id="1004" name="FN18_TutorialDialogBox_TypewriterFastForward_NeverSkipsGuidedStepAndAdvancesOnSecondClick" fullname="PlayModeTests.FN18_TutorialDialogBox_TypewriterFastForward_NeverSkipsGuidedStepAndAdvancesOnSecondClick" methodname="FN18_TutorialDialogBox_TypewriterFastForward_NeverSkipsGuidedStepAndAdvancesOnSecondClick" classname="PlayModeTests" runstate="Runnable" seed="1021964288" result="Passed" start-time="2026-12-27 13:19:55Z" end-time="2026-12-27 13:19:55Z" duration="0.009528" asserts="0">
+        <test-case id="1011" name="FN18_RewardMoment_QuickOneStartsAtThePressedButton" fullname="PlayModeTests.FN18_RewardMoment_QuickOneStartsAtThePressedButton" methodname="FN18_RewardMoment_QuickOneStartsAtThePressedButton" classname="PlayModeTests" runstate="Runnable" seed="832233650" result="Passed" start-time="2026-12-28 09:01:31Z" end-time="2026-12-28 09:01:31Z" duration="0.008087" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
         </test-case>
-        <test-case id="1002" name="FN18_TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly" fullname="PlayModeTests.FN18_TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly" methodname="FN18_TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly" classname="PlayModeTests" runstate="Runnable" seed="1602019314" result="Passed" start-time="2026-12-27 13:19:55Z" end-time="2026-12-27 13:19:55Z" duration="0.009958" asserts="0">
+        <test-case id="1003" name="FN18_TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly" fullname="PlayModeTests.FN18_TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly" methodname="FN18_TutorialDialogBox_ShowAndSwitchPositions_UpdatesStateCleanly" classname="PlayModeTests" runstate="Runnable" seed="2108509320" result="Passed" start-time="2026-12-28 09:01:31Z" end-time="2026-12-28 09:01:31Z" duration="0.044720" asserts="0">
           <properties>
             <property name="_JOINTYPE" value="UnityCombinatorial" />
             <property name="retryIteration" value="0" />
             <property name="repeatIteration" value="0" />
           </properties>
-          <output><![CDATA[Saving results to: C:/Users/LOQ/AppData/LocalLow/Lomzom/PACTKEEPER\TestResults.xml
+        </test-case>
+        <test-case id="1004" name="FN18_TutorialDialogBox_TypewriterFastForward_NeverSkipsGuidedStepAndAdvancesOnSecondClick" fullname="PlayModeTests.FN18_TutorialDialogBox_TypewriterFastForward_NeverSkipsGuidedStepAndAdvancesOnSecondClick" methodname="FN18_TutorialDialogBox_TypewriterFastForward_NeverSkipsGuidedStepAndAdvancesOnSecondClick" classname="PlayModeTests" runstate="Runnable" seed="1193400764" result="Passed" start-time="2026-12-28 09:01:31Z" end-time="2026-12-28 09:01:31Z" duration="0.011823" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1002" name="FN18_TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly" fullname="PlayModeTests.FN18_TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly" methodname="FN18_TutorialSpotlight_FocusWorldCell_ShowsTightCutoutAndHidesCleanly" classname="PlayModeTests" runstate="Runnable" seed="709139452" result="Passed" start-time="2026-12-28 09:01:31Z" end-time="2026-12-28 09:01:31Z" duration="0.010566" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1009" name="FN19_LoadingScreen_FadesOutAsOnePicture" fullname="PlayModeTests.FN19_LoadingScreen_FadesOutAsOnePicture" methodname="FN19_LoadingScreen_FadesOutAsOnePicture" classname="PlayModeTests" runstate="Runnable" seed="203562421" result="Passed" start-time="2026-12-28 09:01:31Z" end-time="2026-12-28 09:01:32Z" duration="0.353691" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/Admin/AppData/LocalLow/Lomzom/PACTKEEPER\TestResults.xml
 ]]></output>
         </test-case>
       </test-suite>

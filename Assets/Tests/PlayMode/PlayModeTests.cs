@@ -222,6 +222,80 @@ public class PlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator FN18_StoryGoal_CrossesOutFallenEnemies_AndAnnounces()
+    {
+        const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        TutorialContext.Reset();
+        var nmGo = new GameObject("TestGoalNetworkManager");
+        nmGo.AddComponent<Unity.Netcode.NetworkManager>();
+        var go = new GameObject("TestGoalMatch");
+        go.SetActive(false); // data only
+        StoryObjectiveUI goal = null;
+        try
+        {
+            yield return null;
+            var session = go.AddComponent<ClientMatchSession>();
+            var scene = go.AddComponent<ClientScene>();
+            var controller = go.AddComponent<ClientController>();
+            scene.unitPrefabRegistry = UnityEditor.AssetDatabase.LoadAssetAtPath<UnitPrefabRegistry>(
+                UnityEditor.AssetDatabase.GUIDToAssetPath(UnityEditor.AssetDatabase.FindAssets("t:UnitPrefabRegistry")[0]));
+            scene.unitPrefabRegistry.Init();
+            controller.session = session;
+            typeof(ClientController).GetField("scene", any).SetValue(controller, scene);
+            typeof(ClientController).GetProperty("IsMatchReady", any).SetValue(controller, true);
+
+            UnitData Unit(int id, int uId) => new UnitData { Id = id, UId = uId, CurrentHP = 3, MaxHP = 3 };
+            ulong me = Unity.Netcode.NetworkManager.Singleton.LocalClientId;
+            session.units = new System.Collections.Generic.List<UnitData> { Unit(1, 2), Unit(3, 3), Unit(4, 4) };
+            session.teams = new System.Collections.Generic.List<TeamData>
+            {
+                new TeamData { teamId = 0, clientId = me, unitIds = new System.Collections.Generic.List<int> { 1 } },
+                new TeamData { teamId = 1, clientId = me + 1UL, unitIds = new System.Collections.Generic.List<int> { 3, 4 } }
+            };
+            // One enemy fell before this player came back
+            typeof(ClientMatchSession).GetProperty("Timeline", any).SetValue(session, new TimelineData
+            {
+                maxInstant = 150,
+                events = new[] { new MatchEvent { Type = MatchEventType.Resolved, UnitId = 1, UId = 2, Hits = new[] { new MatchEvent.Hit { UnitId = 5, UId = 4, Team = 1, Died = true } } } }
+            });
+            typeof(ClientMatchSession).GetProperty("SyncState", any).SetValue(session, SyncStateValue.Idle);
+
+            goal = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<StoryObjectiveUI>("Assets/Prefabs/UI/StoryObjectivePanel.prefab"));
+            goal.Configure(controller, -1);
+            goal.Show();
+            int Count(string part) => goal.GetComponentsInChildren<RectTransform>().Count(r => r.name == part);
+            yield return null;
+            Assert.AreEqual(3, Count("Enemy"), "every enemy of this battle, the fallen one too");
+            Assert.AreEqual(2, Count("Cross"), "one crossed out (two bars)");
+            Assert.IsFalse(goal.Panel.gameObject.activeSelf, "the box with the rules stays out of the way");
+
+            session.units.RemoveAt(1);
+            session.teams[1].unitIds.Remove(3);
+            Coroutine band = goal.StartCoroutine(goal.Announce());
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.AreEqual(3, Count("Enemy"));
+            Assert.AreEqual(4, Count("Cross"));
+            Assert.AreEqual(1, Count("GoalBand"));
+            yield return band;
+            yield return null;
+            Assert.AreEqual(0, Count("GoalBand"), "gone by itself");
+
+            TutorialContext.IsActive = true;
+            yield return null;
+            yield return null;
+            Assert.IsTrue(goal.Panel.gameObject.activeSelf, "a guided tutorial points at the box");
+            Assert.AreEqual(0, Count("Enemy"));
+        }
+        finally
+        {
+            TutorialContext.Reset();
+            if (goal != null) Object.Destroy(goal.gameObject);
+            Object.Destroy(go);
+            Object.Destroy(nmGo);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator FN18_ClientMatchSession_PauseGhostFiltering_ExcludesGhostsFromReadyQueueAndCounts()
     {
         var nmGo = new GameObject("TestPlayModeNetworkManager");

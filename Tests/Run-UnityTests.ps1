@@ -1,12 +1,15 @@
 param(
-    [string]$UnityExe = "C:\Program Files\Unity\Hub\Editor\6000.4.5f1\Editor\Unity.exe",
-    [string]$ProjectPath = "D:\SRPG-SRPG",
-    [string]$OutDir = "D:\SRPG-SRPG\Tests",
+    [string]$UnityExe = $(if ($env:UNITY_EXE) { $env:UNITY_EXE } else { "C:\Program Files\Unity\Hub\Editor\6000.4.5f1\Editor\Unity.exe" }),
+    [string]$ProjectPath = "",
+    [string]$OutDir = "",
     [switch]$EditModeOnly,
     [switch]$PlayModeOnly
 )
 
 $ErrorActionPreference = "Stop"
+$scriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
+if ([string]::IsNullOrWhiteSpace($OutDir)) { $OutDir = $scriptDir }
+if ([string]::IsNullOrWhiteSpace($ProjectPath)) { $ProjectPath = Split-Path -Parent $scriptDir }
 if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
 
 function Run-Suite {

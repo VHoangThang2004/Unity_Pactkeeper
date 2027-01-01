@@ -49,7 +49,7 @@ public class ServerTimelineManager : MonoBehaviour
 
     // Transient per-instant records — live and die within one instant
     private List<(int unitId, SkillDefinition skilldef, List<ResolveResult> results)> actionRecord;
-    private List<(int unitId, Vector3Int sourceCell, Vector3Int targetCell, int effectId, int skillCardId)> effectRecord;
+    private List<(int unitId, Vector3Int sourceCell, Vector3Int targetCell, int effectId, int skillCardId)> effectRecord => session.QueuedAttacks;
     // Sync token — control concern, client/server handshake only
     private int Token = 0;
     public int CurrentToken => Token;
@@ -99,6 +99,7 @@ public class ServerTimelineManager : MonoBehaviour
             var r = trigger();
             if (r.EffectId == -1) continue;
             into.Add(r);
+            RecordResult(r, 0);
         }
     }
 
@@ -118,7 +119,7 @@ public class ServerTimelineManager : MonoBehaviour
     {
         this.bridge = bridge;
         actionRecord = new List<(int, SkillDefinition, List<ResolveResult>)>();
-        effectRecord = new List<(int, Vector3Int, Vector3Int, int, int)>();
+        effectRecord.Clear();
         List<TeamData> teams = session.GetAllTeamData();
         foreach (var team in teams)
             team.Overtime = (int)session.matchConfig.overtimePerTeam;
@@ -132,7 +133,6 @@ public class ServerTimelineManager : MonoBehaviour
         session.FlaggedTeamId = isPvE ? 0 : session.GetOtherTeamId(0);
 
         TransitionTo(ServerSessionState.Flowing);
-        LogInstantFlowing(session.CurrentInstant);
 
         Debug.Log("[Timeline] Initialized and pack ready.");
     }
@@ -244,7 +244,7 @@ public class ServerTimelineManager : MonoBehaviour
                 yield break;
             }
             TransitionTo(ServerSessionState.InstantPaused);
-            LogInstantPaused(session.CurrentInstant);
+            session.AddEvent(MatchEventType.InstantPaused);
             yield return RunDecisionLoop(gen);
 
             if (gen != timelineGenerationId) yield break;
@@ -414,7 +414,8 @@ public class ServerTimelineManager : MonoBehaviour
 
         if (pendingDecision == null)
         {
-            if (teams[team].WaitDuration <= 0 && teams[team].Overtime <= 0)
+            bool timedOut = teams[team].WaitDuration <= 0 && teams[team].Overtime <= 0;
+            if (timedOut)
             {
                 Debug.Log($"[Timeline] Team {team} timed out — auto-wait.");
                 session.Stats.Timeout(team);
@@ -422,7 +423,7 @@ public class ServerTimelineManager : MonoBehaviour
             else
                 Debug.Log($"[Timeline] Team {team} decided to wait.");
 
-            LogTeamWait(team);
+            session.AddEvent(timedOut ? MatchEventType.TimedOut : MatchEventType.Waited, team);
         }
         else
         {
@@ -485,7 +486,7 @@ public class ServerTimelineManager : MonoBehaviour
 
         TransitionTo(ServerSessionState.Resolving);
 
-        var snapshotBefore = GetSnapshot();
+        var snapshotBefore = seen = GetSnapshot();
 
         foreach (var effectId in immediateEffectIds)
         {
@@ -498,6 +499,7 @@ public class ServerTimelineManager : MonoBehaviour
                     yield break;
                 }
                 actionResults.Add(result);
+                RecordResult(result, skillCardId);
                 ResolveTriggers(actionResults);
             }
         }
@@ -507,7 +509,7 @@ public class ServerTimelineManager : MonoBehaviour
         session.RecordSkillUsage(unitId, skillCardId);
         var actingUnit = session.GetUnitByUnitId(unitId);
         if (actingUnit != null)
-            LogTeamCommand(team, actingUnit, skillDef, targetCell);
+            RecordOrder(team, actingUnit, skillCardId, targetCell);
         if (actingUnit != null)
         {
             actingUnit.CurrentSkillPoint = Mathf.Max(0, actingUnit.CurrentSkillPoint - skillDef.skillPointCost);
@@ -533,9 +535,9 @@ public class ServerTimelineManager : MonoBehaviour
         }
 
         // Checked after the command hook (Triage/passives may re-add ready units).
-        // Empty ready queue => team auto-waits; last log line tells the client to close that eye.
+        // Empty ready queue => team auto-waits; the last event tells the client to close that eye.
         if (removeFromRQ && !TeamHasReady(team))
-            LogTeamWait(team);
+            session.AddEvent(MatchEventType.NoneReady, team);
 
         // Atomic full pack write
         PackResolve(snapshotBefore, new ResolveData
@@ -557,7 +559,7 @@ public class ServerTimelineManager : MonoBehaviour
         if (effectRecord.Count == 0) yield break;
 
         // Capture before state FIRST
-        var snapshotBefore = GetSnapshot();
+        var snapshotBefore = seen = GetSnapshot();
 
         // FIFO: effectRecord is appended in commit order (ResolveDecisionEffects), so no sort — first committed, first landed
 
@@ -573,9 +575,11 @@ public class ServerTimelineManager : MonoBehaviour
                 var result = serverEffect.Apply(session, unitId, sourceCell, targetCell);
                 if (result.EffectId == -1) continue;
                 allResults.Add(result);
+                RecordResult(result, skillCardId);
                 ResolveTriggers(allResults);
             }
         }
+        effectRecord.Clear(); // landed: later snapshots must not show them as still waiting
 
         PackResolve(snapshotBefore, new ResolveData
         {
@@ -658,7 +662,6 @@ public class ServerTimelineManager : MonoBehaviour
             waitingForDecision = false;
             acceptingDecision = false;
             Debug.Log($"[Timeline] Team {senderTeamId} chose wait.");
-            // session.AddLog($"Team {senderTeam} — wait."); // truncated (log later in decision loop)
             return true;
         }
 
@@ -911,8 +914,7 @@ public class ServerTimelineManager : MonoBehaviour
         lastDecisionResolved = false;
 
         actionRecord?.Clear();
-        effectRecord?.Clear();
-        session.ClearLogs();
+        effectRecord.Clear();
         session.ResetInstantSkillUsage();
 
         session.CurrentInstant = 0;
@@ -937,7 +939,6 @@ public class ServerTimelineManager : MonoBehaviour
         }
 
         TransitionTo(ServerSessionState.Flowing);
-        LogInstantFlowing(session.CurrentInstant);
 
         PackFinal();
         BroadcastSnapshot();
@@ -981,28 +982,33 @@ public class ServerTimelineManager : MonoBehaviour
         if (teamId < 0 || teamId >= session.GetAllTeamData().Count) return 0;
         return session.GetTeamDataByTeamId(teamId).clientId;
     }
-    void LogInstantFlowing(int instant)
+    void RecordOrder(int team, UnitData unit, int skillId, Vector3Int target) => session.Events.Add(new MatchEvent
     {
-        session.AddLog($"~ Instant {instant} flows by ~");
+        Type = MatchEventType.Ordered,
+        Team = (sbyte)team,
+        Instant = (short)session.CurrentInstant,
+        UnitId = unit.Id,
+        UId = unit.UId,
+        SkillId = skillId,
+        CellX = (short)target.x,
+        CellY = (short)target.y
+    });
+
+    // The match as the players see it while results come in one by one
+    private SessionSnapshotData seen;
+
+    void RecordResult(ResolveResult result, int skillId)
+    {
+        List<TeamData> teams = seen.Teams;
+        List<UnitData> before = seen.Units, after = result.Partial.Units ?? before;
+        if (!result.Partial.HasTeams) // only the touched units
+            after = before.ConvertAll(u => result.Partial.Units?.Find(x => x.Id == u.Id) ?? u);
+        bool attack = session.effectRegistry.Get(result.EffectId) is DamageEffectServerBase;
+        session.Events.Add(MatchEvent.Of(result, skillId, attack, session.CurrentInstant, before, after,
+            id => teams.Find(t => t.unitIds.Contains(id))?.teamId ?? -1));
+        seen.Units = after;
     }
 
-    void LogInstantPaused(int instant)
-    {
-        session.AddLog($"Instant {instant} paused.");
-    }
-
-    void LogTeamWait(int teamId)
-    {
-        session.AddLog($"Team {teamId} — wait.");
-    }
-
-    void LogTeamCommand(int teamId, UnitData unit, SkillDefinition skill, Vector3Int target)
-    {
-        string unitLink = $"<link=\"ID {unit.Id}\"><u>Unit {unit.UId}</u></link>";
-        string skillLink = $"<link=\"ID {unit.Id} SID {skill.skillId}\"><u>{skill.skillName}</u></link>";
-        string cellLink = $"<link=\"Cell {target.x} {target.y}\"><u>({target.x},{target.y})</u></link>";
-        session.AddLog($"Team {teamId} — {unitLink} used {skillLink} on {cellLink}.");
-    }
     // -------------------------------------------------------
     // Watchdogs
     // -------------------------------------------------------
@@ -1101,7 +1107,7 @@ public class ServerTimelineManager : MonoBehaviour
                 winnerId = teams[winningTeamIndex].playerId;
         }
 
-        session.AddLog($"Team {forfeitingTeamIndex} forfeited the match.");
+        session.AddEvent(MatchEventType.GaveUp, forfeitingTeamIndex);
         Debug.Log($"[Timeline] Forfeit processed for clientId={forfeitingClientId} (player={forfeitPlayerId}). Winner={winnerId}");
         StartCoroutine(EndMatch(winnerId, isForfeit: true, forfeitPlayerId: forfeitPlayerId));
     }
@@ -1137,7 +1143,6 @@ public class ServerTimelineManager : MonoBehaviour
             playerId = MatchIdentityRegistry.GetPlayerId(teams[0].clientId);
 
         timelineGenerationId++;
-        session.AddLog($"Tutorial stage completed by clientId={requestingClientId}.");
         Debug.Log($"[Timeline] Tutorial stage complete requested by clientId={requestingClientId} (player={playerId}) -> ending match as story victory.");
         StartCoroutine(EndMatch(forcedWinnerId: playerId, forceStoryVictory: true));
     }

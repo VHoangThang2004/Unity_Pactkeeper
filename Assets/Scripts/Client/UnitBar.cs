@@ -11,10 +11,10 @@ public enum BarType
 
 /// <summary>
 /// Segmented tactical HP bar (skill points: SkillPointBar), with full combat juice:
-///   1. Delayed Ghost / Afterimage trail bar that holds briefly then drains smoothly after taking damage.
+///   1. Lost HP blocks stay bright for a moment, then break off and fall.
 ///   2. Impact micro-shake + crisp white flash across the bar when hit.
 ///   3. Underdamped spring scale punch (swells out then rebounds like a spring).
-///   4. Ballistic floating damage (-X) and heal (+X) numbers above the unit.
+///   4. Damage and heal numbers above the unit (FloatingCombatText).
 ///   5. One solid team color (blue = mine, red = enemy) at any HP: color says whose unit it is, filled blocks say how much is left.
 ///   6. Smooth rising heal fill + twinkling sparkle motes across the newly recovered HP region.
 /// </summary>
@@ -26,7 +26,6 @@ public class UnitBar : MonoBehaviour
 
     [Header("HP Combat Juice Settings")]
     [SerializeField] private float ghostHoldDuration = 0.26f;
-    [SerializeField] private float ghostDrainSpeed = 4.2f;
     [SerializeField] private float healRiseSpeed = 6.5f;
     [SerializeField] private float hitFlashDuration = 0.16f;
     [SerializeField] private float hitShakeDuration = 0.24f;
@@ -215,7 +214,7 @@ public class UnitBar : MonoBehaviour
 
     private void TriggerDamageEffects(int previousValue, int newValue, int damageAmount)
     {
-        // 1. Ghost bar freezes at the higher pre-hit level, then drains after hold
+        // 1. The lost blocks stay for a moment, then fall
         _ghostLevel = Mathf.Max(_ghostLevel, Mathf.Max(_displayLevel, previousValue));
         _ghostHoldTimer = ghostHoldDuration;
 
@@ -229,7 +228,7 @@ public class UnitBar : MonoBehaviour
         _shakeIntensity = Mathf.Clamp(0.85f + (damageAmount - 1) * 0.25f, 0.85f, 1.65f);
         _springTimer = 0f;
 
-        // 3. Ballistic floating damage number
+        // 3. Damage number
         SpawnFloatingNumber(damageAmount, isHeal: false);
 
         RefreshHealthVisuals(0f);
@@ -264,7 +263,7 @@ public class UnitBar : MonoBehaviour
 
         _numberTimer = Mathf.Max(0f, _numberTimer - dt);
 
-        // 1. Delayed Ghost Bar hold -> smooth drain
+        // 1. Lost blocks: hold, then fall
         if (_ghostLevel > _currentValue)
         {
             if (_ghostHoldTimer > 0f)
@@ -273,9 +272,9 @@ public class UnitBar : MonoBehaviour
             }
             else
             {
-                // Scale drain speed softly with maxHP so big and small HP pools drain in ~0.35s
-                float speed = Mathf.Max(ghostDrainSpeed, (_ghostLevel - _currentValue) * 4.5f + 1.4f);
-                _ghostLevel = Mathf.MoveTowards(_ghostLevel, _currentValue, speed * dt);
+                for (int i = _currentValue; i < _slots.Count && i < _ghostLevel; i++)
+                    StartCoroutine(FallOff(_slots[i].ghostImage));
+                _ghostLevel = _currentValue;
             }
         }
         else
@@ -313,6 +312,27 @@ public class UnitBar : MonoBehaviour
 
         // 8. Segment fills, health color gradient, flash & critical low-HP alarm blink
         RefreshHealthVisuals(dt);
+    }
+
+    // A copy of the lost block breaks off the bar
+    private System.Collections.IEnumerator FallOff(Image lost)
+    {
+        if (lost == null || _sparkleLayer == null) yield break;
+        const float duration = 0.45f;
+        Image block = Instantiate(lost, lost.transform.parent);
+        block.enabled = true;
+        block.transform.SetParent(_sparkleLayer, true); // same place, but out of the slot
+        Vector3 start = block.transform.position;
+        float side = Random.Range(-0.12f, 0.12f), spin = side < 0f ? 40f : -40f;
+        Color color = block.color;
+        for (float t = 0f; t < 1f; t += Time.deltaTime * UnitAnimationSpeed.Multiplier / duration)
+        {
+            block.transform.position = start + new Vector3(side * t, 0.08f * t - 0.5f * t * t, 0f);
+            block.transform.rotation = Quaternion.Euler(0f, 0f, spin * t);
+            block.color = new Color(color.r, color.g, color.b, 1f - t * t);
+            yield return null;
+        }
+        Destroy(block.gameObject);
     }
 
     private void UpdateShake(float dt)

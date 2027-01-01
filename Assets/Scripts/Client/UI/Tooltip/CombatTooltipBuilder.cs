@@ -386,10 +386,9 @@ public static class CombatTooltipBuilder
         }
 
         int finalDmg = (int)Math.Max(1L, Math.Min(raw, cap));
-        int remainingHp = Mathf.Max(0, target.CurrentHP - finalDmg);
 
         var sb = new StringBuilder();
-        sb.Append($"Forecast: {finalDmg} DMG");
+        sb.Append($"If it hits: {finalDmg} DMG"); // it lands at the end of the instant: the target may be gone or changed by then
 
         if (bonusTags.Count > 0)
             sb.Append($" ({string.Join(", ", bonusTags)})");
@@ -397,11 +396,6 @@ public static class CombatTooltipBuilder
             sb.Append(" [Iron Body cap]");
         if (isWeaponSkill && HasActiveEffect(attacker, EffectIdCatastrophe, out _))
             sb.Append(" [All-Enemies AoE]");
-
-        if (remainingHp <= 0)
-            sb.Append(" → KO!");
-        else
-            sb.Append($" ({target.CurrentHP} → {remainingHp} HP)");
 
         return sb.ToString();
     }

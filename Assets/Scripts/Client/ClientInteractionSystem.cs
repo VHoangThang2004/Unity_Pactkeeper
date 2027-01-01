@@ -25,6 +25,7 @@ public class ClientInteractionSystem : MonoBehaviour
         stateMachine = new InteractionStateMachine(session, scene);
         stateMachine.Init();
         scene.input.OnLeftClick += HandleClick;
+        scene.input.OnRightClick += HandleRightClick;
         StartCoroutine(InteractionManagingLoop());
     }
 
@@ -35,6 +36,12 @@ public class ClientInteractionSystem : MonoBehaviour
         if (scene.movableTilemap == null) return;
         if (IsPointerOverUI()) return;
         HandleTileClick(session.currentCellMouseOn);
+    }
+
+    void HandleRightClick()
+    {
+        if (TutorialContext.IsGuidedBattleTutorial || decisionSpamRoutine != null || IsPointerOverUI()) return;
+        if (stateMachine.currentState is UnitSelectedState) HandleCancel();
     }
 
     /// <summary>
@@ -419,7 +426,10 @@ public class ClientInteractionSystem : MonoBehaviour
     {
         HideGridUnitTooltip();
         if (scene != null && scene.input != null)
+        {
             scene.input.OnLeftClick -= HandleClick;
+            scene.input.OnRightClick -= HandleRightClick;
+        }
     }
 
 }

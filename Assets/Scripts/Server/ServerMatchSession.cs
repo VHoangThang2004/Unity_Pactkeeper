@@ -37,6 +37,18 @@ public class ServerMatchSession : MonoBehaviour
     // Put the state change INSIDE the closure so the triggering result's snapshot doesn't already show it.
     public readonly List<System.Func<ResolveResult>> PendingTriggers = new List<System.Func<ResolveResult>>();
     public void Trigger(System.Func<ResolveResult> resolve) => PendingTriggers.Add(resolve);
+
+    // Attacks ordered in this instant, first ordered lands first
+    public readonly List<(int unitId, Vector3Int sourceCell, Vector3Int targetCell, int effectId, int skillCardId)> QueuedAttacks = new();
+
+    AttackOrder[] GetAttackOrders()
+    {
+        var orders = new List<AttackOrder>();
+        foreach (var (unitId, sourceCell, targetCell, effectId, skillCardId) in QueuedAttacks)
+            if (GetUnitByUnitId(unitId) is { } unit && effectRegistry.Get(effectId) is DamageEffectServerBase attack)
+                orders.Add(new AttackOrder { UnitId = unitId, SkillId = skillCardId, Cells = attack.CellsHit(this, unit, sourceCell, targetCell).ToArray() });
+        return orders.ToArray();
+    }
     // private Dictionary<int, List<EffectBase>> unitActiveEffects = new Dictionary<int, List<EffectBase>>();
 
     private Dictionary<int, List<ActiveEffectInstance>> unitActiveEffects = new();
@@ -666,17 +678,8 @@ public class ServerMatchSession : MonoBehaviour
     // -------------------------------------------------------
     // Server logs
     // -------------------------------------------------------
-    private List<string> timelineLog = new List<string>();
-
-    public void AddLog(string entry)
-    {
-        timelineLog.Add(entry);
-        if (timelineLog.Count > matchConfig.maxLogCount)
-            timelineLog.RemoveAt(0);
-    }
-
-    public string[] GetTimelineLog() => timelineLog.ToArray();
-    public void ClearLogs() => timelineLog.Clear();
+    public readonly List<MatchEvent> Events = new(); // the whole match, only ever added to
+    public void AddEvent(MatchEventType type, int team = -1) => Events.Add(new MatchEvent { Type = type, Team = (sbyte)team, Instant = (short)CurrentInstant });
     // -------------------------------------------------------
     // Lookup
     // -------------------------------------------------------
@@ -869,7 +872,8 @@ public class ServerMatchSession : MonoBehaviour
                 flag = FlaggedTeamId,
                 isPaused = TimelineState != ServerSessionState.Flowing,
                 consecutivePassInstants = ConsecutivePassInstants,
-                timelinelog = GetTimelineLog()
+                events = Events.ToArray(),
+                attackOrders = GetAttackOrders()
             });
     }
 }

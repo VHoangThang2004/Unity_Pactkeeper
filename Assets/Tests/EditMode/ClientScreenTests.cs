@@ -213,6 +213,22 @@ public class ClientScreenTests
         }
     }
 
+    [Test]
+    public void FN19_LoadingScreen_ShowsEachClassWithItsOwnSkills()
+    {
+        var screen = AssetDatabase.LoadAssetAtPath<LoadingScreen>("Assets/Resources/UI/LoadingScreen.prefab");
+        var classes = (ClassDefinitionRegistry)Private(screen, "classes");
+        for (int id = 1; id <= 6; id++) // the Slayer has no class skills and no card yet
+        {
+            var entry = classes.Get(id);
+            // Same numbers as the ClassDefinitions and WeaponDefinitions of the backend
+            Assert.AreEqual((1000 + id, 2000 + id, 3000 + id), (entry.move.skillId, entry.attack.skillId, entry.classSkill.skillId));
+            Assert.IsNotEmpty(LoadingScreen.ClassSkillText(id));
+            foreach (var skill in new[] { entry.move, entry.attack, entry.classSkill })
+                Assert.IsTrue(skill.targetPattern.cells.All(c => Mathf.Abs(c.x) <= 3 && Mathf.Abs(c.y) <= 3), $"{skill.skillName} fits in the 7 x 7 grid");
+        }
+    }
+
     [TestCase(0, 0f, false, true)]   // a new scene first gets a moment to start
     [TestCase(2, 0.1f, false, false)]
     [TestCase(9, 0.4f, true, true)]  // still loading: the hourglass stays, no empty page
@@ -566,5 +582,46 @@ public class ClientScreenTests
         var match = MatchmakingManager.MatchFor(JsonUtility.FromJson<MatchmakingManager.CurrentMatchResponse>(FoundMatch.Replace("MODE", "ranked")), "a", badges);
         Assert.AreSame(badges[1], match.me.badge);
         Assert.AreSame(badges[6], match.opponent.badge);
+    }
+
+    private static QuestManager.Quest Quest(string title, string period, bool done = false, bool claimed = false, int chapter = -1) => new()
+    {
+        rule = new QuestManager.RewardRuleDto
+        {
+            id = title, title = title, resetPeriod = period, actionType = chapter >= 0 ? "StoryProgress" : "MatchResult",
+            conditions = chapter >= 0 ? new[] { new QuestManager.RewardConditionDto { field = "chapterId", op = "==", value = chapter.ToString() } } : null
+        },
+        progress = new QuestManager.RewardProgressDto { ruleId = title, isCompleted = done, isReceived = claimed }
+    };
+
+    [Test]
+    public void FN19_QuestBoard_SplitsSections_ReadyFirst_ClaimedLast_OnlyTheNextChapter()
+    {
+        var all = new[]
+        {
+            Quest("claimed", "Lifetime", true, true), Quest("running", "Lifetime"), Quest("ready", "Lifetime", true), Quest("day", "Daily"), Quest("week", "Weekly"),
+            Quest("ch2", "Lifetime", chapter: 2), Quest("ch1", "Lifetime", true, chapter: 1), Quest("ch0", "Lifetime", true, true, 0),
+        };
+        string Names(QuestManager.Section s) => string.Join(" ", QuestManager.OnBoard(all, s).Select(q => q.rule.id));
+        Assert.AreEqual("day", Names(QuestManager.Section.Daily));
+        Assert.AreEqual("week", Names(QuestManager.Section.Weekly));
+        Assert.AreEqual("ready ch1 running claimed", Names(QuestManager.Section.Achievements));
+        Assert.AreEqual(QuestManager.Section.Achievements, QuestManager.SectionOf(new QuestManager.RewardRuleDto()), "a quest from an older server");
+    }
+
+    [TestCase(19200, "5h 20m")]
+    [TestCase(363600, "4d 5h")]
+    [TestCase(86400, "1d 0h")]
+    [TestCase(3541, "1h 0m")]
+    [TestCase(0, "1m")]
+    public void FN19_QuestBoard_TimeLeft(int seconds, string expected) => Assert.AreEqual(expected, QuestManager.TimeLeft(seconds));
+
+    [Test]
+    public void FN19_QuestBoard_ShortChapterTitle_AndAllPicturesExist()
+    {
+        Assert.AreEqual("The Iron Wall", QuestManager.TitleOf(new QuestManager.RewardRuleDto { actionType = "StoryProgress", title = "Chapter 1 Clear: The Iron Wall" }));
+        Assert.AreEqual("Win: now", QuestManager.TitleOf(new QuestManager.RewardRuleDto { actionType = "MatchResult", title = "Win: now" }));
+        foreach (string name in new[] { "Board", "NoteA", "NoteB", "Pin", "Count", "Stamp" })
+            Assert.IsNotNull(Resources.Load<Sprite>("UI/Quest/Quest" + name), name);
     }
 }

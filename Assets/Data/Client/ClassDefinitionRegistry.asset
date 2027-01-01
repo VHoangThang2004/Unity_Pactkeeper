@@ -18,31 +18,49 @@ MonoBehaviour:
     haflFrameIcon: {fileID: -7698043981712259256, guid: 899048a06570f7a44b560b904652922b, type: 3}
     card: {fileID: 994089462046037052, guid: 45c3a4313e77450d962b47e17336287f, type: 3}
     sign: {fileID: 193468373825877395, guid: 5267ff4b4ac3133e66d5087f9eefcfdb, type: 3}
+    move: {fileID: 11400000, guid: d43fce66ca65d044dacb060e52db3fb4, type: 2}
+    attack: {fileID: 11400000, guid: cbd1c73f2044db64382a67febc639b55, type: 2}
+    classSkill: {fileID: 11400000, guid: 44b25a16f23455e4491af1c8fdcdbd55, type: 2}
   - classId: 2
     fullFrameIcon: {fileID: 151487980284210862, guid: 7486c046ec3bcdb4693004bcc7b0395c, type: 3}
     haflFrameIcon: {fileID: -4676735282052696360, guid: 7d8ab4a651e8a274a8dbcda66db8783e, type: 3}
     card: {fileID: 1037057329786635501, guid: 99daeb6e0596460290b22ab9b1f546aa, type: 3}
     sign: {fileID: 0}
+    move: {fileID: 11400000, guid: 84b83b2e355c4bb47a8222fed0b0c2e6, type: 2}
+    attack: {fileID: 11400000, guid: 459a5071398d0e94bad24cbc1d780fba, type: 2}
+    classSkill: {fileID: 11400000, guid: 5f063364ef0897f41a68d5769d9eda84, type: 2}
   - classId: 3
     fullFrameIcon: {fileID: 3833108850194884392, guid: fcdcca865da670741b28a4d62ef28f87, type: 3}
     haflFrameIcon: {fileID: 3616515475714452171, guid: 1f0a15e104bea8c489c8e5f924637ad4, type: 3}
     card: {fileID: 1034556973080736820, guid: 3259f1669da041f4a16152132ec6c0c0, type: 3}
     sign: {fileID: 0}
+    move: {fileID: 11400000, guid: 9352b435c575e80428326975ed5cb487, type: 2}
+    attack: {fileID: 11400000, guid: 7f68afa0ebd233146b97182467afa69c, type: 2}
+    classSkill: {fileID: 11400000, guid: 929f0f777b10bb541aea240fcb88a46b, type: 2}
   - classId: 4
     fullFrameIcon: {fileID: -700547232494035661, guid: 76c022f4a3e62b744b01a318901973a3, type: 3}
     haflFrameIcon: {fileID: 3358187277179813523, guid: ce012a08e16b50147b893d50d252122a, type: 3}
     card: {fileID: 425492408062792742, guid: 0bc5c123ff88452cb0be436be01a1508, type: 3}
     sign: {fileID: 0}
+    move: {fileID: 11400000, guid: 3e70871318dfd354cae72b6e9ba63cde, type: 2}
+    attack: {fileID: 11400000, guid: 07e4c4064ade4904da8f3793ad84906f, type: 2}
+    classSkill: {fileID: 11400000, guid: d536a4464e959054086650cc4de1174e, type: 2}
   - classId: 5
     fullFrameIcon: {fileID: 5330632744745498433, guid: 113e7f5a50581fc4ba8eb363aa5d2fb8, type: 3}
     haflFrameIcon: {fileID: 6881912776815462435, guid: 1921882dfddc5c344976eb77ce64646a, type: 3}
     card: {fileID: 400109668916835414, guid: 97109f9306644cd38249af592d2184a3, type: 3}
     sign: {fileID: 0}
+    move: {fileID: 11400000, guid: 9a7f9ecdfc0700549ac631c663415df7, type: 2}
+    attack: {fileID: 11400000, guid: 368c9f6c7f0cbc94ea4c867612d4475f, type: 2}
+    classSkill: {fileID: 11400000, guid: 14bf6b8f5e9b2c44393859a12d9a6448, type: 2}
   - classId: 6
     fullFrameIcon: {fileID: 2592917414650656118, guid: 7bd9b601ad519264185e4b158f115b8c, type: 3}
     haflFrameIcon: {fileID: 7438272451936554909, guid: db74c44f6a49f8547b457616f01890b7, type: 3}
     card: {fileID: 607169631309669493, guid: ac83ea5ac9ba45f79845f529caf356eb, type: 3}
     sign: {fileID: 0}
+    move: {fileID: 11400000, guid: 6027e50f27378744faf0d6dadb199b1f, type: 2}
+    attack: {fileID: 11400000, guid: 576df70e83b357b4a9ee1a2f59784b38, type: 2}
+    classSkill: {fileID: 11400000, guid: 20e1592e9a06b7f408ebff73978c6559, type: 2}
   - classId: 7
     fullFrameIcon: {fileID: -618440372702719621, guid: e402154e836b33f4c97dd9c05d04945f, type: 3}
     haflFrameIcon: {fileID: -618440372702719621, guid: e402154e836b33f4c97dd9c05d04945f, type: 3}

@@ -16,6 +16,7 @@ public class WeaponAoeStatus : ServerPassiveEffectBase
     public override void ModifyAttackTargets(ServerMatchSession session, UnitData owner, ActiveEffectInstance inst,
                                              DamageEffectServerBase effect, List<Vector3Int> targets)
     {
+        inst.primed = false; // may be left over from a snapshot that only looked ahead
         if (!IsWeaponEffect(session, owner, effect)) return;
 
         // Every cell in reach except allied ones: empty cells are "hit" too (client plays an impact there), enemies take damage

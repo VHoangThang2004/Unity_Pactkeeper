@@ -352,6 +352,7 @@ public class ClientVisualController : MonoBehaviour
     [SerializeField] private GameObject skillIndicatorBottomPrefab;
 
     GameObject bottomSkillIndicator, skillNamePlate;
+    public TMPro.TMP_FontAsset WordFont => skillNamePlate != null ? skillNamePlate.GetComponentInChildren<TMPro.TMP_Text>(true).font : null;
     Image skillGlow;
     Vector3 slotScale;
 
@@ -435,139 +436,32 @@ public class ClientVisualController : MonoBehaviour
     }
 
     //-------------------------------------------------------
-    // The server's log lines: they drive the auras and the eyes (the battle log has its own data: BattleLog.cs)
+    // What the server says happened drives the eyes, the attacks still waiting light the auras (the battle log has its own data: BattleLog.cs)
     //_______________________________________________________
-    private string[] prevLogs = new string[0];
+    private int eventsSeen;
 
-    private void ProcessAura(TimelineData timeline)
+    public IEnumerator ApplyEvents(TimelineData timeline, int fromInstant = -1)
     {
-        if (timeline.timelinelog == null || timeline.timelinelog.Length == 0)
-        {
-            Debug.LogWarning("[ProcessAura] timelinelog is null or empty.");
-            return;
-        }
+        AttackOrder[] orders = timeline.attackOrders ?? System.Array.Empty<AttackOrder>();
+        foreach (ClientUnit unit in scene.spawnedUnits)
+            unit.UnitAura?.SetActive(System.Array.Exists(orders, o => o.UnitId == unit.unitId));
 
-        foreach (ClientUnit clientUnit in scene.spawnedUnits)
-            if (clientUnit.UnitAura != null) clientUnit.UnitAura.SetActive(false);
-
-        // This instant's queued attacks have already landed: the log still lists them, but nobody is waiting to strike
-        if (session.DelayedResolvedInstant == timeline.currentInstant) return;
-        session.DelayedResolvedInstant = -1;
-
-        for (int i = timeline.timelinelog.Length - 1; i >= 0; i--)
-        {
-            string log = timeline.timelinelog[i];
-            Debug.Log($"[ProcessAura] log[{i}]: {log}");
-
-            if (log.Contains("paused"))
-            {
-                Debug.Log($"[ProcessAura] Hit paused at [{i}], stopping.");
-                return;
-            }
-
-            if (!log.Contains("SID")) continue;
-
-            int searchFrom = 0;
-            int unitId = -1;
-            int skillId = -1;
-
-            while (searchFrom < log.Length)
-            {
-                int linkStart = log.IndexOf("\"ID ", searchFrom);
-                if (linkStart < 0) break;
-
-                int linkEnd = log.IndexOf('"', linkStart + 1);
-                if (linkEnd < 0) break;
-
-                string linkContent = log.Substring(linkStart + 1, linkEnd - linkStart - 1);
-                Debug.Log($"[ProcessAura] linkContent: '{linkContent}'");
-
-                if (linkContent.Contains("SID"))
-                {
-                    string[] parts = linkContent.Split(' ');
-                    if (parts.Length >= 4 &&
-                        int.TryParse(parts[1], out unitId) &&
-                        int.TryParse(parts[3], out skillId))
-                    {
-                        Debug.Log($"[ProcessAura] Parsed unitId={unitId} skillId={skillId}");
-                        break;
-                    }
-                    else
-                        Debug.LogWarning($"[ProcessAura] Failed to parse from '{linkContent}' parts={parts.Length}");
-                }
-
-                searchFrom = linkEnd + 1;
-            }
-
-            if (unitId < 0 || skillId < 0)
-            {
-                Debug.LogWarning($"[ProcessAura] Could not parse unitId/skillId from log: {log}");
-                continue;
-            }
-
-            var skill = scene.skillLibrary.Get(skillId);
-            if (skill == null)
-            {
-                Debug.LogWarning($"[ProcessAura] Skill {skillId} not found.");
-                continue;
-            }
-
-            bool hasNonInstant = false;
-            foreach (var eId in skill.effectIds)
-            {
-                var effect = scene.effectRegistry.Get(eId);
-                if (effect != null && effect.InstantType == InstantType.NonInstant)
-                {
-                    hasNonInstant = true;
-                    break;
-                }
-            }
-
-            Debug.Log($"[ProcessAura] skillId={skillId} hasNonInstant={hasNonInstant}");
-
-            if (!hasNonInstant) continue;
-
-            var clientUnit = scene.GetSceneUnitById(unitId);
-            if (clientUnit == null)
-            {
-                Debug.LogWarning($"[ProcessAura] ClientUnit {unitId} not found in scene.");
-                continue;
-            }
-
-            Debug.Log($"[ProcessAura] Activating aura for unit {unitId}.");
-            clientUnit.UnitAura?.SetActive(true);
-        }
-    }
-
-    public IEnumerator ApplyLogs(TimelineData timeline, int fromInstant = -1)
-    {
-        ProcessAura(timeline);
-        bool logsChanged = prevLogs.Length != timeline.timelinelog.Length;
-        if (!logsChanged)
-        {
-            for (int i = 0; i < Mathf.Min(prevLogs.Length, timeline.timelinelog.Length); i++)
-            {
-                if (!prevLogs[i].Equals(timeline.timelinelog[i]))
-                {
-                    logsChanged = true;
-                }
-            }
-        }
-        string lastLog = timeline.timelinelog.Length > 0 ? timeline.timelinelog[timeline.timelinelog.Length - 1] : "";
-        Debug.Log($"[ClientVisualController] last log: {lastLog} Losgs changed: {logsChanged}");
-        if (!logsChanged)
+        MatchEvent[] events = timeline.events ?? System.Array.Empty<MatchEvent>();
+        int last = System.Array.FindLastIndex(events, e => e.Type != MatchEventType.Resolved); // results have their own replay
+        bool isNew = last >= eventsSeen;
+        eventsSeen = events.Length;
+        if (!isNew)
         {
             // Time moved on without a new pause: the last instant is over, let the clock reach it
             if (fromInstant >= 0 && timeline.currentInstant > fromInstant)
                 yield return scene.eyesCanvasUI.PlayEyeSequence(false, false, false, fromInstant: fromInstant, toInstant: timeline.currentInstant, onTick: OnClockTick, timeUp: true);
-            yield break; // no change in logs, skip rest of the sequence
+            yield break;
         }
 
-        prevLogs = timeline.timelinelog.Clone() as string[];
+        MatchEvent latest = events[last];
+        Debug.Log($"[ClientVisualController] {latest.Type} by team {latest.Team}. You ended? {session.GetOwnedTeamData().isInstantEnded} Enemy ended? {session.GetEnemyTeamData().isInstantEnded}");
 
-        Debug.Log($"Logs changed, checking for state changes...You ended? {session.GetOwnedTeamData().isInstantEnded} Enemy ended? {session.GetEnemyTeamData().isInstantEnded}");
-
-        if (lastLog.Contains("paused"))
+        if (latest.Type == MatchEventType.InstantPaused)
         {
             Debug.Log($"Timeline paused, playing eye sequence (time flowed {fromInstant} → {timeline.currentInstant})");
             yield return scene.eyesCanvasUI.PlayEyeSequence(!session.GetOwnedTeamData().isInstantEnded, !session.GetEnemyTeamData().isInstantEnded, session.IsMyTurn(),
@@ -575,7 +469,7 @@ public class ClientVisualController : MonoBehaviour
         }
         else
         {
-            int commandedTeam = ExtractTeamFromLog(lastLog);
+            int commandedTeam = latest.Team;
             if (commandedTeam >= 0 && fromInstant >= 0) turnClock?.Park(); // a decision: the pointer waits at the top until it has played out
             if (session.GetTeamDataById(commandedTeam)?.isInstantEnded == true)
             {
@@ -602,15 +496,6 @@ public class ClientVisualController : MonoBehaviour
         if (instantsLeft == 0) UpdateReadyUnitBar();
     }
 
-    private int ExtractTeamFromLog(string log)
-    {
-        if (log.StartsWith("Team 0"))
-            return 0;
-        if (log.StartsWith("Team 1"))
-            return 1;
-        return -1;
-    }
-
     // -------------------------------------------------------
     // UI Loop — data only, dumb updates every tick
     // -------------------------------------------------------
@@ -619,6 +504,7 @@ public class ClientVisualController : MonoBehaviour
     {
         shownEffects.Clear();
         TargetMarker.Create(session, scene);
+        AttackSigns.Create(session, scene);
         StartCoroutine(UILoop());
     }
 

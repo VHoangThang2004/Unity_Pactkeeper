@@ -470,6 +470,12 @@ public class BattleTutorialStarter : MonoBehaviour
         if (_hasPlotSteps)
             ApplyC0S1ProgressiveHudDimming(chapterId, sceneId);
         CreateDemoSkipButtonIfEligible(chapterId, sceneId);
+        if (_objectiveUI != null)
+        {
+            TutorialContext.IsActive = true; // the board takes no clicks yet
+            TutorialContext.IsFreePlayBattle = false;
+            yield return _objectiveUI.Announce();
+        }
 
         if (!_hasPlotSteps || sequencer == null)
         {

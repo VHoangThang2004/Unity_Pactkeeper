@@ -17,7 +17,6 @@ public class MatchConfig : ScriptableObject
     public int conseRegenCap = 3;
 
     [Header("Command Log")]
-    public int maxLogCount = 10;
 
     [Header("Client Visuals")]
     [Tooltip("Max seconds the server waits for clients to finish showing a snapshot before moving on")]

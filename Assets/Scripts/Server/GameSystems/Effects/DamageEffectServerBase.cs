@@ -16,6 +16,15 @@ public abstract class DamageEffectServerBase : ServerActiveEffectBase
     protected virtual List<Vector3Int> SelectTargets(ServerMatchSession session, UnitData source, Vector3Int targetCell)
         => new List<Vector3Int> { targetCell };
 
+    // Every cell the attack would hit if it landed now. Changes nothing in the match, so snapshots may ask too.
+    public List<Vector3Int> CellsHit(ServerMatchSession session, UnitData unit, Vector3Int sourceCell, Vector3Int targetCell)
+    {
+        Vector3Int aimedCell = OffsetRecalculator.RecalculateNewTargetCell(sourceCell, targetCell, unit.CurrentCell);
+        List<Vector3Int> cells = SelectTargets(session, unit, aimedCell);
+        PassiveHooks.ModifyAttackTargets(session, unit, this, cells);
+        return cells;
+    }
+
     public sealed override ResolveResult Apply(
         ServerMatchSession session,
         int sourceUnitId,
@@ -31,9 +40,7 @@ public abstract class DamageEffectServerBase : ServerActiveEffectBase
         }
 
         Vector3Int fromCell = unit.CurrentCell;
-        Vector3Int aimedCell = OffsetRecalculator.RecalculateNewTargetCell(sourceCell, targetCell, fromCell);
-        List<Vector3Int> cells = SelectTargets(session, unit, aimedCell);
-        PassiveHooks.ModifyAttackTargets(session, unit, this, cells);
+        List<Vector3Int> cells = CellsHit(session, unit, sourceCell, targetCell);
 
         int sourceTeam = session.GetTeamIdByUnitId(sourceUnitId);
         var touched = new List<UnitData> { unit };

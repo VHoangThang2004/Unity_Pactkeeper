@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Full loading screen: one character with a tip about their class, a lineup of the class cards, or both players of a found match.
+/// Full loading screen: one character with a tip about their passive, a lineup of the classes with their skills, or both players of a found match.
 /// The bar shows only when a caller knows the real progress, and never runs backwards.
 /// Several of these can follow each other while a battle loads (the one that survives scene changes, then the battle's own),
 /// so what is shown is shared between them.
@@ -20,7 +20,7 @@ public class LoadingScreen : MonoBehaviour
     private const int ClassCount = 7;
     private const int Match = ClassCount + 1;
     private const int SameLoadingFrames = 60; // a new Show within this many frames continues the same loading
-    private const float LineupSeconds = 4f, FadeSeconds = 0.4f;
+    private const float LineupSeconds = 5f, FadeSeconds = 0.4f;
     private const float ReadSeconds = 3f; // long enough to see the character and read the tip
 
     private static readonly Color Cream = new Color32(0xF3, 0xE6, 0xCC, 0xFF);
@@ -45,7 +45,9 @@ public class LoadingScreen : MonoBehaviour
 
     private RectTransform _content, _barFill;
     private GameObject _bar;
-    private TextMeshProUGUI _percent, _lineupTip;
+    private TextMeshProUGUI _percent;
+    private RectTransform _skills; // of the class in front
+    private int _skillsOf;
     private readonly List<(int id, Image card, TextMeshProUGUI name)> _cards = new();
     private int _builtLook = -1;
     private MatchFound _builtMatch;
@@ -71,7 +73,8 @@ public class LoadingScreen : MonoBehaviour
         _matchWaits = true;
     }
 
-    public static string TipFor(int classId) => classId switch
+    /// <summary>The passive of a unit. Not for the class lineup: a class only decides move, attack and class skill.</summary>
+    public static string TipFor(int uId) => uId switch
     {
         1 => "Strike from above: hitting the tiles below you deals double damage.",
         2 => "Act with the Tank, and the next hit on it deals at most 1 damage.",
@@ -219,7 +222,7 @@ public class LoadingScreen : MonoBehaviour
         _percent.text = Mathf.RoundToInt(_barShown * 100f) + "%";
 
         if (_cards.Count == 0) return;
-        int front = (int)((Time.unscaledTime - _lineupSince) / LineupSeconds) % _cards.Count;
+        int front = (_loadings / 3 + (int)((Time.unscaledTime - _lineupSince) / LineupSeconds)) % _cards.Count; // the next lineup starts with the next class
         for (int i = 0; i < _cards.Count; i++)
         {
             var (id, card, label) = _cards[i];
@@ -228,7 +231,7 @@ public class LoadingScreen : MonoBehaviour
             label.color = chosen ? Gold : Dim;
             RectTransform rect = card.rectTransform;
             rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, Mathf.Lerp(rect.anchoredPosition.y, chosen ? -90f : -120f, blend));
-            if (chosen) _lineupTip.text = TipFor(id);
+            if (chosen && _skillsOf != id) ShowSkills(id);
         }
     }
 
@@ -249,6 +252,7 @@ public class LoadingScreen : MonoBehaviour
             Destroy(_content.gameObject);
         }
         _cards.Clear();
+        _skillsOf = 0;
 
         var hourglass = GetComponentInChildren<SpriteFrameAnimator>(true);
         _content = UIBuild.Fill("Content", transform);
@@ -306,7 +310,8 @@ public class LoadingScreen : MonoBehaviour
         UIBuild.Text("Name", stage, 900f, 236f, 860f, 110f, unit.unitName, 96f, Cream, TextAlignmentOptions.BottomLeft);
         UIBuild.Text("Class", stage, 900f, 356f, 860f, 52f, CombatTooltipBuilder.GetClassNameById(uId), 40f, Gold);
         UIBuild.Rect("Line", stage, 900f, 448f, 860f, 3f).gameObject.AddComponent<Image>().color = Line;
-        UIBuild.Text("Tip", stage, 900f, 484f, 860f, 200f, TipFor(uId), 40f, Cream);
+        UIBuild.Text("TipTitle", stage, 900f, 478f, 860f, 40f, "Passive", 28f, Dim);
+        UIBuild.Text("Tip", stage, 900f, 520f, 860f, 200f, TipFor(uId), 40f, Cream);
     }
 
     /// <summary>Blends the edge of the picture into the colour behind it. A negative width fades to the left.</summary>
@@ -335,7 +340,48 @@ public class LoadingScreen : MonoBehaviour
             _cards[i].card.rectTransform.anchoredPosition = new Vector2(left + i * step, -120f);
             _cards[i].name.rectTransform.anchoredPosition = new Vector2(left + i * step, -590f);
         }
-        _lineupTip = UIBuild.Text("Tip", stage, 260f, 690f, 1400f, 110f, "", 40f, Cream, TextAlignmentOptions.Top);
+    }
+
+    /// <summary>What a class skill does, short enough for a loading screen.</summary>
+    public static string ClassSkillText(int classId) => classId switch
+    {
+        1 => "The move can be used once more in this Instant.",
+        2 => "Swaps places with an ally.",
+        3 => "Pushes a unit 1 tile away.",
+        4 => "Attacks and skills reach 1 tile further for 10 Instants.",
+        5 => "Takes over an ally's remaining Steps, so the ally is ready now.",
+        6 => "Pulls a unit closer.",
+        _ => ""
+    };
+
+    private void ShowSkills(int classId)
+    {
+        _skillsOf = classId;
+        if (_skills != null) Destroy(_skills.gameObject);
+        _skills = UIBuild.Rect("Skills", _cards[0].card.transform.parent, 150f, 656f, 1620f, Grid);
+        var entry = classes.Get(classId);
+        ShowSkill(0f, "Move", entry.move, entry.move != null ? entry.move.skillName : "", new Color32(0x4F, 0xB8, 0xFF, 0xFF));
+        ShowSkill(540f, "Attack", entry.attack, entry.attack != null ? entry.attack.skillName : "", new Color32(0xFF, 0x50, 0x5C, 0xFF));
+        ShowSkill(1080f, "Class skill", entry.classSkill, ClassSkillText(classId), Gold);
+    }
+
+    private const int Reach = 3; // tiles to each side: the longest reach is the Druid's pull
+    private const float Cell = 27f, Grid = Cell * (2 * Reach + 1);
+
+    // The tiles it reaches, drawn from the skill itself; the small light square is the unit
+    private void ShowSkill(float x, string title, SkillDefinition skill, string text, Color color)
+    {
+        if (skill == null) return;
+        for (int dx = -Reach; dx <= Reach; dx++)
+            for (int dy = -Reach; dy <= Reach; dy++)
+            {
+                bool reached = System.Array.IndexOf(skill.targetPattern.cells, new Vector2Int(dx, dy)) >= 0;
+                UIBuild.Rect("Tile", _skills, x + (dx + Reach) * Cell, (Reach - dy) * Cell, Cell - 3f, Cell - 3f)
+                    .gameObject.AddComponent<Image>().color = reached ? color : new Color32(0x2E, 0x26, 0x28, 0xFF);
+            }
+        UIBuild.Rect("Unit", _skills, x + Reach * Cell + 6f, Reach * Cell + 6f, Cell - 15f, Cell - 15f).gameObject.AddComponent<Image>().color = Cream;
+        UIBuild.Text("Title", _skills, x + Grid + 20f, 14f, 320f, 44f, title, 34f, color);
+        UIBuild.Text("Text", _skills, x + Grid + 20f, 62f, 310f, 120f, text, 26f, Cream);
     }
 
     /// <summary>A box that goes from its colour on the left to see-through on the right.</summary>

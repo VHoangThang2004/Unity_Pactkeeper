@@ -107,8 +107,16 @@ public class UnitSelectedState : IInteractionState
                 return;
             }
 
+            if (session.IsAimedByClick(cell) && !TutorialContext.IsGuidedBattleTutorial) // a guided tutorial asks for the button itself
+            {
+                if (session.ConfirmProgress >= 1f && scene.clientInteractionSystem.decisionSpamRoutine == null)
+                    scene.clientInteractionSystem.HandleDecisionMoveOrSkill();
+                return;
+            }
+
             session.currentPreviewCell = cell;
             session.isTargetLocked = true;
+            session.TargetClickedAt = Time.unscaledTime;
             if (AudioManager.Instance != null)
                 AudioManager.Instance.PlayUI(UISfxType.Click);
             CalculateAoECells(cell);
@@ -264,6 +272,7 @@ public class UnitSelectedState : IInteractionState
         if (selectable.Count == 1 && session.IsMyUnit(session.selectedUnitId))
         {
             OnTileClick(selectable[0]);
+            session.TargetClickedAt = -1f; // not the player's click: giving the order still takes two
         }
     }
 

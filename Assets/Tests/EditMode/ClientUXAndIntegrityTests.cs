@@ -259,7 +259,8 @@ public class ClientUXAndIntegrityTests
         Assert.IsNotNull(forecast);
         StringAssert.Contains("2 DMG", forecast);
         StringAssert.Contains("Ambush x2!", forecast);
-        StringAssert.Contains("KO!", forecast);
+        StringAssert.StartsWith("If it hits:", forecast);
+        StringAssert.DoesNotContain("KO", forecast); // nobody knows yet: the target may walk away
     }
 
     [Test]
@@ -306,8 +307,93 @@ public class ClientUXAndIntegrityTests
 
         var tip = CombatTooltipBuilder.BuildGridUnitTooltip(session, scene, enemy);
         Assert.AreEqual("ENEMY", tip.BadgeText);
-        StringAssert.Contains("Forecast:", tip.HighlightLine);
-        StringAssert.Contains("KO!", tip.HighlightLine);
+        StringAssert.StartsWith("If it hits:", tip.HighlightLine);
+    }
+
+    [Test]
+    public void FN14_ClickTwice_FirstClickOnlyAims_SecondCountsAfterTheRing()
+    {
+        var unit = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        var (session, _) = CreateClientHarness(new List<UnitData> { unit }, new List<int> { 1 }, new List<int>(), 0, new[] { 1 });
+        var tile = new Vector3Int(1, 0, 1);
+
+        session.currentPreviewCell = tile;
+        session.isTargetLocked = true;
+        Assert.IsFalse(session.IsAimedByClick(tile), "Aimed by the game itself: the first click must not give the order.");
+
+        session.TargetClickedAt = Time.unscaledTime;
+        Assert.IsTrue(session.IsAimedByClick(new Vector3Int(1, 0, 0)));
+        Assert.IsFalse(session.IsAimedByClick(new Vector3Int(2, 0, 1)), "Another tile aims anew.");
+        Assert.Less(session.ConfirmProgress, 1f, "A quick double click is still too early.");
+
+        session.TargetClickedAt = Time.unscaledTime - ClientMatchSession.ConfirmDelay;
+        if (session.TargetClickedAt >= 0f) Assert.AreEqual(1f, session.ConfirmProgress);
+    }
+
+    private static void SetTimeline(ClientMatchSession session, TimelineData timeline) =>
+        typeof(ClientMatchSession).GetProperty("Timeline").SetValue(session, timeline);
+
+    [Test]
+    public void FN14_AttackSigns_OncePerTeamAndTile_FollowThePushedAttacker()
+    {
+        var a = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        var b = PactkeeperTestFixture.CreateUnit(2, 4, new Vector3Int(2, 0, 0));
+        var foe = PactkeeperTestFixture.CreateUnit(3, 2, new Vector3Int(1, 1, 0));
+        var (session, scene) = CreateClientHarness(new List<UnitData> { a, b, foe }, new List<int> { 1, 2 }, new List<int> { 3 }, 0, new[] { 1 });
+        var tile = new Vector3Int(1, 0, 0);
+        AttackOrder Order(int unit) => new AttackOrder { UnitId = unit, SkillId = 2001, Cells = new[] { tile } };
+        SetTimeline(session, new TimelineData { currentInstant = 3, attackOrders = new[] { Order(1), Order(2), Order(3) } });
+        var log = new BattleLog(session, scene);
+        log.ReadOrders();
+
+        CollectionAssert.AreEquivalent(new[] { tile }, AttackSigns.Targeted(log, mine: true), "Two attacks of one team are one sign.");
+        CollectionAssert.AreEquivalent(new[] { tile }, AttackSigns.Targeted(log, mine: false));
+
+        foe.CurrentCell += Vector3Int.up; // pushed
+        CollectionAssert.AreEquivalent(new[] { new Vector3Int(1, 1, 0) }, AttackSigns.Targeted(log, mine: false));
+
+        SetTimeline(session, new TimelineData { currentInstant = 3 });
+        log.ReadOrders();
+        Assert.IsEmpty(AttackSigns.Targeted(log, mine: true), "Landed or cancelled: no sign.");
+    }
+
+    [Test]
+    public void FN14_AttackThatHitsNobody_SaysWhereItMissed()
+    {
+        var a = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        var (session, scene) = CreateClientHarness(new List<UnitData> { a }, new List<int> { 1 }, new List<int>(), 0, new[] { 1 });
+        var tile = new Vector3Int(1, 0, 0);
+        SetTimeline(session, new TimelineData { currentInstant = 3, attackOrders = new[] { new AttackOrder { UnitId = 1, SkillId = 2001, Cells = new[] { tile } } } });
+        var log = new BattleLog(session, scene);
+        log.ReadOrders();
+        int effect = System.Array.Find(scene.skillLibrary.Get(2001).effectIds, id => scene.effectRegistry.Get(id).InstantType == InstantType.NonInstant);
+
+        log.Land(new ResolveResult { EffectId = effect, SourceUnitId = 1 }, session.units);
+        Assert.AreEqual(tile, log.MissedAt);
+
+        log.Land(new ResolveResult { EffectId = 20001, SourceUnitId = 1 }, session.units);
+        Assert.IsNull(log.MissedAt, "A passive after it says nothing.");
+    }
+
+    [Test]
+    public void FN13_BattleLog_AfterReconnect_ShowsHitsOnFallenUnits()
+    {
+        var a = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        var (session, scene) = CreateClientHarness(new List<UnitData> { a }, new List<int> { 1 }, new List<int>(), 0, new[] { 1 });
+        var log = new BattleLog(session, scene);
+        log.ReadHistory(new[]
+        {
+            new MatchEvent { Type = MatchEventType.InstantPaused, Team = -1, Instant = 2 },
+            new MatchEvent { Type = MatchEventType.Ordered, Team = 0, Instant = 2, UnitId = 1, UId = 1, SkillId = 2001 },
+            new MatchEvent { Type = MatchEventType.Resolved, Team = 0, Instant = 2, UnitId = 1, UId = 1, SkillId = 2001, EffectId = 10002, Gained = new int[0],
+                Hits = new[] { new MatchEvent.Hit { UnitId = 9, UId = 2, Team = 1, Change = -1, Died = true } } }
+        });
+
+        Assert.AreEqual(1, log.Rows.Count, "The order and its hit are one row.");
+        BattleLog.Hit hit = log.Rows[0].Hits[0];
+        Assert.AreEqual(("-1", true, false), (hit.Number, hit.Died, hit.Unit.Mine));
+        Assert.IsNotNull(hit.Unit.Portrait, "The fallen unit is gone from the board but keeps its face.");
+        Assert.IsFalse(log.Rows[0].Waiting);
     }
 
     // ---------------------------------------------------------

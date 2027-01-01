@@ -33,7 +33,6 @@ public class ClientMatchSession : MonoBehaviour
     public int PendingToken = -1;
     public int CurrentToken = -1;
     public int CompletedResolveCount { get; private set; } = 0;
-    public int DelayedResolvedInstant { get; set; } = -1; // instant whose queued (NonInstant) effects have been replayed — keeps auras off after it
     [Tooltip("Calm look at the board (HP, steps) after an instant is over, before the clock runs on")]
     [SerializeField] private float timeFlowHold = 1f;
     [SerializeField] private float preResolveBuffer = 0.5f; // pause between the eye/log update and the resolve replay
@@ -95,6 +94,13 @@ public class ClientMatchSession : MonoBehaviour
     public Vector3Int currentCellMouseOn { get; set; } = default;
     public Vector3Int currentPreviewCell { get; set; } = default;
     public bool isTargetLocked { get; set; } = false;
+
+    // Click twice: the first click on a tile aims, a second one on the same tile gives the order,
+    // but only after ConfirmDelay, so a nervous double click never does
+    public const float ConfirmDelay = 0.5f;
+    public float TargetClickedAt { get; set; } = -1f; // unscaled time, -1 = the game aimed by itself, no click yet
+    public float ConfirmProgress => TargetClickedAt < 0f ? 0f : Mathf.Clamp01((Time.unscaledTime - TargetClickedAt) / ConfirmDelay);
+    public bool IsAimedByClick(Vector3Int cell) => isTargetLocked && TargetClickedAt >= 0f && cell.x == currentPreviewCell.x && cell.y == currentPreviewCell.y;
 
     // -------------------------------------------------------
     // Pattern Preview Data
@@ -173,9 +179,13 @@ public class ClientMatchSession : MonoBehaviour
         ApplyDecisionRequest(decision);
         scene.visualController.UpdateReadyUnitBar();
 
-        BattleLog ??= new BattleLog(this, scene);
-        BattleLog.ReadOrders(joinedNow: fromInstant < 0);
-        yield return scene.visualController.ApplyLogs(before.Timeline, fromInstant);
+        if (BattleLog == null)
+        {
+            BattleLog = new BattleLog(this, scene);
+            BattleLog.ReadHistory(before.Timeline.events);
+        }
+        BattleLog.ReadOrders();
+        yield return scene.visualController.ApplyEvents(before.Timeline, fromInstant);
         InstantsLeftToFlow = 0; // also when no clock was shown
         foreach (ClientUnit unit in scene.spawnedUnits) unit.HopIfReady(); // the board is bright again
         Debug.Log($"[ClientMatchSession] Logs applied for snapshot token {token}");
@@ -265,7 +275,6 @@ public class ClientMatchSession : MonoBehaviour
             bool casterAuraWasOn = casterAura != null && casterAura.activeSelf;
             if (casterAuraWasOn) casterAura.SetActive(false);
             bool isQueuedEffect = effectVisual != null && effectVisual.InstantType == InstantType.NonInstant;
-            if (isQueuedEffect) DelayedResolvedInstant = Timeline.currentInstant;
 
             resultLanded = false;
             if (effectVisual != null && effectVisual.resolveDuration > 0f)
@@ -276,6 +285,7 @@ public class ClientMatchSession : MonoBehaviour
             }
 
             LandImpact(result); // does nothing if the visual already landed it on its impact frame
+            yield return new WaitWhile(() => Time.time < missedUntil);
 
             // Let the hit land on the HP bar before anything else happens (killed units are removed by the sync below)
             yield return WaitForHpBars();
@@ -294,6 +304,7 @@ public class ClientMatchSession : MonoBehaviour
         CompletedResolveCount++;
     }
 
+    private float missedUntil; // "Missed" is in view
     private bool resultLanded; // the result being replayed has already been applied
 
     /// <summary>
@@ -320,6 +331,11 @@ public class ClientMatchSession : MonoBehaviour
 
         RefreshAllSceneUnitBars();
         BattleLog?.Land(result, unitsBefore);
+        if (BattleLog?.MissedAt is Vector3Int missed)
+        {
+            FloatingCombatText.Spawn(scene.movableTilemap.GetCellCenterWorld(missed), 0, false, gameObject.scene, scene.visualController.WordFont, "Missed");
+            missedUntil = Time.time + FloatingCombatText.DamageDuration;
+        }
 
         if (!isDirectBuffCast && HasNewPassiveProc(preProcStacks) && AudioManager.Instance != null)
             AudioManager.Instance.PlayCombat(CombatSfxType.PassiveProc, 0.85f);

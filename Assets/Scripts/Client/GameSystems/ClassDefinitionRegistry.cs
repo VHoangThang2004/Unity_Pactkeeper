@@ -12,6 +12,8 @@ public class ClassDefinitionRegistry : ScriptableObject
         public Sprite haflFrameIcon;
         public Sprite card; // class card, the back of the unit card
         public Sprite sign; // small round class sign on the unit card; empty = none
+        [Tooltip("What the class decides. Passives belong to the unit, not to the class.")]
+        public SkillDefinition move, attack, classSkill;
     }
 
     [System.Serializable]
@@ -68,6 +70,8 @@ public class ClassDefinitionRegistry : ScriptableObject
     /// <summary>The class sign, only for a unit with one unlocked class.</summary>
     public Sprite GetSign(int[] unlockedClassIds) =>
         unlockedClassIds != null && unlockedClassIds.Length == 1 ? System.Array.Find(entries, e => e.classId == unlockedClassIds[0]).sign : null;
+
+    public Entry Get(int classId) => System.Array.Find(entries, e => e.classId == classId);
 
     public Sprite GetFullFrame(int classId)
     {
