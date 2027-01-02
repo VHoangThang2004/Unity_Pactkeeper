@@ -49,6 +49,12 @@ public class MailboxManager : MonoBehaviour
     [Header("Type Icons")]
     [SerializeField] private NotificationTypeIcon[] typeIcons;
 
+    Button deleteButton, deleteReadButton; // copies of Claim and Read all
+    Vector2 claimPosition;
+    GameObject question;
+    TMP_Text questionTitle;
+    bool deleting;
+
     static readonly Color32 ActiveFilterColor = new Color32(0xA9, 0xA9, 0xA9, 0xFF);
 
     enum MailFilter { All, System, Notice }
@@ -69,6 +75,8 @@ public class MailboxManager : MonoBehaviour
             readAllButton.onClick.AddListener(ReadAll);
         if (claimButton != null)
             claimButton.onClick.AddListener(ClaimSelectedReward);
+
+        BuildDeleteButtons();
 
         PrepareFilterButton(allButton, MailFilter.All, ref allDefaultColor);
         PrepareFilterButton(systemButton, MailFilter.System, ref systemDefaultColor);
@@ -99,6 +107,8 @@ public class MailboxManager : MonoBehaviour
     public void Open()
     {
         this.OpenPanel(panel);
+        if (question != null) question.SetActive(false);
+        deleting = false;
         HideDetailPanel();
         selectedItem = null;
         filter = MailFilter.All;
@@ -126,6 +136,10 @@ public class MailboxManager : MonoBehaviour
             Destroy(child.gameObject);
 
         notifications.Clear();
+        spawnedItems.Clear();
+        selectedItem = null;
+        HideDetailPanel();
+        RefreshButtons();
 
         Transform mailHost = notificationListContainer != null && notificationListContainer.parent != null
             ? notificationListContainer.parent
@@ -177,6 +191,8 @@ public class MailboxManager : MonoBehaviour
             item.ApplyReadVisual();
             StartCoroutine(MarkAsRead(notification.id));
         }
+        ApplyRewardSection(notification);
+        RefreshButtons();
     }
 
     void ShowNotificationDetail(NotificationDto notification)
@@ -210,7 +226,7 @@ public class MailboxManager : MonoBehaviour
 
     void ApplyRewardSection(NotificationDto notification)
     {
-        bool hasReward = notification != null && notification.isClaimable && notification.rewardGems > 0;
+        bool hasReward = notification != null && notification.HasReward;
         if (rewardImage != null)
         {
             rewardImage.gameObject.SetActive(hasReward);
@@ -228,6 +244,15 @@ public class MailboxManager : MonoBehaviour
             bool canClaim = hasReward && !notification.isClaimed;
             claimButton.gameObject.SetActive(canClaim);
             claimButton.interactable = canClaim;
+        }
+
+        if (deleteButton != null)
+        {
+            deleteButton.gameObject.SetActive(notification != null && notification.IsOld);
+            deleteButton.interactable = !deleting;
+            // In Claim's place beside a claimed gift, else in the middle of the page
+            float middle = ((RectTransform)deleteButton.transform.parent).rect.width / 2f;
+            ((RectTransform)deleteButton.transform).anchoredPosition = hasReward ? claimPosition : new Vector2(middle, claimPosition.y);
         }
     }
 
@@ -292,7 +317,11 @@ public class MailboxManager : MonoBehaviour
         }
 
         notification.isClaimed = true;
-        ApplyRewardSection(notification);
+        foreach (var item in spawnedItems)
+            item.ApplyGift();
+        if (selectedItem != null)
+            ApplyRewardSection(selectedItem.Notification); // the player may have opened another mail meanwhile
+        RefreshButtons();
 
         GameObject gemObject = GameObject.Find("Gem");
         TMP_Text gemBalanceText = gemObject != null ? gemObject.GetComponentInChildren<TMP_Text>() : null;
@@ -398,10 +427,136 @@ public class MailboxManager : MonoBehaviour
 
         foreach (var item in spawnedItems)
             item.ApplyReadVisual();
+        RefreshButtons();
 
         var dots = FindAnyObjectByType<NotificationDotManager>();
         if (dots != null)
             dots.RefreshMailbox();
+    }
+
+    // -------------------------------------------------------
+    // Deleting
+    // -------------------------------------------------------
+
+    void BuildDeleteButtons()
+    {
+        if (claimButton != null)
+        {
+            claimPosition = ((RectTransform)claimButton.transform).anchoredPosition;
+            deleteButton = Copy(claimButton, claimButton.transform.parent, "Delete", () => { if (selectedItem != null) StartCoroutine(Delete(selectedItem.Notification)); });
+        }
+        if (readAllButton != null)
+        {
+            var readAll = (RectTransform)readAllButton.transform;
+            deleteReadButton = Copy(readAllButton, readAll.parent, "Delete read", AskDeleteRead);
+            ((RectTransform)deleteReadButton.transform).anchoredPosition = readAll.anchoredPosition + new Vector2(164f, 0f);
+            readAll.anchoredPosition -= new Vector2(164f, 0f);
+        }
+    }
+
+    static Button Copy(Button original, Transform parent, string label, Action onClick)
+    {
+        Button copy = Instantiate(original, parent);
+        copy.name = label;
+        copy.onClick = new Button.ButtonClickedEvent();
+        copy.onClick.AddListener(() => onClick());
+        copy.GetComponentInChildren<TMP_Text>(true).text = label;
+        // The copied sound component has lost its button
+        if (!copy.TryGetComponent(out AutoUIButtonAudioHook sound)) sound = copy.gameObject.AddComponent<AutoUIButtonAudioHook>();
+        sound.Init(copy, ClientUIAudioAutoBinder.ShouldPlayHoverSfx(copy));
+        return copy;
+    }
+
+    void RefreshButtons()
+    {
+        if (readAllButton != null) readAllButton.interactable = notifications.Exists(n => !n.isRead);
+        if (deleteReadButton != null) deleteReadButton.interactable = !deleting && notifications.Exists(n => n.IsOld);
+    }
+
+    // Many mails go at once here, so it asks first. One opened mail is deleted without a question.
+    void AskDeleteRead()
+    {
+        if (question == null) BuildQuestion();
+        int count = notifications.FindAll(n => n.IsOld).Count;
+        questionTitle.text = count == 1 ? "Delete 1 read mail?" : $"Delete {count} read mails?";
+        question.transform.SetAsLastSibling();
+        question.SetActive(true);
+    }
+
+    void BuildQuestion()
+    {
+        RectTransform dim = UIBuild.Fill("DeleteQuestion", panel.transform, -600f); // over the whole screen, also takes the clicks
+        dim.gameObject.AddComponent<Image>().color = new Color32(11, 7, 8, 180);
+        question = dim.gameObject;
+
+        const float width = 660f, height = 320f;
+        var box = (RectTransform)UIBuild.Box("Box", dim, 0f, 0f, width, height, new Color32(0x2A, 0x1A, 0x14, 0xFF), new Color32(0xB8, 0x86, 0x3A, 0xFF), 6f).transform;
+        box.anchorMin = box.anchorMax = box.pivot = new Vector2(0.5f, 0.5f);
+        box.anchoredPosition = Vector2.zero;
+
+        questionTitle = UIBuild.Text("Title", box, 30f, 34f, width - 60f, 50f, "", 38f, new Color32(0xFF, 0xD0, 0x50, 0xFF), TextAlignmentOptions.Center);
+        TMP_Text note = UIBuild.Text("Note", box, 40f, 92f, width - 80f, 80f, "This covers all tabs. Unread mails and unclaimed gifts stay.", 26f, new Color32(0xF3, 0xE6, 0xCC, 0xFF), TextAlignmentOptions.Center);
+        if (detailTitleText != null) questionTitle.font = note.font = detailTitleText.font;
+
+        void Answer(string label, float x, Action onClick)
+        {
+            var rect = (RectTransform)Copy(readAllButton, box, label, () => { question.SetActive(false); onClick?.Invoke(); }).transform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(x, 66f);
+            rect.GetComponent<Button>().interactable = true;
+        }
+        Answer("Keep", -150f, null);
+        Answer("Delete", 150f, () => StartCoroutine(Delete(null)));
+    }
+
+    // One mail, or with null every read mail that holds no gift
+    IEnumerator Delete(NotificationDto one)
+    {
+        if (deleting || config == null) yield break;
+        deleting = true;
+        RefreshButtons();
+        if (deleteButton != null) deleteButton.interactable = false;
+        List<NotificationDto> leaving = one != null ? new List<NotificationDto> { one } : notifications.FindAll(n => n.IsOld);
+
+        using var request = new UnityWebRequest($"{config.backendUrl}/api/game-notification/{(one != null ? one.id : "read")}", UnityWebRequest.kHttpVerbDELETE, new DownloadHandlerBuffer(), null);
+        config.SetHeaders(request, PlayerSession.Token);
+        yield return request.SendWebRequest();
+        deleting = false;
+
+        if (request.result != UnityWebRequest.Result.Success)
+        {
+            Debug.LogError($"[Mailbox] Delete failed: {request.error} {request.downloadHandler?.text}");
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayUI(UISfxType.Error);
+            CombatActionNoticeUI.Show("Could not delete the mail. Please try again.", CombatNoticeTone.Error, playSoftSfx: false);
+            if (selectedItem != null) ApplyRewardSection(selectedItem.Notification);
+            RefreshButtons();
+            yield break;
+        }
+
+        RemoveMails(leaving);
+        var dots = FindAnyObjectByType<NotificationDotManager>();
+        if (dots != null)
+            dots.RefreshMailbox();
+    }
+
+    void RemoveMails(List<NotificationDto> leaving)
+    {
+        notifications.RemoveAll(leaving.Contains);
+        foreach (NotificationItem item in spawnedItems.FindAll(i => leaving.Contains(i.Notification)))
+        {
+            if (item == selectedItem)
+            {
+                selectedItem = null;
+                HideDetailPanel();
+            }
+            spawnedItems.Remove(item);
+            Destroy(item.gameObject);
+        }
+        if (selectedItem != null) ApplyRewardSection(selectedItem.Notification);
+        if (spawnedItems.Count == 0) ShowEmptyState();
+        RefreshButtons();
     }
 
     void HidePanel()
@@ -493,7 +648,7 @@ public class MailboxManager : MonoBehaviour
             if (itemScript == null)
                 continue;
 
-            itemScript.Setup(notification, this, IconFor(notification.type));
+            itemScript.Setup(notification, this, IconFor(notification.type), rewardImage != null ? rewardImage.sprite : null);
             spawnedItems.Add(itemScript);
         }
 
@@ -501,6 +656,7 @@ public class MailboxManager : MonoBehaviour
             ShowEmptyState();
         else
             HideEmptyState();
+        RefreshButtons();
     }
 
     bool PassesFilter(NotificationDto notification)

@@ -54,10 +54,13 @@ public class TargetMarker : MonoBehaviour
         Vector3Int cell = new Vector3Int(session.currentPreviewCell.x, session.currentPreviewCell.y, 0);
         if (shown) transform.position = scene.movableTilemap.GetCellCenterWorld(cell);
 
-        bool clicked = session.TargetClickedAt >= 0f && !TutorialContext.IsGuidedBattleTutorial;
+        bool clicked = session.TargetClickedAt >= 0f && TutorialContext.IsBoardOpen;
         float progress = clicked ? session.ConfirmProgress : 1f;
         Draw(back, shown ? 1f : 0f, 3.5f * Pixel, Dark);
         Draw(front, shown ? progress : 0f, 1.75f * Pixel, !clicked ? Aimed : progress < 1f ? Running : Ready);
+        // The hover corners lie on top of the ring: hidden while the mouse rests on the aimed tile
+        if (scene.hoverHighlight != null && scene.hoverHighlight.TryGetComponent(out SpriteRenderer corners))
+            corners.enabled = !shown || scene.movableTilemap.WorldToCell(corners.transform.position) != cell;
         DrawGhost(shown && session.currentSkillId / 1000 == 1 && session.GetUnitDataAt(cell) == null);
     }
 

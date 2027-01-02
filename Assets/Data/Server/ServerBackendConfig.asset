@@ -13,5 +13,3 @@ MonoBehaviour:
   m_Name: ServerBackendConfig
   m_EditorClassIdentifier: Assembly-CSharp::BackendConfig
   backendUrl: http://127.0.0.1:5276
-  gameServerIp: 127.0.0.1
-  gameServerPort: 7777

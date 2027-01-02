@@ -20,6 +20,9 @@ public static class TutorialContext
     // True only when PlotSequencer explicitly allows direct board interaction for a step.
     public static bool AllowGuidedBoardInput { get; set; } = false;
 
+    // The player may use the board freely: a normal battle, or an open step (puzzle) of a tutorial.
+    public static bool IsBoardOpen => !IsGuidedBattleTutorial || AllowGuidedBoardInput;
+
     // Optional: set by the story scene before loading additive subscene
     // if the tutorial needs to show fake data instead of real backend data.
     public static bool UseFakeData { get; set; } = false;

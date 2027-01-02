@@ -247,6 +247,10 @@ public class NotificationDto
     public bool isClaimed;
     public NotificationDataDto data;
 
+    public bool HasReward => isClaimable && rewardGems > 0;
+    public bool HoldsGift => HasReward && !isClaimed; // the server never deletes these
+    public bool IsOld => isRead && !HoldsGift;        // what "Delete read" removes
+
     public void ApplyReadState()
     {
         isRead = isRead || read;

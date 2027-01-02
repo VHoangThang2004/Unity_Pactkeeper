@@ -624,4 +624,27 @@ public class ClientScreenTests
         foreach (string name in new[] { "Board", "NoteA", "NoteB", "Pin", "Count", "Stamp" })
             Assert.IsNotNull(Resources.Load<Sprite>("UI/Quest/Quest" + name), name);
     }
+
+    // Strong lights wash the board out: one small light per unit, and the battle colours stay in the battle.
+    [Test]
+    public void BattleLighting_StaysSoft_AndOutOfTheMenus()
+    {
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Units" }))
+        {
+            var unit = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+            if (unit.GetComponent<ClientUnit>() == null) continue;
+            var lights = System.Array.FindAll(unit.GetComponentsInChildren<Behaviour>(true), b => b != null && b.GetType().Name == "Light2D");
+            Assert.AreEqual(1, lights.Length, unit.name);
+            Assert.LessOrEqual(new UnityEditor.SerializedObject(lights[0]).FindProperty("m_Intensity").floatValue, 0.5f, unit.name);
+        }
+        StringAssert.DoesNotContain(UnityEditor.AssetDatabase.AssetPathToGUID("Assets/Settings/CombatPostProcessProfile.asset"),
+            System.IO.File.ReadAllText("Assets/UniversalRenderPipelineGlobalSettings.asset"), "the menus must not use the battle colours");
+    }
+
+    [TestCase(true, 0, false, ExpectedResult = true, TestName = "FN17_DeleteRead_ReadNewsGoes")]
+    [TestCase(false, 0, false, ExpectedResult = false, TestName = "FN17_DeleteRead_UnreadStays")]
+    [TestCase(true, 300, false, ExpectedResult = false, TestName = "FN17_DeleteRead_UnclaimedGiftStays")]
+    [TestCase(true, 300, true, ExpectedResult = true, TestName = "FN17_DeleteRead_ClaimedGiftGoes")]
+    public bool FN17_DeleteRead(bool read, int gems, bool claimed) =>
+        new NotificationDto { isRead = read, rewardGems = gems, isClaimable = gems > 0, isClaimed = claimed }.IsOld;
 }

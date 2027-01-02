@@ -19,15 +19,6 @@ public class MatchInfoResponse
 }
 
 [System.Serializable]
-public class LoginResponse
-{
-    public string token;
-    public string role;
-    public string username;
-    public string playerId;
-}
-
-[System.Serializable]
 public class PlayerLoadoutData
 {
     public string playerId;
@@ -132,7 +123,6 @@ public class ServerBackendClient : MonoBehaviour, IMatchEnder
 {
     [Header("Config")]
     [SerializeField] private BackendConfig config;
-    [SerializeField] private ServerCredentialsConfig serverCredentials;
 
     public string MatchId { get; private set; } = string.Empty;
     public string Mode { get; private set; } = "pvp";
@@ -144,6 +134,9 @@ public class ServerBackendClient : MonoBehaviour, IMatchEnder
     public int SceneId { get; set; } = 0;
 
     public bool IsReady { get; private set; } = false;
+    // Made by the backend for this match only (backend: MatchServerToken.cs). An environment variable, not a launch
+    // argument: arguments end up in the match log.
+    const string TokenVariable = "SRPG_SERVER_TOKEN";
     public string ServerToken { get; private set; } = string.Empty;
     public MatchLoadoutsResponse LoadoutResponse { get; private set; }
 
@@ -154,6 +147,7 @@ public class ServerBackendClient : MonoBehaviour, IMatchEnder
     void Awake()
     {
         DontDestroyOnLoad(gameObject);
+        ServerToken = System.Environment.GetEnvironmentVariable(TokenVariable) ?? string.Empty;
     }
 
     void Start()
@@ -187,13 +181,13 @@ public class ServerBackendClient : MonoBehaviour, IMatchEnder
             yield break;
         }
 
-        yield return StartCoroutine(Login());
-        StartCoroutine(HeartbeatLoop()); // until the backend kills this process — also while ending/idle
         if (string.IsNullOrEmpty(ServerToken))
         {
-            EndMatch("startup failed: could not log in to the backend");
+            // Can't report either — the backend ends the match because no heartbeat arrives
+            EndMatch($"startup failed: the backend passed no {TokenVariable}");
             yield break;
         }
+        StartCoroutine(HeartbeatLoop()); // until the backend kills this process — also while ending/idle
 
         Debug.Log($"[ServerBackendClient] MatchId={MatchId} — fetching match info.");
         bool gotInfo = false;
@@ -252,42 +246,13 @@ public class ServerBackendClient : MonoBehaviour, IMatchEnder
             }
 
             Debug.LogWarning($"[ServerBackendClient] {what} failed (attempt {attempt}/{attempts}): {request.responseCode} {request.error}");
-            // Wrong password, missing match, forbidden... won't fix themselves — only network/5xx/timeouts are retried
+            // Rejected token, missing match, forbidden... won't fix themselves — only network/5xx/timeouts are retried
             code = request.responseCode;
             if (code >= 400 && code < 500 && code != 408 && code != 429) break;
             if (attempt < attempts) yield return new WaitForSeconds(attempt * 2);
         }
         onGiveUp?.Invoke(code);
     }
-
-    IEnumerator Login()
-    {
-        if (serverCredentials == null)
-        {
-            Debug.LogError("[ServerBackendClient] No server credentials asset assigned.");
-            yield break;
-        }
-
-        byte[] body = System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(
-            new LoginRequest { username = serverCredentials.username, password = serverCredentials.password }));
-
-        yield return StartCoroutine(SendWithRetry("Login", () =>
-        {
-            var request = new UnityWebRequest($"{config.backendUrl}/api/auth/login", "POST");
-            request.uploadHandler = new UploadHandlerRaw(body);
-            request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
-            request.SetRequestHeader("ngrok-skip-browser-warning", "true");
-            return request;
-        }, request =>
-        {
-            var response = JsonUtility.FromJson<LoginResponse>(request.downloadHandler.text);
-            ServerToken = response.token;
-            Debug.Log($"[ServerBackendClient] Logged in as {response.username} (role={response.role})");
-        }));
-    }
-
-    [System.Serializable] private class LoginRequest { public string username; public string password; }
 
     IEnumerator FetchMatchInfo(System.Action onSuccess)
     {
@@ -327,19 +292,6 @@ public class ServerBackendClient : MonoBehaviour, IMatchEnder
     // Calls back with the backend-verified playerId, or null if the token is invalid or not a player of this match.
     public IEnumerator VerifyPlayer(string playerToken, System.Action<string> done)
     {
-        // A player can connect before this server's own login finished — calling now would send no token (401).
-        // Wait a little; the whole approval must stay under NGO's ~10s pending-connection timeout.
-        float waitStart = Time.realtimeSinceStartup;
-        while (string.IsNullOrEmpty(ServerToken) && Time.realtimeSinceStartup - waitStart < 5f)
-            yield return null;
-        if (string.IsNullOrEmpty(ServerToken))
-        {
-            Debug.LogWarning("[ServerBackendClient] verify-player: server not logged in to the backend yet — " +
-                             "rejecting for now, the client's retry will try again.");
-            done(null);
-            yield break;
-        }
-
         byte[] body = System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(new VerifyPlayerRequest { token = playerToken }));
 
         using var request = new UnityWebRequest($"{config.backendUrl}/api/match/{MatchId}/verify-player", "POST");
@@ -376,34 +328,25 @@ public class ServerBackendClient : MonoBehaviour, IMatchEnder
         bool warnedNoRecord = false;
         while (true)
         {
-            // Token missing (startup login failed) or rejected (401 below) — get a new one; ReportStatus may too
-            if (string.IsNullOrEmpty(ServerToken))
-                yield return StartCoroutine(Login());
+            string phase = IsEnding ? "ending" : UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            byte[] body = System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(new HeartbeatRequest { phase = phase }));
 
-            if (!string.IsNullOrEmpty(ServerToken))
+            using var request = new UnityWebRequest($"{config.backendUrl}/api/match/{MatchId}/heartbeat", "POST");
+            request.uploadHandler = new UploadHandlerRaw(body);
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            config.SetHeaders(request, ServerToken);
+            request.timeout = 10;
+            yield return request.SendWebRequest();
+
+            if (request.responseCode == 404 && !warnedNoRecord)
             {
-                string phase = IsEnding ? "ending" : UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
-                byte[] body = System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(new HeartbeatRequest { phase = phase }));
-
-                using var request = new UnityWebRequest($"{config.backendUrl}/api/match/{MatchId}/heartbeat", "POST");
-                request.uploadHandler = new UploadHandlerRaw(body);
-                request.downloadHandler = new DownloadHandlerBuffer();
-                request.SetRequestHeader("Content-Type", "application/json");
-                config.SetHeaders(request, ServerToken);
-                request.timeout = 10;
-                yield return request.SendWebRequest();
-
-                if (request.responseCode == 401)
-                    ServerToken = string.Empty;
-                else if (request.responseCode == 404 && !warnedNoRecord)
-                {
-                    warnedNoRecord = true;
-                    Debug.LogWarning($"[ServerBackendClient] Heartbeat: match record {MatchId} is gone — " +
-                                     "waiting for the backend to stop this server.");
-                }
-                else if (request.result != UnityWebRequest.Result.Success && request.responseCode != 404)
-                    Debug.LogWarning($"[ServerBackendClient] Heartbeat failed ({phase}): {request.responseCode} {request.error}");
+                warnedNoRecord = true;
+                Debug.LogWarning($"[ServerBackendClient] Heartbeat: match record {MatchId} is gone — " +
+                                 "waiting for the backend to stop this server.");
             }
+            else if (request.result != UnityWebRequest.Result.Success && request.responseCode != 404)
+                Debug.LogWarning($"[ServerBackendClient] Heartbeat failed ({phase}): {request.responseCode} {request.error}");
 
             yield return new WaitForSecondsRealtime(HeartbeatIntervalSeconds);
         }
@@ -508,6 +451,12 @@ public class ServerBackendClient : MonoBehaviour, IMatchEnder
     // first report of a match (the rest get "already_reported").
     IEnumerator ReportStatus(string status, MatchReportResult result)
     {
+        if (string.IsNullOrEmpty(ServerToken))
+        {
+            Debug.LogError($"[ServerBackendClient] Can't report '{status}' for match {MatchId}: no {TokenVariable}.");
+            yield break;
+        }
+
         string json = result != null
             ? $"{{\"status\":\"{status}\",\"result\":{JsonUtility.ToJson(result)}}}"
             : $"{{\"status\":\"{status}\"}}";
@@ -519,61 +468,43 @@ public class ServerBackendClient : MonoBehaviour, IMatchEnder
         {
             float elapsed = Time.realtimeSinceStartup - start;
 
-            // No token (startup login failed, or the last one was rejected) — try to get one first
-            if (string.IsNullOrEmpty(ServerToken))
-                yield return StartCoroutine(Login());
+            using var request = new UnityWebRequest($"{config.backendUrl}/api/match/{MatchId}/status", "PATCH");
+            request.uploadHandler = new UploadHandlerRaw(body);
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            config.SetHeaders(request, ServerToken);
+            request.timeout = 30;
+            yield return request.SendWebRequest();
 
-            if (string.IsNullOrEmpty(ServerToken))
+            long code = request.responseCode;
+            string response = Truncate(request.downloadHandler?.text);
+
+            if (request.result == UnityWebRequest.Result.Success)
             {
-                Debug.LogWarning($"[ServerBackendClient] Report '{status}' attempt {attempt} ({elapsed:0}s): " +
-                                 "can't log in to the backend — retrying.");
+                Debug.Log($"[ServerBackendClient] Report '{status}' accepted (attempt {attempt}, {elapsed:0}s): " +
+                          $"{code} {response}");
+                yield break;
+            }
+
+            if (code == 404)
+            {
+                Debug.LogError($"[ServerBackendClient] Report '{status}' → 404: match record {MatchId} no longer " +
+                               "exists on the backend — RESULT NOT RECORDED. Something removed the record before " +
+                               "the match ended (admin end-all, 60-min limit, or another backend sharing the DB). " +
+                               "The backend will stop this server as an orphan.");
+                yield break;
+            }
+
+            if (code >= 400 && code < 500 && code != 408 && code != 429)
+            {
+                Debug.LogError($"[ServerBackendClient] Report '{status}' rejected with {code} (not retryable) — " +
+                               $"RESULT NOT RECORDED. Response: {response}");
+                yield break;
             }
             else
             {
-                using var request = new UnityWebRequest($"{config.backendUrl}/api/match/{MatchId}/status", "PATCH");
-                request.uploadHandler = new UploadHandlerRaw(body);
-                request.downloadHandler = new DownloadHandlerBuffer();
-                request.SetRequestHeader("Content-Type", "application/json");
-                config.SetHeaders(request, ServerToken);
-                request.timeout = 30;
-                yield return request.SendWebRequest();
-
-                long code = request.responseCode;
-                string response = Truncate(request.downloadHandler?.text);
-
-                if (request.result == UnityWebRequest.Result.Success)
-                {
-                    Debug.Log($"[ServerBackendClient] Report '{status}' accepted (attempt {attempt}, {elapsed:0}s): " +
-                              $"{code} {response}");
-                    yield break;
-                }
-
-                if (code == 404)
-                {
-                    Debug.LogError($"[ServerBackendClient] Report '{status}' → 404: match record {MatchId} no longer " +
-                                   "exists on the backend — RESULT NOT RECORDED. Something removed the record before " +
-                                   "the match ended (admin end-all, 60-min limit, or another backend sharing the DB). " +
-                                   "The backend will stop this server as an orphan.");
-                    yield break;
-                }
-
-                if (code == 401)
-                {
-                    Debug.LogWarning($"[ServerBackendClient] Report '{status}' attempt {attempt}: 401 — token rejected, " +
-                                     "logging in again.");
-                    ServerToken = string.Empty;
-                }
-                else if (code >= 400 && code < 500 && code != 408 && code != 429)
-                {
-                    Debug.LogError($"[ServerBackendClient] Report '{status}' rejected with {code} (not retryable) — " +
-                                   $"RESULT NOT RECORDED. Response: {response}");
-                    yield break;
-                }
-                else
-                {
-                    Debug.LogWarning($"[ServerBackendClient] Report '{status}' attempt {attempt} ({elapsed:0}s) failed: " +
-                                     $"{code} {request.error} {response} — retrying.");
-                }
+                Debug.LogWarning($"[ServerBackendClient] Report '{status}' attempt {attempt} ({elapsed:0}s) failed: " +
+                                 $"{code} {request.error} {response} — retrying.");
             }
 
             yield return new WaitForSecondsRealtime(Mathf.Min(attempt * 2f, 30f));

@@ -107,7 +107,7 @@ public class UnitSelectedState : IInteractionState
                 return;
             }
 
-            if (session.IsAimedByClick(cell) && !TutorialContext.IsGuidedBattleTutorial) // a guided tutorial asks for the button itself
+            if (session.IsAimedByClick(cell) && TutorialContext.IsBoardOpen) // a locked tutorial step asks for the button itself
             {
                 if (session.ConfirmProgress >= 1f && scene.clientInteractionSystem.decisionSpamRoutine == null)
                     scene.clientInteractionSystem.HandleDecisionMoveOrSkill();
@@ -270,10 +270,7 @@ public class UnitSelectedState : IInteractionState
         // list[0] may be a z == 0 cell, and OnTileClick would then treat it as clicking the unit on it.
         var selectable = session.CurrentTargetableCells.FindAll(c => c.z == 1);
         if (selectable.Count == 1 && session.IsMyUnit(session.selectedUnitId))
-        {
-            OnTileClick(selectable[0]);
-            session.TargetClickedAt = -1f; // not the player's click: giving the order still takes two
-        }
+            OnTileClick(selectable[0]); // picking the skill is the first click: the ring runs, then one click on the tile gives the order
     }
 
     private static void ShowAvailabilityNotice(SkillAvailabilityResult avail)

@@ -13,5 +13,3 @@ MonoBehaviour:
   m_Name: ClientBackendConfig
   m_EditorClassIdentifier: Assembly-CSharp::BackendConfig
   backendUrl: https://srpg-backend.duckdns.org
-  gameServerIp: 103.121.90.103
-  gameServerPort: 7777

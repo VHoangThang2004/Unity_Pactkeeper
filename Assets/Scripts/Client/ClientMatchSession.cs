@@ -98,7 +98,7 @@ public class ClientMatchSession : MonoBehaviour
     // Click twice: the first click on a tile aims, a second one on the same tile gives the order,
     // but only after ConfirmDelay, so a nervous double click never does
     public const float ConfirmDelay = 0.5f;
-    public float TargetClickedAt { get; set; } = -1f; // unscaled time, -1 = the game aimed by itself, no click yet
+    public float TargetClickedAt { get; set; } = -1f; // unscaled time, -1 = nothing aimed yet
     public float ConfirmProgress => TargetClickedAt < 0f ? 0f : Mathf.Clamp01((Time.unscaledTime - TargetClickedAt) / ConfirmDelay);
     public bool IsAimedByClick(Vector3Int cell) => isTargetLocked && TargetClickedAt >= 0f && cell.x == currentPreviewCell.x && cell.y == currentPreviewCell.y;
 

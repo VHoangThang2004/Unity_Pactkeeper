@@ -319,7 +319,7 @@ public class ClientUXAndIntegrityTests
 
         session.currentPreviewCell = tile;
         session.isTargetLocked = true;
-        Assert.IsFalse(session.IsAimedByClick(tile), "Aimed by the game itself: the first click must not give the order.");
+        Assert.IsFalse(session.IsAimedByClick(tile), "No click yet.");
 
         session.TargetClickedAt = Time.unscaledTime;
         Assert.IsTrue(session.IsAimedByClick(new Vector3Int(1, 0, 0)));
@@ -328,6 +328,45 @@ public class ClientUXAndIntegrityTests
 
         session.TargetClickedAt = Time.unscaledTime - ClientMatchSession.ConfirmDelay;
         if (session.TargetClickedAt >= 0f) Assert.AreEqual(1f, session.ConfirmProgress);
+    }
+
+    [Test]
+    public void FN14_ClickTwice_WorksInOpenTutorialSteps_NotInLockedOnes()
+    {
+        TutorialContext.Reset();
+        Assert.IsTrue(TutorialContext.IsBoardOpen, "normal battle");
+        TutorialContext.IsActive = true;
+        Assert.IsFalse(TutorialContext.IsBoardOpen, "locked step: the tutorial asks for the button");
+        TutorialContext.AllowGuidedBoardInput = true;
+        Assert.IsTrue(TutorialContext.IsBoardOpen, "Chapter 0 puzzle");
+        TutorialContext.Reset();
+    }
+
+    [Test]
+    public void FN14_OnlyOneTile_PickingTheSkillStartsTheRing()
+    {
+        var unit = PactkeeperTestFixture.CreateUnit(1, 1, new Vector3Int(0, 0, 0));
+        var (session, scene) = CreateClientHarness(new List<UnitData> { unit }, new List<int> { 1 }, new List<int>(), 0, new[] { 1 });
+        var tile = new Vector3Int(1, 0, 1);
+        unit.SkillPatterns = new[] { new CurrentPatterns { SkillId = unit.MovementSkillId, TargetCells = new[] { tile } } };
+        scene.visualController = scene.gameObject.AddComponent<ClientVisualController>();
+        foreach (var (field, value) in new (string, object)[] { ("session", session), ("scene", scene),
+            ("OwnedReadyUnitCanvasGroup", new CanvasGroup[0]), ("EnemyReadyUnitCanvasGroup", new CanvasGroup[0]) })
+            typeof(ClientVisualController).GetField(field, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).SetValue(scene.visualController, value);
+        scene.InspectCard = new GameObject("Card").AddComponent<InspectCard>();
+        scene.InspectCard.transform.SetParent(scene.transform);
+        session.selectedUnitId = 1;
+        new UnitSelectedState(session, scene, null).OnDecision(unit.MovementSkillId);
+        Assert.IsTrue(session.IsAimedByClick(tile));
+        Assert.Less(session.ConfirmProgress, 1f, "The ring starts empty.");
+    }
+
+    // The target ring and the warning signs are kept in front of the units by their depth
+    [Test]
+    public void DrawOrder_DepthCountsMoreThanHeightOnTheBoard()
+    {
+        var axis = new UnityEditor.SerializedObject(UnityEditor.AssetDatabase.LoadMainAssetAtPath("Assets/Settings/Renderer2D.asset")).FindProperty("m_TransparencySortAxis").vector3Value;
+        Assert.Greater(axis.z * 0.01f, axis.y * 5f);
     }
 
     private static void SetTimeline(ClientMatchSession session, TimelineData timeline) =>
@@ -425,9 +464,13 @@ public class ClientUXAndIntegrityTests
         Assert.AreEqual(7, cachedId);
 
         AvatarSpriteCatalog.CacheFriendAvatar("", 3);
-        AvatarSpriteCatalog.CacheFriendAvatar("invalid_avatar_zero", 0);
+        AvatarSpriteCatalog.CacheFriendAvatar("default_avatar_zero", 0); // 0 = the default avatar
+        AvatarSpriteCatalog.CacheFriendAvatar("invalid_avatar_negative", -1);
         Assert.IsFalse(AvatarSpriteCatalog.TryGetCachedFriendAvatar("", out _));
-        Assert.IsFalse(AvatarSpriteCatalog.TryGetCachedFriendAvatar("invalid_avatar_zero", out _));
+        Assert.IsTrue(AvatarSpriteCatalog.TryGetCachedFriendAvatar("default_avatar_zero", out int defaultId));
+        Assert.AreEqual(0, defaultId);
+        Assert.IsNotNull(AvatarSpriteCatalog.ResolveAvatarOrDefault(defaultId), "default avatar picture");
+        Assert.IsFalse(AvatarSpriteCatalog.TryGetCachedFriendAvatar("invalid_avatar_negative", out _));
     }
 
     // ---------------------------------------------------------

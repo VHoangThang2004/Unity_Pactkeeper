@@ -172,7 +172,7 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
         go.SetActive(false);
 
         var transport = go.AddComponent<UnityTransport>();
-        transport.UseWebSockets = true;
+        transport.UseWebSockets = false;
         transport.UseEncryption = false;
         transport.MaxPacketQueueSize = 1024;
         transport.MaxPayloadSize = 6144;
@@ -220,7 +220,7 @@ public class ClientController : MonoBehaviour, ISyncedBridgeClient
         go.AddComponent<PersistentObject>();
         go.SetActive(true);
 
-        Debug.Log("[ClientController] Play Mode started outside 0_Bootstrap — auto-created Editor NetworkManager (WebSockets + MyNetworkPrefabsList).");
+        Debug.Log("[ClientController] Play Mode started outside 0_Bootstrap — auto-created Editor NetworkManager (UDP + MyNetworkPrefabsList).");
         return nm;
     }
 #endif
