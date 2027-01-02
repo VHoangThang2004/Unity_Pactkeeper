@@ -47,6 +47,11 @@ public class LobbyHubClient : MonoBehaviour
     public event Action<string> OnFriendRequestAccepted;
     public event Action<string> OnFriendRemoved;
     public event Action<DirectChatMessageDto> OnDirectMessageReceived;
+    public event Action<MaintenanceScheduledData> OnMaintenanceScheduled;
+    public event Action<MaintenanceNoticeData> OnMaintenanceNotice;
+    public event Action<MaintenanceDrainingData> OnMaintenanceDraining;
+    public event Action<string> OnMaintenanceCancelled;
+    public event Action OnServerLaunched;
 
     private ClientWebSocket webSocket;
     private CancellationTokenSource cts;
@@ -74,6 +79,8 @@ public class LobbyHubClient : MonoBehaviour
         // When returning to login or logged out, disconnect and clean up persistent manager
         if (scene.name == "1_Login" || !PlayerSession.IsLoggedIn)
         {
+            if (MaintenanceBannerUI.HasInstance)
+                MaintenanceBannerUI.Instance.HideImmediate();
             Disconnect();
             UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
             if (_instance == this) _instance = null;
@@ -96,7 +103,10 @@ public class LobbyHubClient : MonoBehaviour
             Connect();
         }
         if (PlayerSession.IsLoggedIn)
+        {
             StartCoroutine(SessionValidationLoop());
+            StartCoroutine(SyncActiveMaintenanceBanner());
+        }
     }
 
     private IEnumerator SessionValidationLoop()
@@ -279,7 +289,12 @@ public class LobbyHubClient : MonoBehaviour
         if (json == "{}")
         {
             Debug.Log("[LobbyHubClient] SignalR handshake acknowledged by server. Connected & Online!");
-            mainThreadQueue.Enqueue(() => OnConnected?.Invoke());
+            mainThreadQueue.Enqueue(() =>
+            {
+                OnConnected?.Invoke();
+                if (this != null && isActiveAndEnabled && PlayerSession.IsLoggedIn)
+                    StartCoroutine(SyncActiveMaintenanceBanner());
+            });
             return;
         }
 
@@ -326,6 +341,117 @@ public class LobbyHubClient : MonoBehaviour
 
                 case "OnMaintenanceForceLogout":
                     mainThreadQueue.Enqueue(HandleMaintenanceForceLogout);
+                    break;
+
+                case "OnMaintenanceScheduled":
+                {
+                    int schedIdx = json.IndexOf("\"arguments\":[", StringComparison.Ordinal);
+                    if (schedIdx >= 0)
+                    {
+                        string argObj = ExtractFirstJsonObject(json, schedIdx + 12);
+                        if (!string.IsNullOrEmpty(argObj))
+                        {
+                            var data = JsonUtility.FromJson<MaintenanceScheduledData>(argObj);
+                            mainThreadQueue.Enqueue(() =>
+                            {
+                                OnMaintenanceScheduled?.Invoke(data);
+                                if (data != null && PlayerSession.IsLoggedIn)
+                                {
+                                    MaintenanceBannerUI.Instance.ShowScheduled(
+                                        data.cycleId,
+                                        data.title,
+                                        data.message,
+                                        data.scheduledStartUtc,
+                                        data.scheduledEndUtc,
+                                        data.maxDrainMinutes);
+                                }
+                            });
+                        }
+                    }
+                    break;
+                }
+
+                case "OnMaintenanceNotice":
+                {
+                    int noticeIdx = json.IndexOf("\"arguments\":[", StringComparison.Ordinal);
+                    if (noticeIdx >= 0)
+                    {
+                        string argObj = ExtractFirstJsonObject(json, noticeIdx + 12);
+                        if (!string.IsNullOrEmpty(argObj))
+                        {
+                            var data = JsonUtility.FromJson<MaintenanceNoticeData>(argObj);
+                            mainThreadQueue.Enqueue(() =>
+                            {
+                                OnMaintenanceNotice?.Invoke(data);
+                                if (data != null && PlayerSession.IsLoggedIn)
+                                {
+                                    MaintenanceBannerUI.Instance.ShowNotice(
+                                        data.cycleId,
+                                        data.reminder,
+                                        data.title,
+                                        data.scheduledStartUtc);
+                                }
+                            });
+                        }
+                    }
+                    break;
+                }
+
+                case "OnMaintenanceDraining":
+                {
+                    int drainIdx = json.IndexOf("\"arguments\":[", StringComparison.Ordinal);
+                    if (drainIdx >= 0)
+                    {
+                        string argObj = ExtractFirstJsonObject(json, drainIdx + 12);
+                        if (!string.IsNullOrEmpty(argObj))
+                        {
+                            var data = JsonUtility.FromJson<MaintenanceDrainingData>(argObj);
+                            mainThreadQueue.Enqueue(() =>
+                            {
+                                OnMaintenanceDraining?.Invoke(data);
+                                if (data != null && PlayerSession.IsLoggedIn)
+                                {
+                                    MaintenanceBannerUI.Instance.ShowDraining(
+                                        data.cycleId,
+                                        data.title,
+                                        data.message,
+                                        data.drainDeadlineUtc);
+                                }
+                            });
+                        }
+                    }
+                    break;
+                }
+
+                case "OnMaintenanceCancelled":
+                {
+                    string cancelledId = string.Empty;
+                    int cancelIdx = json.IndexOf("\"arguments\":[", StringComparison.Ordinal);
+                    if (cancelIdx >= 0)
+                    {
+                        string argObj = ExtractFirstJsonObject(json, cancelIdx + 12);
+                        if (!string.IsNullOrEmpty(argObj))
+                        {
+                            var data = JsonUtility.FromJson<MaintenanceCancelledData>(argObj);
+                            cancelledId = data != null ? data.cycleId : string.Empty;
+                        }
+                    }
+                    mainThreadQueue.Enqueue(() =>
+                    {
+                        OnMaintenanceCancelled?.Invoke(cancelledId);
+                        if (MaintenanceBannerUI.HasInstance)
+                            MaintenanceBannerUI.Instance.Hide();
+                    });
+                    break;
+                }
+
+                case "OnServerLaunched":
+                    mainThreadQueue.Enqueue(() =>
+                    {
+                        OnServerLaunched?.Invoke();
+                        if (MaintenanceBannerUI.HasInstance)
+                            MaintenanceBannerUI.Instance.Hide();
+                    });
                     break;
 
                 case "OnFriendPresenceChanged":
@@ -399,6 +525,8 @@ public class LobbyHubClient : MonoBehaviour
         if (!PlayerSession.IsLoggedIn || forcedLogoutNoticeShown) return;
 
         forcedLogoutNoticeShown = true;
+        if (MaintenanceBannerUI.HasInstance)
+            MaintenanceBannerUI.Instance.HideImmediate();
         Debug.Log($"[LobbyHubClient] {PlayerSession.MaintenanceLogoutMessage}");
         ShowForcedLogoutDialog("Maintenance Notice", PlayerSession.MaintenanceLogoutMessage);
     }
@@ -444,6 +572,8 @@ public class LobbyHubClient : MonoBehaviour
     public void HandleSessionExpired()
     {
         if (!PlayerSession.IsLoggedIn) return;
+        if (MaintenanceBannerUI.HasInstance)
+            MaintenanceBannerUI.Instance.HideImmediate();
         Debug.LogWarning("[LobbyHubClient] Access token expired or is no longer accepted; returning to Login.");
         PlayerSession.Clear();
 
@@ -579,6 +709,143 @@ public class LobbyHubClient : MonoBehaviour
         onDone?.Invoke();
     }
 
+    private IEnumerator SyncActiveMaintenanceBanner()
+    {
+        if (!PlayerSession.IsLoggedIn || config == null || string.IsNullOrWhiteSpace(config.backendUrl))
+            yield break;
+
+        string baseUrl = config.backendUrl.TrimEnd('/');
+
+        // 1. Check public system config for active maintenance/draining OR active SCHEDULED cycle
+        bool backendSupportsScheduledField = false;
+        using (var cfgReq = UnityWebRequest.Get($"{baseUrl}/api/system/config"))
+        {
+            config.SetHeaders(cfgReq, PlayerSession.Token);
+            cfgReq.timeout = 6;
+            yield return cfgReq.SendWebRequest();
+
+            if (!PlayerSession.IsLoggedIn) yield break;
+
+            if (cfgReq.result == UnityWebRequest.Result.Success && !string.IsNullOrWhiteSpace(cfgReq.downloadHandler?.text))
+            {
+                string rawCfg = cfgReq.downloadHandler.text;
+                backendSupportsScheduledField = rawCfg.IndexOf("scheduledCycleId", StringComparison.OrdinalIgnoreCase) >= 0;
+                try
+                {
+                    var sysCfg = JsonUtility.FromJson<PublicSystemConfigResponse>(rawCfg);
+                    if (sysCfg != null)
+                    {
+                        if (sysCfg.maintenanceMode)
+                        {
+                            MaintenanceBannerUI.Instance.ShowDraining(
+                                "system-config",
+                                sysCfg.maintenanceTitle,
+                                sysCfg.maintenanceMessage,
+                                sysCfg.maintenanceEstimatedEndUtc);
+                            yield break;
+                        }
+
+                        if (!string.IsNullOrEmpty(sysCfg.scheduledCycleId))
+                        {
+                            MaintenanceBannerUI.Instance.ShowScheduled(
+                                sysCfg.scheduledCycleId,
+                                sysCfg.scheduledMaintenanceTitle,
+                                sysCfg.scheduledMaintenanceMessage,
+                                sysCfg.scheduledMaintenanceStartUtc,
+                                sysCfg.scheduledMaintenanceEndUtc);
+                            yield break;
+                        }
+
+                        if (backendSupportsScheduledField)
+                        {
+                            // Backend explicitly reports no active maintenance and no scheduled cycle
+                            if (MaintenanceBannerUI.HasInstance)
+                                MaintenanceBannerUI.Instance.Hide();
+                            yield break;
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+
+        // 2. If not draining yet, check recent Maintenance advance-schedule notices in Mailbox
+        // so players who log in AFTER Admin scheduled maintenance still see the top bar immediately.
+        using (var mailReq = UnityWebRequest.Get($"{baseUrl}/api/game-notification"))
+        {
+            config.SetHeaders(mailReq, PlayerSession.Token);
+            mailReq.timeout = 6;
+            yield return mailReq.SendWebRequest();
+
+            if (!PlayerSession.IsLoggedIn) yield break;
+            if (mailReq.result != UnityWebRequest.Result.Success) yield break;
+
+            string body = mailReq.downloadHandler?.text;
+            if (string.IsNullOrWhiteSpace(body)) yield break;
+
+            try
+            {
+                var wrapper = JsonUtility.FromJson<MaintenanceMailArrayWrapper>($"{{\"items\":{body}}}");
+                if (wrapper?.items == null || wrapper.items.Length == 0) yield break;
+
+                DateTime nowUtc = DateTime.UtcNow;
+                MaintenanceMailItem latestMaint = null;
+                DateTime latestCreatedUtc = DateTime.MinValue;
+
+                foreach (var item in wrapper.items)
+                {
+                    if (item == null || !string.Equals(item.type, "Maintenance", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    DateTime created = DateTime.MinValue;
+                    if (!string.IsNullOrWhiteSpace(item.createdAt))
+                        DateTime.TryParse(item.createdAt, System.Globalization.CultureInfo.InvariantCulture,
+                            System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out created);
+
+                    if (latestMaint == null || created > latestCreatedUtc)
+                    {
+                        latestMaint = item;
+                        latestCreatedUtc = created;
+                    }
+                }
+
+                if (latestMaint == null) yield break;
+
+                // Compensation or completion mail means maintenance already finished — do not show schedule banner
+                if (latestMaint.rewardGems > 0 || latestMaint.hasReward) yield break;
+
+                string lowerTitle = (latestMaint.title ?? string.Empty).ToLowerInvariant();
+                if (lowerTitle.Contains("complete") || lowerTitle.Contains("restored") || lowerTitle.Contains("reopen") || lowerTitle.Contains("compensation"))
+                    yield break;
+
+                if (MaintenanceBannerUI.TryExtractVnScheduledTimeUtc(latestMaint.message, out DateTime schedUtc))
+                {
+                    // Show if scheduled start is still upcoming (or within a 30m grace window)
+                    if (schedUtc > nowUtc.AddMinutes(-30))
+                    {
+                        MaintenanceBannerUI.Instance.ShowRawNotice(
+                            latestMaint.id,
+                            latestMaint.title,
+                            latestMaint.message,
+                            schedUtc,
+                            urgent: false);
+                    }
+                }
+                else if (!latestMaint.isRead && !latestMaint.read && latestCreatedUtc >= nowUtc.AddHours(-6))
+                {
+                    // Custom notice without a timestamp: show if unread and created recently
+                    MaintenanceBannerUI.Instance.ShowRawNotice(
+                        latestMaint.id,
+                        latestMaint.title,
+                        latestMaint.message,
+                        null,
+                        urgent: false);
+                }
+            }
+            catch { }
+        }
+    }
+
     // -------------------------------------------------------
     // DTOs
     // -------------------------------------------------------
@@ -614,5 +881,74 @@ public class LobbyHubClient : MonoBehaviour
         public string playerId;
         public bool isOnline;
         public string status; // "idle", "in_match", "offline"
+    }
+
+    [Serializable]
+    public class MaintenanceScheduledData
+    {
+        public string cycleId;
+        public string title;
+        public string message;
+        public string scheduledStartUtc;
+        public string scheduledEndUtc;
+        public int maxDrainMinutes;
+    }
+
+    [Serializable]
+    public class MaintenanceNoticeData
+    {
+        public string cycleId;
+        public string reminder;
+        public string title;
+        public string scheduledStartUtc;
+    }
+
+    [Serializable]
+    public class MaintenanceDrainingData
+    {
+        public string cycleId;
+        public string title;
+        public string message;
+        public string drainDeadlineUtc;
+    }
+
+    [Serializable]
+    private class MaintenanceCancelledData
+    {
+        public string cycleId;
+    }
+
+    [Serializable]
+    private class PublicSystemConfigResponse
+    {
+        public bool maintenanceMode;
+        public string maintenanceTitle;
+        public string maintenanceMessage;
+        public string maintenanceEstimatedEndUtc;
+        public string scheduledCycleId;
+        public string scheduledMaintenanceTitle;
+        public string scheduledMaintenanceMessage;
+        public string scheduledMaintenanceStartUtc;
+        public string scheduledMaintenanceEndUtc;
+    }
+
+    [Serializable]
+    private class MaintenanceMailItem
+    {
+        public string id;
+        public string type;
+        public string title;
+        public string message;
+        public bool isRead;
+        public bool read;
+        public string createdAt;
+        public int rewardGems;
+        public bool hasReward;
+    }
+
+    [Serializable]
+    private class MaintenanceMailArrayWrapper
+    {
+        public MaintenanceMailItem[] items;
     }
 }
