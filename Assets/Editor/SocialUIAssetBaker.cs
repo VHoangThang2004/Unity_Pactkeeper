@@ -710,7 +710,7 @@ public static class SocialUIAssetBaker
             else if (kind == FriendSocialPolishUI.CardKind.Request)
             {
                 BakeCardButton(FindChild<UnityEngine.UI.Button>(root, "DeclineButton"), kit.BtnCrimson, "Decline", new Vector2(-22f, 16f),  new Vector2(118f, 40f), 17f, kit.Font);
-                BakeCardButton(FindChild<UnityEngine.UI.Button>(root, "AcceptButton"),  kit.BtnGold,    "Accept",  new Vector2(-150f, 16f), new Vector2(126f, 40f), 17f, kit.Font);
+                BakeCardButton(FindChild<UnityEngine.UI.Button>(root, "AcceptButton"),  kit.BtnGold,    "Accept",  new Vector2(-290f, 16f), new Vector2(126f, 40f), 17f, kit.Font);
             }
             else if (kind == FriendSocialPolishUI.CardKind.Search)
             {

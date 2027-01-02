@@ -332,6 +332,7 @@ public class ChatMessageItem : MonoBehaviour
     private static void ApplyAvatar(UnityEngine.UI.Image img, Sprite sp)
     {
         if (img == null) return;
+        if (sp == null) sp = AvatarSpriteCatalog.ResolveAvatarOrDefault(0);
         if (sp != null)
         {
             img.sprite = sp;

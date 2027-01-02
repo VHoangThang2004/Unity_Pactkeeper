@@ -793,7 +793,7 @@ public sealed class FriendSocialPolishUI : MonoBehaviour
             var acceptBtn  = FindChild<UnityEngine.UI.Button>(root, "AcceptButton");
 
             StyleCardActionButton(declineBtn, _btnCrimsonSprite, "Decline", new Vector2(-22f, 16f),  new Vector2(118f, 40f), 17f);
-            StyleCardActionButton(acceptBtn,  _btnGoldSprite,    "Accept",  new Vector2(-150f, 16f), new Vector2(126f, 40f), 17f);
+            StyleCardActionButton(acceptBtn,  _btnGoldSprite,    "Accept",  new Vector2(-290f, 16f), new Vector2(126f, 40f), 17f);
         }
         else if (kind == CardKind.Search)
         {

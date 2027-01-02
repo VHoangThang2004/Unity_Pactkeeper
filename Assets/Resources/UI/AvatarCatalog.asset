@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2a3b4c5d6e74f8091a2b3c4d5e6f710, type: 3}
   m_Name: AvatarCatalog
   m_EditorClassIdentifier: Client::AvatarSpriteCatalog
+  defaultAvatar: {fileID: -1065526966200630132, guid: 5bb0d6094611fda468ffb455de45d8ab, type: 3}
   avatars:
   - {fileID: 5230780605254929122, guid: d61efe4736babfe478954b2ea3b17ba5, type: 3}
   - {fileID: 5201452176941000424, guid: d61efe4736babfe478954b2ea3b17ba5, type: 3}

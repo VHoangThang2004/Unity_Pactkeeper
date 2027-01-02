@@ -78,7 +78,7 @@ public class ChatListItem : MonoBehaviour
 
     public void SetAvatar(int avatarId)
     {
-        SetAvatar(AvatarSpriteCatalog.ResolveAvatar(avatarId));
+        SetAvatar(AvatarSpriteCatalog.ResolveAvatarOrDefault(avatarId));
     }
 
     public void SetAvatar(Sprite sprite)

@@ -11,6 +11,7 @@ public class AvatarSpriteCatalog : ScriptableObject
     public const string ResourcePath = "UI/AvatarCatalog";
 
     [SerializeField] private Sprite[] avatars = new Sprite[0];
+    [SerializeField] private Sprite defaultAvatar;
 
     private static AvatarSpriteCatalog _instance;
     private static readonly Dictionary<string, int> _friendAvatarIdCache = new Dictionary<string, int>(System.StringComparer.Ordinal);
@@ -39,9 +40,15 @@ public class AvatarSpriteCatalog : ScriptableObject
         return Instance != null ? Instance.GetAvatar(avatarId) : null;
     }
 
+    // ID 0 is the server's default avatar.
+    public static Sprite ResolveAvatarOrDefault(int avatarId)
+    {
+        return avatarId > 0 ? ResolveAvatar(avatarId) : Instance != null ? Instance.defaultAvatar : null;
+    }
+
     public static void CacheFriendAvatar(string playerId, int avatarId)
     {
-        if (string.IsNullOrEmpty(playerId) || avatarId <= 0)
+        if (string.IsNullOrEmpty(playerId) || avatarId < 0)
             return;
         _friendAvatarIdCache[playerId] = avatarId;
     }
@@ -51,6 +58,6 @@ public class AvatarSpriteCatalog : ScriptableObject
         avatarId = 0;
         if (string.IsNullOrEmpty(playerId))
             return false;
-        return _friendAvatarIdCache.TryGetValue(playerId, out avatarId) && avatarId > 0;
+        return _friendAvatarIdCache.TryGetValue(playerId, out avatarId) && avatarId >= 0;
     }
 }

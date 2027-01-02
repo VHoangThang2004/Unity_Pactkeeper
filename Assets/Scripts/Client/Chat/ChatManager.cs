@@ -211,6 +211,8 @@ public class ChatManager : MonoBehaviour
         item.SetupAsFriend(capturedConv, () => SelectConversation(capturedConv));
         if (AvatarSpriteCatalog.TryGetCachedFriendAvatar(conv.friendPlayerId, out int cachedAvatarId))
             item.SetAvatar(cachedAvatarId);
+        else
+            item.SetAvatar(0);
         _listItemViews[conv.friendPlayerId] = item;
     }
 
@@ -242,7 +244,7 @@ public class ChatManager : MonoBehaviour
 
             if (entry.playerId == _selectedFriendId && _conversationsCache.TryGetValue(entry.playerId, out var activeConv))
             {
-                Sprite friendSp = AvatarSpriteCatalog.ResolveAvatar(entry.avatarId);
+                Sprite friendSp = AvatarSpriteCatalog.ResolveAvatarOrDefault(entry.avatarId);
                 _polishUI?.SetActiveFriendHeader(activeConv.friendUsername, activeConv.isOnline, activeConv.status, friendSp);
                 RefreshRenderedMessageAvatars();
             }
@@ -262,9 +264,9 @@ public class ChatManager : MonoBehaviour
             yield break;
 
         var prof = JsonUtility.FromJson<SelfAvatarProfileDto>(req.downloadHandler.text);
-        if (prof != null && prof.avatarId > 0)
+        if (prof != null)
         {
-            _myAvatarSprite = AvatarSpriteCatalog.ResolveAvatar(prof.avatarId);
+            _myAvatarSprite = AvatarSpriteCatalog.ResolveAvatarOrDefault(prof.avatarId);
             RefreshRenderedMessageAvatars();
         }
     }
@@ -381,8 +383,8 @@ public class ChatManager : MonoBehaviour
         if (_listItemViews.TryGetValue(friendPlayerId, out var view) && view != null && view.CurrentAvatarSprite != null)
             return view.CurrentAvatarSprite;
         if (AvatarSpriteCatalog.TryGetCachedFriendAvatar(friendPlayerId, out int avatarId))
-            return AvatarSpriteCatalog.ResolveAvatar(avatarId);
-        return null;
+            return AvatarSpriteCatalog.ResolveAvatarOrDefault(avatarId);
+        return AvatarSpriteCatalog.ResolveAvatarOrDefault(0);
     }
 
     void ClearMessages()
